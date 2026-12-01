@@ -117,7 +117,8 @@ def plan_holds(plan, words, air, read, cps_default, max_hold, voice):
             b["start"] = round(max(0.0, first["s"] - .1), 3)
         text = str(b.get("text", ""))
         readable = max(e + air, b["start"] + .14 + len(text) / (b.get("cps") or cps_default) + read)
-        at = round(e + .05, 3)                          # in the silence, just after the sound has stopped
+        # in the silence, just after the sound has stopped (no real silence, a pause cut joined the words: the quietest point)
+        at = round(e + .05 if voice.level(e + .05) <= voice.quiet + 3 else e, 3)
         d = round(min(max_hold, max(.35, readable - at)), 2)
         holds.append({"at": at, "d": d, "title": text, "resume": at, "level_db": round(voice.level(at), 1),
                       "quiet_db": round(voice.quiet, 1)})
