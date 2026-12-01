@@ -32,9 +32,13 @@ const NETWORKS = {
   spotify: { fill: '#1DB954', ink: '#fff' }, discord: { fill: '#5865F2', ink: '#fff' }, substack: { fill: '#FF6719', ink: '#fff' },
   podcast: { fill: '#9933CC', ink: '#fff' }, 'apple podcasts': { fill: '#9933CC', ink: '#fff' }, newsletter: null,
 };
+// the whole label ("LinkedIn"), else a network named as its own word in it ("LinkedIn posts", "5 TikTok clips"); the
+// longest name wins ("YouTube Shorts" over "Shorts"). "Carousel" or "Clips" name no network: they keep palette colours.
 function networkOf(text) {
   const k = String(text || '').toLowerCase().replace(/[^a-z0-9() ]+/g, ' ').replace(/\s+/g, ' ').trim();
-  return NETWORKS[k] || null;
+  if (NETWORKS[k]) return NETWORKS[k];
+  const pad = ` ${k} `, hit = Object.keys(NETWORKS).filter(n => NETWORKS[n] && n.length > 1 && pad.includes(` ${n} `)).sort((a, b) => b.length - a.length)[0];
+  return hit ? NETWORKS[hit] : /^x\b/.test(k) ? NETWORKS.x : null;   // "X posts": a bare x only at the start
 }
 // a fill style for a network's pill or bar laid out over (x0..x1): its gradient when it has one
 function networkFill(c, net, x0, y0, x1, y1) {
