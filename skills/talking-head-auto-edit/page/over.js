@@ -181,8 +181,12 @@ SCENES.split = async function (g, t, b) {
   // the picture carries the shadow, nothing dark can show at the rounded corners.
   const xf = presenterXf(t), pg = clear(L.tmp); await drawPresenter(pg, t, { xf, noVignette: true });
   const ww = V ? W * .86 : W * .42, wh = V ? H * .44 : H * .84, wx = V ? W * .07 : (right ? W * .54 : W * .04), wy = V ? H * .06 : H * .08;
-  const hb = headBox(t, xf), srcW = H * ww / wh, sx = clamp(hb.cx - srcW / 2, 0, W - srcW);
-  const r0 = [0, 0, W, H], r1 = [sx, 0, srcW, H], d1 = [wx, wy, ww, wh];
+  // the crop keeps the window's shape inside the frame: a full-height slice around the face (16:9), or in 9:16, where
+  // the wide window is wider than a full-height slice could be, a full-width band from just above the head down
+  const hb = headBox(t, xf), asp = ww / wh, tall = H * asp <= W;
+  const srcW = tall ? H * asp : W, srcH = tall ? H : W / asp;
+  const sx = tall ? clamp(hb.cx - srcW / 2, 0, W - srcW) : 0, sy = tall ? 0 : clamp(hb.top - srcH * .14, 0, H - srcH);
+  const r0 = [0, 0, W, H], r1 = [sx, sy, srcW, srcH], d1 = [wx, wy, ww, wh];
   const sr = r0.map((v, i) => lerp(v, r1[i], k)), dr = r0.map((v, i) => lerp(v, d1[i], k)), rad = 30 * U * k;
   g.save(); if (k > .02) { shadow(g, 50 * U * k, 16 * U * k, .18 * k); g.fillStyle = '#FFFFFF'; roundRect(g, dr[0], dr[1], dr[2], dr[3], rad); g.fill(); noShadow(g); }
   roundRect(g, dr[0], dr[1], dr[2], dr[3], rad); g.clip(); g.drawImage(L.tmp, sr[0], sr[1], sr[2], sr[3], dr[0], dr[1], dr[2], dr[3]); g.restore();
