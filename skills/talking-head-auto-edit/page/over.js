@@ -1,6 +1,7 @@
 // talking-head-auto-edit engine, part 4: what draws over (or around) the presenter.
 //   words  : flat text beside the presenter. The camera moves the presenter to one side (a little closer) and a clean
-//            white panel with the words takes the other side; `style: "headline"` is one line across the lower third
+//            white panel with the words takes the other side; `style: "headline"` is one line across the lower third.
+//            9:16: one plate at a time in the zone above the head (the camera stays a little wider), captions stay on
 //   callout, subscribe : small labels
 //   split  : the presenter in a window on one side, a text panel on the other side (a full-screen beat that animates
 //            itself in and out, so it needs no transition)
@@ -15,15 +16,30 @@ function wordsSide(b) {
 }
 // how far the camera has moved the presenter aside for a words beat at time t (0..1), and to which side
 function wordsFrame(t) {
-  if (V) return null;
   for (const b of BEATS) {
-    if (b.type !== 'words' || b.style === 'headline' || t < b.start - .5 || t > b.end + .5) continue;
+    if (b.type !== 'words' || (b.style === 'headline' && !V) || t < b.start - .5 || t > b.end + .5) continue;
     const k = eIO(prog(t, b.start - .35, .6)) * (1 - eIO(prog(t, b.end - .3, .6)));
     if (k > 0) return { k, side: wordsSide(b) };
   }
   return null;
 }
 const wordText = it => String(it.text || '').replace(/\s*\n\s*/g, ' ').trim();
+// 9:16: plates and the headline live in the zone above the head (captions keep ~0.7 of the height, Nerd 01.12 v2).
+// The zone is measured once per beat over its whole span (the lowest the head top gets is the limit), so a plate never
+// jumps with the head; it starts under the platform's top bar.
+const V_SAFE_TOP = .075;
+function vTopZone(b) {
+  if (b._vz) return b._vz;
+  let head = H;
+  for (let t = b.start; t <= b.end + 1e-6; t += .2) head = Math.min(head, headTopY(t, presenterXf(t)));
+  const top = H * V_SAFE_TOP, bottom = clamp(head - 16 * U, top + H * .065, H * .27);
+  return b._vz = { top, bottom, h: bottom - top, cy: (top + bottom) / 2 };
+}
+// shrink a text until its plate (lines * lh + padY) fits the height the zone has
+function fitPlate(g, text, maxW, size, maxLines, maxH, padY, lhk = 1.1) {
+  let f;
+  for (let s = size; ; s *= .93) { f = fitWrap(g, text, maxW, s, 800, SANS, maxLines, 34 * U); if (f.lines.length * f.size * lhk + padY <= maxH || s < 36 * U) return f; }
+}
 
 const OVER = {
   words(g, t, b, xf) {
@@ -33,19 +49,21 @@ const OVER = {
     if (env <= 0) return;
     // one white plate per line, standing in space on the free side, turned gently (~11 degrees) so the outer edge is nearer the camera (the edge by the
     // presenter recedes), stacked as they are said, each with a soft shadow. 9:16: low, square to the camera.
-    const pw = V ? W * .82 : W * .36, pad = 44 * U, gapY = 26 * U, cx = V ? W / 2 : (side > 0 ? W * .73 : W * .27);
-    const tmp = scratch('wordsMeasure', 8, 8).getContext('2d');
-    const fits = items.map(it => fitWrap(tmp, wordText(it), pw - pad * 2 - 26 * U, (it.size || (items.length > 1 && !V ? 72 : 92)) * U, 800, SANS, 2, 44 * U));
+    const pw = V ? W * .82 : W * .36, pad = (V ? 34 : 44) * U, gapY = 26 * U, cx = V ? W / 2 : (side > 0 ? W * .73 : W * .27);
+    const tmp = scratch('wordsMeasure', 8, 8).getContext('2d'), vz = V ? vTopZone(b) : null;
+    const fits = items.map(it => V ? fitPlate(tmp, wordText(it), pw - pad * 2 - 26 * U, (it.size || 84) * U, 2, vz.h, pad * 1.5)
+      : fitWrap(tmp, wordText(it), pw - pad * 2 - 26 * U, (it.size || (items.length > 1 ? 72 : 92)) * U, 800, SANS, 2, 44 * U));
     const lh = f => f.size * 1.1, ph = fits.map(f => f.lines.length * lh(f) + pad * 1.5);
     const total = ph.reduce((a2, x) => a2 + x, 0) + gapY * (ph.length - 1);
     let y = V ? H * .62 : H * .5 - total / 2 + 10 * U, lastOn = -1;
     items.forEach((it, i) => { if (t >= (it.at ?? b.start + i * .6) - .12) lastOn = i; });
     // 9:16 has room for one plate: each line takes the place of the one before (a stack over the presenter reads as
-    // clutter, Nerd 01.12), so only the current plate shows, low on the frame, the earlier one fading out under it
+    // clutter, Nerd 01.12), so only the current plate shows, above the head (the captions keep the lower zone), the
+    // earlier one fading out under it
     const startOf = i => (items[i].at ?? (b.start + i * .6)) - .12;
     const plates = items.map((it, i) => {
       const f = fits[i], h = ph[i], at = startOf(i), k = eOut5(prog(t, at, .55)), cur = i === lastOn || items.length === 1;
-      const cy = V ? H * .7 : y + h / 2; y += h + gapY;
+      const cy = V ? vz.cy : y + h / 2; y += h + gapY;
       if (k <= 0) return null;
       if (V && i < lastOn) { const gone = prog(t, startOf(lastOn), .25); if (gone >= 1) return null; }
       const cv = scratch('wordPlate' + i, Math.ceil(pw), Math.ceil(h)), c = clear(cv);
@@ -108,10 +126,11 @@ function headline(g, t, b) {
   const text = b.text || (b.items || []).map(wordText).join(' '), words = text.split(/\s+/).filter(Boolean);
   const env = eOut(prog(t, b.start - .1, .4)) * (1 - eIn(prog(t, b.end - .3, .3))); if (env <= 0) return;
   const spoken = spokenTimes(text, b.start - .3, b.end), marks = String(b.mark || '').toLowerCase().split(/\s+/).filter(Boolean);
-  const maxW = W * (V ? .86 : .84), f = fitWrap(g, text, maxW, (b.size || (V ? 80 : 88)) * U, 800, SANS, V ? 3 : 1, 40 * U);
+  const vz = V ? vTopZone(b) : null, maxW = W * (V ? .86 : .84);
+  const f = V ? fitPlate(g, text, maxW, (b.size || 72) * U, 2, vz.h, 40 * U, 1.18) : fitWrap(g, text, maxW, (b.size || 88) * U, 800, SANS, 1, 40 * U);
   g.font = font(f.size, 800); const sp = g.measureText(' ').width, padX = 46 * U, lh = f.size * 1.18;
   const bw = Math.max(...f.lines.map(l => g.measureText(l).width)) + padX * 2, bh = f.lines.length * lh + 40 * U;
-  const bx = (W - bw) / 2, by = H * (V ? .66 : .79) - bh / 2;
+  const bx = (W - bw) / 2, by = (V ? vz.cy : H * .79) - bh / 2;
   g.save(); g.globalAlpha = env; g.translate(0, (1 - env) * 30 * U);
   shadow(g, 40 * U, 14 * U, .18); g.fillStyle = 'rgba(255,255,255,.97)'; roundRect(g, bx, by, bw * lerp(.85, 1, env) + bw * 0, bh, 26 * U); g.fill(); noShadow(g);
   let wi = 0, last = b.start;

@@ -4,6 +4,7 @@
 'use strict';
 
 const ZMAX = 1.24;                  // the closest the plan may frame the presenter
+const V_WORDS_ZOOM = 1.12;          // 9:16: the closest framing while a word plate is up (the plate sits above the head)
 let TALK = [], AIM = null;          // AIM: smoothed head track per frame {x, y}
 
 function buildTalk() {
@@ -43,7 +44,8 @@ function presenterXf(t, opt = {}) {
   let zoom = cam.zoom * (opt.zoomMul || 1), anchorX = opt.anchorX ?? .5;
   // a words beat: the camera eases the presenter to one side, a little closer, and gives the text the other side
   const wf = opt.anchorX == null && typeof wordsFrame === 'function' ? wordsFrame(t) : null;
-  if (wf) { zoom = lerp(zoom, Math.min(ZMAX, Math.max(zoom, 1.22)), wf.k); anchorX = lerp(.5, wf.side > 0 ? .3 : .7, wf.k); }
+  if (wf && V) zoom = lerp(zoom, Math.min(zoom, V_WORDS_ZOOM), wf.k);   // 9:16: a little wider, room above the head for the plate
+  else if (wf) { zoom = lerp(zoom, Math.min(ZMAX, Math.max(zoom, 1.22)), wf.k); anchorX = lerp(.5, wf.side > 0 ? .3 : .7, wf.k); }
   const s0 = Math.max(W / sw, H / sh), s = s0 * zoom;
   const aim = aimAt(t);
   const fx = (cam.fx ?? aim.x) * sw, fy = (cam.fy ?? aim.y) * sh;
@@ -91,4 +93,11 @@ function headBox(t, xf) {
   const a = aimAt(t), fx = xf.x + a.x * xf.sw * xf.s, fy = xf.y + a.y * xf.sh * xf.s;
   const fw = (FACE.w || .16) * xf.sw * xf.s, fh = (FACE.h || .3) * xf.sh * xf.s;
   return { cx: fx, cy: fy, w: fw, h: fh, top: fy - fh * .75 };
+}
+// the top of the head on screen (y, px): the matte's head top when there is a track, else above the face box
+function headTopY(t, xf) {
+  let top;
+  if (TRACK && TRACK.top?.length) { const f = clamp(t * FPS, 0, TRACK.top.length - 1), i = Math.floor(f), j = Math.min(TRACK.top.length - 1, i + 1); top = lerp(TRACK.top[i], TRACK.top[j], f - i); }
+  else top = aimAt(t).y - (FACE.h || .3) * .75;
+  return xf.y + top * xf.sh * xf.s;
 }

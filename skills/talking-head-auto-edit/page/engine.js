@@ -152,12 +152,15 @@ function buildCaptions() {
   flush();
   CHUNKS.forEach((c, i) => { const n = CHUNKS[i + 1]; c.until = n ? Math.min(n.s, c.e + .35) : c.e + .4; });
 }
-// One text on screen at a time (Nerd 01.12: "no overload of the composition"): captions show only while nothing else
-// carries words: no card, no words plate or headline, no callout, no caption plate on a photo or clip.
+// No overload of the composition (Nerd 01.12): captions hide while a full-screen beat is up (a card, a mind map, bars,
+// a screen, a photo or clip with its own caption plate) and under a callout or the subscribe button. In 9:16 they stay
+// on under word plates and the headline (Nerd 01.12, v2): those move up into the zone above the head (over.js), so a
+// plate and the captions never share a zone; at most one plate + captions are in frame.
 function textOnScreen(t, active) {
   const cur = active.find(x => t >= x.start && t < x.end);
   if (cur && (!['photo', 'video', 'image'].includes(cur.type) || cur.caption)) return true;
-  return BEATS.some(b => !b._full && ['words', 'callout', 'subscribe'].includes(b.type) && t >= b.start - .15 && t < b.end + .1);
+  const over = V ? ['callout', 'subscribe'] : ['words', 'callout', 'subscribe'];
+  return BEATS.some(b => !b._full && over.includes(b.type) && t >= b.start - .15 && t < b.end + .1);
 }
 const clean = w => (PLAN.captions?.upper ? w.toUpperCase() : w).replace(/[.,;:!?]+$/, m => m.includes('?') || m.includes('!') ? m : '');
 function captions(g, t, hide) {

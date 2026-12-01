@@ -37,9 +37,13 @@ small script that finds phrases in `words.json`, never guess times).
 
 - **Style**: `"style"` names a look in `styles/` (`clean`, the default, when left out). Read its `rules` file before
   planning. A brand kit goes on top of the style.
-- **One text at a time in 9:16** (Nerd 2026-12-01: never overload the composition): captions show only while nothing
-  else carries words (no card, words plate, headline or callout); a `words` beat shows one plate at a time, each line
-  replacing the one before. Plan vertical `words` with one or two short lines, and don't stack callouts on them.
+- **Never overload a 9:16 frame** (Nerd 2026-12-01): captions are always on over the presenter, word plates and the
+  headline included; they hide only under full-screen beats (cards, mind map, bars, screens, a photo or clip with its
+  own caption plate) and under a callout. Plates and captions take separate zones: captions at ~0.7 of the height, a
+  plate (or the headline) in the zone above the head, under the platform's top bar, sized to the room the head leaves
+  (the camera stays at most 1.12 close while a plate is up). A `words` beat shows one plate at a time, each line
+  replacing the one before: at most one plate + captions in frame. Plan vertical `words` with short lines (1–4 words),
+  and don't stack callouts on them.
 - **Networks wear their own colours**: a mindmap node or a bar named YouTube, TikTok, Instagram, LinkedIn, X, Facebook...
   is drawn in that network's brand colour (`page/core.js` `NETWORKS`); `color` on the item overrides it.
 
@@ -92,8 +96,8 @@ holds with a slow orbit and push-in and hands over with a soft blur. `vfx.depth`
 
 | type | fields | looks like |
 |---|---|---|
-| `words` | `items: [{text, at, color?}]`, `side?: left/right` (where the text goes; default: the first item's `pos`, else right) | the camera eases the presenter to the other side and a little closer (1.22), white plates stand on the free side, gently turned (outer edge nearer the camera) with soft shadows, pinned to the room (they move with the camera, not with the screen); lines land on their words and stack, the active one with an accent bar, older ones muted. 1–5 words a line, max 3 lines; prefer `split`, `phone`, `post` and cards for anything longer |
-| `words` + `style: "headline"` | `text`, `mark?` (word(s) with a marker) | one line on a white band across the lower third, each word landing as it is spoken. For the video's opening line |
+| `words` | `items: [{text, at, color?}]`, `side?: left/right` (where the text goes; default: the first item's `pos`, else right) | 16:9: the camera eases the presenter to the other side and a little closer (1.22), white plates stand on the free side, gently turned (outer edge nearer the camera) with soft shadows, pinned to the room (they move with the camera, not with the screen); lines land on their words and stack, the active one with an accent bar, older ones muted. 9:16: one plate at a time above the head, captions stay on under it. 1–5 words a line, max 3 lines; prefer `split`, `phone`, `post` and cards for anything longer |
+| `words` + `style: "headline"` | `text`, `mark?` (word(s) with a marker) | one line on a white band across the lower third (9:16: up to two lines above the head, captions on), each word landing as it is spoken. For the video's opening line |
 | `callout` | `text`, `side: left/right` | a label with a drawn arrow to the presenter |
 | `subscribe` | — | a Subscribe pill clicked by a cursor (the end screen already has one) |
 
@@ -119,7 +123,8 @@ Without a brand: Bricolage Grotesque (titles), Inter (text), Playfair Display 80
 ## `captions`
 
 Drawn only in 9:16 unless `"enabled": true`. 2–3 words per line, bold white with a dark outline, the spoken word
-yellow. Hidden over text cards, shown over the presenter and photos / clips.
+yellow, at `y` (0.7) of the height. Hidden over full-screen text beats (cards, screens) and callouts; shown over the
+presenter (word plates and the headline included: they sit above the head) and over photos / clips without a caption.
 
 ## Pacing (from the references)
 

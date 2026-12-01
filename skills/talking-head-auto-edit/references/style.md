@@ -41,7 +41,9 @@ Four videos of the Lera Clipwing YouTube channel (16:9, 1.5–3.5 min, a present
 
 ## Composition (Nerd, 2026-12-01)
 
-- Never overload a frame. In 9:16 one text at a time: captions or a plate or a card, never two of them together.
+- Never overload a frame. In 9:16: captions always run over the presenter; at most one word plate with them, and the
+  plate takes the zone above the head (captions keep ~0.7 of the height), never the same zone and never the face.
+  Full-screen cards and screens hide the captions.
 - A network or app on a card wears its real brand colours (YouTube red, TikTok black, Instagram gradient, LinkedIn
   blue, X black), never palette colours.
 - No end screen unless asked: the film ends on the presenter's last line.
