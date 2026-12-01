@@ -284,7 +284,7 @@ const SCENES = {
     });
     nodes.forEach((n, i) => {
       const at = n.at ?? (b.start + .5 + i * .8), k = prog(t, at - .45, .35); if (k <= 0) return;
-      const col = n.color || C.pills[i % C.pills.length];
+      const net = n.color ? null : networkOf(n.text), col = n.color || (net ? net.fill : C.pills[i % C.pills.length]);
       // the pill: one line when it fits at a good size, else two
       let f = fitWrap(c, n.text, V ? bw * .6 : bw * .36, fs, 800, SANS, 1, fs * .82);
       if (f.size <= fs * .82 + .5) f = fitWrap(c, n.text, V ? bw * .5 : bw * .28, fs, 800, SANS, 2);
@@ -299,8 +299,8 @@ const SCENES = {
       for (let s2 = 0; s2 <= 24; s2++) { const [x, y] = bez(s2 / 24 * lk); s2 ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke();
       const pk = eBack(prog(t, at - .12, .36)); if (pk <= 0) return;
       c.save(); c.translate(px, py); c.scale(pk, pk); shadow(c, 22 * U, 8 * U, .14);
-      c.fillStyle = col; roundRect(c, -pw / 2, -ph / 2, pw, ph, Math.min(ph / 2, 40 * U)); c.fill(); noShadow(c);
-      c.fillStyle = '#fff'; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+      c.fillStyle = net ? networkFill(c, net, -pw / 2, -ph / 2, pw / 2, ph / 2) : col; roundRect(c, -pw / 2, -ph / 2, pw, ph, Math.min(ph / 2, 40 * U)); c.fill(); noShadow(c);
+      c.fillStyle = net ? net.ink : '#fff'; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
       const ty = -ph / 2 + 22 * U + f.size * .58, x0 = -pw / 2 + 32 * U;
       if (n.icon) { c.font = font(f.size * .95, 700); glyph(c, n.icon, x0 + (iw - f.size * .38) / 2, ty); }
       c.font = font(f.size, 800); lines.forEach((l, li) => txt(c, l, x0 + iw, midBase(c, ty + li * f.size * 1.15)));
@@ -328,7 +328,8 @@ const SCENES = {
     c.strokeStyle = '#ECE8E2'; c.lineWidth = 2 * U; for (let i = 0; i <= 4; i++) { const y = top + gh * i / 4; c.beginPath(); c.moveTo(pad, y); c.lineTo(pad + gw, y); c.stroke(); }
     bars.forEach((x, i) => {
       const at = x.at ?? (b.start + .4 + i * .35), k = eOut(prog(t, at - .15, .7)), h = gh * .84 * Math.max(x.value / max, x.value > 0 ? .12 : 0) * k, bx = pad + slot * i + (slot - bw) / 2, hero = b.hero === i || x.hero;
-      const col = x.color || (hero ? (b.color || C.accent) : (b.hero !== undefined ? '#C9C4BB' : C.pills[i % C.pills.length]));
+      const net = x.color || hero ? null : networkOf(x.label);
+      const col = x.color || (hero ? (b.color || C.accent) : net ? net.fill : (b.hero !== undefined ? '#C9C4BB' : C.pills[i % C.pills.length]));
       const gr = c.createLinearGradient(0, top + gh - h, 0, top + gh); gr.addColorStop(0, shade(col, .12)); gr.addColorStop(1, shade(col, -.08));
       c.save(); if (hero) { c.shadowColor = hexA(col, .3); c.shadowBlur = 20 * U; c.shadowOffsetY = 6 * U; } c.fillStyle = gr; roundRect(c, bx, top + gh - h, bw, h, [12 * U, 12 * U, 0, 0]); c.fill(); c.restore();
       if (k > .05) { c.font = font(34 * U, 800); c.fillStyle = C.ink; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; const lab = x.display ?? ((x.prefix ?? b.prefix ?? '') + fmtNum(x.value * k, x.decimals ?? b.decimals ?? 0) + (x.suffix ?? b.suffix ?? '')); c.font = font(fitFont(c, lab, slot * .96, 34 * U, 800), 800); c.globalAlpha = x.display ? clamp(k * 1.5) : 1; txt(c, lab, bx + bw / 2, top + gh - h - 18 * U); c.globalAlpha = 1; }

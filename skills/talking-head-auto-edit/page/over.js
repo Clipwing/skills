@@ -35,22 +35,27 @@ const OVER = {
     // presenter recedes), stacked as they are said, each with a soft shadow. 9:16: low, square to the camera.
     const pw = V ? W * .82 : W * .36, pad = 44 * U, gapY = 26 * U, cx = V ? W / 2 : (side > 0 ? W * .73 : W * .27);
     const tmp = scratch('wordsMeasure', 8, 8).getContext('2d');
-    const fits = items.map(it => fitWrap(tmp, wordText(it), pw - pad * 2 - 26 * U, (it.size || (items.length > 1 ? 72 : 92)) * U, 800, SANS, 2, 44 * U));
+    const fits = items.map(it => fitWrap(tmp, wordText(it), pw - pad * 2 - 26 * U, (it.size || (items.length > 1 && !V ? 72 : 92)) * U, 800, SANS, 2, 44 * U));
     const lh = f => f.size * 1.1, ph = fits.map(f => f.lines.length * lh(f) + pad * 1.5);
     const total = ph.reduce((a2, x) => a2 + x, 0) + gapY * (ph.length - 1);
     let y = V ? H * .62 : H * .5 - total / 2 + 10 * U, lastOn = -1;
     items.forEach((it, i) => { if (t >= (it.at ?? b.start + i * .6) - .12) lastOn = i; });
+    // 9:16 has room for one plate: each line takes the place of the one before (a stack over the presenter reads as
+    // clutter, Nerd 01.12), so only the current plate shows, low on the frame, the earlier one fading out under it
+    const startOf = i => (items[i].at ?? (b.start + i * .6)) - .12;
     const plates = items.map((it, i) => {
-      const f = fits[i], h = ph[i], at = (it.at ?? (b.start + i * .6)) - .12, k = eOut5(prog(t, at, .55)), cur = i === lastOn || items.length === 1;
-      const cy = y + h / 2; y += h + gapY;
+      const f = fits[i], h = ph[i], at = startOf(i), k = eOut5(prog(t, at, .55)), cur = i === lastOn || items.length === 1;
+      const cy = V ? H * .7 : y + h / 2; y += h + gapY;
       if (k <= 0) return null;
+      if (V && i < lastOn) { const gone = prog(t, startOf(lastOn), .25); if (gone >= 1) return null; }
       const cv = scratch('wordPlate' + i, Math.ceil(pw), Math.ceil(h)), c = clear(cv);
       c.fillStyle = '#FFFFFF'; roundRect(c, 0, 0, pw, h, 24 * U); c.fill();
       c.strokeStyle = 'rgba(0,0,0,.06)'; c.lineWidth = 2 * U; roundRect(c, 1, 1, pw - 2, h - 2, 24 * U); c.stroke();
       if (cur) { c.fillStyle = it.color && !/^#f{3,6}$/i.test(it.color) ? it.color : C.accent; roundRect(c, pad, pad * .75 + f.size * .1, 8 * U, h - pad * 1.5 - f.size * .2, 4 * U); c.fill(); }
       c.font = font(f.size, 800); c.fillStyle = cur ? C.ink : C.mute; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
       f.lines.forEach((l, li) => txt(c, l, pad + 30 * U, pad * .75 + li * lh(f) + f.size * .84));
-      return { cv, h, cy, k, i };
+      const fade = V && i < lastOn ? 1 - prog(t, startOf(lastOn), .25) : 1;
+      return { cv, h, cy, k, i, fade };
     }).filter(Boolean);
     // the plates are laid out for the settled framing and then pinned to the room: when the camera moves (easing in,
     // easing back out, the handheld drift) they move and scale with the wall behind them, never with the screen
@@ -58,7 +63,7 @@ const OVER = {
     const pin = (x, y2) => [xf.x + (x - ref.x) * m, xf.y + (y2 - ref.y) * m];
     gl3d(g, G => plates.forEach(p => { const [px, py] = pin(cx, p.cy); drawCard(G, p.cv, pw, p.h, {
       x: px + (1 - p.k) * side * 60 * U, y: py + (1 - p.k) * 30 * U, z: (1 - p.k) * 140 - p.i * 24, s: m,
-      ry: V ? 0 : side * (11 + 6 * (1 - p.k)), rx: V ? 4 : 0, rz: 0, alpha: env * clamp(p.k * 2), shadow: .2,
+      ry: V ? 0 : side * (11 + 6 * (1 - p.k)), rx: V ? 4 : 0, rz: 0, alpha: env * clamp(p.k * 2) * p.fade, shadow: .2,
     }); }));
   },
   // a short label with a hand-drawn arrow towards the presenter

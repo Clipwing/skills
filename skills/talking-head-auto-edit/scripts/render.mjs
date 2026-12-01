@@ -19,7 +19,7 @@ import os from 'node:os';
 
 const argv = process.argv.slice(2), A = {};
 for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) A[argv[i].slice(2)] = argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[++i] : true;
-const HERE = dirname(fileURLToPath(import.meta.url)), PAGE = resolve(HERE, '..', 'page');
+const HERE = dirname(fileURLToPath(import.meta.url)), PAGE = resolve(HERE, '..', 'page'), STYLES = resolve(HERE, '..', 'styles');
 const WORK = resolve(A.work || 'work'), PLAN = resolve(A.plan || join(WORK, 'edit.json')), PLAN_DIR = dirname(PLAN);
 const ASPECT = A.aspect === '9:16' ? '9:16' : '16:9', V = ASPECT === '9:16';
 const SCALE = Number(A.scale || 1), W = (V ? 1080 : 1920), H = (V ? 1920 : 1080);
@@ -50,6 +50,7 @@ const srv = http.createServer((q, r) => {
   if (p === '/data/plan.json') f = PLAN;
   else if (p.startsWith('/data/')) f = safe(WORK, p.slice(6));
   else if (p.startsWith('/assets/')) f = safe(PLAN_DIR, p.slice(8));
+  else if (p.startsWith('/style/')) f = safe(STYLES, p.slice(7));
   else f = safe(PAGE, p === '/' ? 'index.html' : p.slice(1));
   if (!f || !existsSync(f) || !statSync(f).isFile()) { r.writeHead(404); return r.end(); }
   r.writeHead(200, { 'content-type': TYPES[extname(f).toLowerCase()] || 'application/octet-stream', 'cache-control': 'max-age=3600' }); createReadStream(f).pipe(r);

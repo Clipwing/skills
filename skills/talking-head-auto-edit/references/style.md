@@ -39,6 +39,13 @@ Four videos of the Lera Clipwing YouTube channel (16:9, 1.5–3.5 min, a present
 - Quiet lo-fi / soft beat music under the whole video, lower under speech.
 - Whooshes on every transition, pops on items and words, keyboard typing on the search bar, a click on Subscribe.
 
+## Composition (Nerd, 2026-12-01)
+
+- Never overload a frame. In 9:16 one text at a time: captions or a plate or a card, never two of them together.
+- A network or app on a card wears its real brand colours (YouTube red, TikTok black, Instagram gradient, LinkedIn
+  blue, X black), never palette colours.
+- No end screen unless asked: the film ends on the presenter's last line.
+
 ## Editors' rules (2026-11-11)
 
 Two professional editors reviewed a full edit made with this skill. Their notes override the reference notes above

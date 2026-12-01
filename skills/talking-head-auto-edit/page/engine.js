@@ -152,6 +152,13 @@ function buildCaptions() {
   flush();
   CHUNKS.forEach((c, i) => { const n = CHUNKS[i + 1]; c.until = n ? Math.min(n.s, c.e + .35) : c.e + .4; });
 }
+// One text on screen at a time (Nerd 01.12: "no overload of the composition"): captions show only while nothing else
+// carries words: no card, no words plate or headline, no callout, no caption plate on a photo or clip.
+function textOnScreen(t, active) {
+  const cur = active.find(x => t >= x.start && t < x.end);
+  if (cur && (!['photo', 'video', 'image'].includes(cur.type) || cur.caption)) return true;
+  return BEATS.some(b => !b._full && ['words', 'callout', 'subscribe'].includes(b.type) && t >= b.start - .15 && t < b.end + .1);
+}
 const clean = w => (PLAN.captions?.upper ? w.toUpperCase() : w).replace(/[.,;:!?]+$/, m => m.includes('?') || m.includes('!') ? m : '');
 function captions(g, t, hide) {
   const c = CHUNKS.find(c => t >= c.s - .02 && t < c.until); if (!c || hide) return;
@@ -188,7 +195,7 @@ async function seek(t) {
   }
   if (!drawn) { const b = active.find(x => t >= x.start && t < x.end) || null; await drawState(ctx, t, b); }
   for (const a of PLAN.accents || []) { if (t >= a.t && t < a.t + (a.d || .6)) { const k = (t - a.t) / (a.d || .6); if (a.type === 'leak') lightLeak(ctx, k); if (a.type === 'flash') flash(ctx, Math.sin(Math.PI * k) * .9); } }
-  if (PLAN.captions?.enabled ?? V) { const cur = active.find(x => t >= x.start && t < x.end); captions(ctx, t, cur && !['photo', 'video', 'image'].includes(cur.type)); }
+  if (PLAN.captions?.enabled ?? V) captions(ctx, t, textOnScreen(t, active));
   grain(ctx, t, PLAN.vfx?.grain ?? .03);
   if (CHECK) {   // text that leaves the frame (or sits within 12 px of its edge) while it is readable
     const m = 12 * U; window.BAD = inTransition ? [] : (ctx.canvas.__boxes || []).filter(b => b.a > .35).filter(b => b.pts.some(([x, y]) => x < m || x > W - m || y < m || y > H - m)).map(b => { const xs = b.pts.map(p => p[0]), ys = b.pts.map(p => p[1]); return [b.s, [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)].map(v => Math.round(v)).join(',')]; });
@@ -231,6 +238,22 @@ function buildCues() {
   return cues.sort((a, b) => a.t - b.t);
 }
 
+// ------------------------------------------------------------------ style: the look's tokens (styles/<name>/style.json)
+// "clean" is the default; other looks for talking-head edits come as more folders in styles/ (styles/README.md)
+let STYLE = { name: 'clean' };
+async function loadStyle() {
+  const name = String(PLAN.style || 'clean').replace(/[^a-z0-9-]/gi, '');
+  const st = await loadJSON(`/style/${name}/style.json`, null);
+  if (!st) throw new Error(`no style "${name}" in styles/`);
+  STYLE = st;
+  if (st.colors) C = { ...C, ...st.colors };
+  if (st.captions) PLAN.captions = { ...st.captions, ...(PLAN.captions || {}) };
+  const face = async (fam, file, weights) => { for (const w of weights) { const f = new FontFace(fam, `url(/style/${name}/${file})`, { weight: String(w) }); await f.load(); document.fonts.add(f); } };
+  if (st.fonts?.head) { await face('StyleHead', st.fonts.head, [800]); HEAD = 'StyleHead, ' + HEAD; }
+  if (st.fonts?.body) { await face('StyleBody', st.fonts.body, [500, 600, 700, 800]); SANS = 'StyleBody, ' + SANS; }
+  if (st.fonts?.serif) { await face('StyleSerif', st.fonts.serif, [700]); SERIF = 'StyleSerif, ' + SERIF; }
+}
+
 // ------------------------------------------------------------------ brand kit (optional): colours, fonts, logo
 let BRAND = {};
 async function loadBrand() {
@@ -253,6 +276,7 @@ async function loadBrand() {
     [PLAN, WORDS, FACE, INFO, TRACK] = await Promise.all([loadJSON('/data/plan.json', {}), loadJSON('/data/words.json', []), loadJSON('/data/face.json', { cx: .5, cy: .38, w: .16, h: .3 }), loadJSON('/data/info.json', null), loadJSON('/data/track.json', null)]);
     if (!INFO) throw new Error('no /data/info.json: run prepare.py first');
     FPS = INFO.fps; SPEECH_END = WORDS.length ? WORDS[WORDS.length - 1].e : INFO.duration; DUR = INFO.duration;
+    await loadStyle();
     await loadBrand();
     for (const b of PLAN.beats || []) {
       for (const s of [b.src, ...(b.srcs || [])]) if (s && ['image', 'photo'].includes(b.type) && !IMG[s]) IMG[s] = await loadImage('/assets/' + s);

@@ -10,6 +10,7 @@ small script that finds phrases in `words.json`, never guess times).
   "talk":      [ {"t": 0, "zoom": 1.0}, {"t": 3.15, "zoom": 1.16, "snap": true}, ... ],
   "beats":     [ {"type": "list", "start": 13.0, "end": 17.1, ...}, ... ],
   "accents":   [ {"type": "leak", "t": 19.2, "d": 0.7} ],
+  "style":     "clean",
   "brand":     "brand/brand.json",
   "vfx":       {"grain": 0.03, "handheld": 1, "vignette": false},
   "captions":  {"words": 3, "y": 0.7, "size": 84, "highlight": true, "upper": false}
@@ -33,6 +34,14 @@ small script that finds phrases in `words.json`, never guess times).
 - **Progress moves smoothly**: bars, counters and lines glide from step to step.
 - The film ends on the presenter's last line, with no end screen. Add `"endscreen": {...}` only when the user asks for
   one: the presenter then holds 0.5 s after the last word and the end screen runs.
+
+- **Style**: `"style"` names a look in `styles/` (`clean`, the default, when left out). Read its `rules` file before
+  planning. A brand kit goes on top of the style.
+- **One text at a time in 9:16** (Nerd 2026-12-01: never overload the composition): captions show only while nothing
+  else carries words (no card, words plate, headline or callout); a `words` beat shows one plate at a time, each line
+  replacing the one before. Plan vertical `words` with one or two short lines, and don't stack callouts on them.
+- **Networks wear their own colours**: a mindmap node or a bar named YouTube, TikTok, Instagram, LinkedIn, X, Facebook...
+  is drawn in that network's brand colour (`page/core.js` `NETWORKS`); `color` on the item overrides it.
 
 ## `talk`: framing of the presenter
 

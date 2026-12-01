@@ -18,6 +18,29 @@ let C = {
   pills: ['#7B61FF', '#FF4FA3', '#FFB020', '#FF7A1A', '#22C55E', '#14B8E6'],
   hub: '#3BA9F5', chart: '#1F9E96', chart2: '#7B61FF', chart3: '#FF7A1A',
 };
+// a network or app named on a card (a mindmap pill, a bar) wears its own brand colour, never a palette colour
+// (Nerd 01.12: "wrong colours of the socials"). fill: the pill/bar, ink: the text on it, grad: a gradient fill.
+const NETWORKS = {
+  youtube: { fill: '#FF0000', ink: '#fff' }, 'youtube shorts': { fill: '#FF0000', ink: '#fff' }, shorts: { fill: '#FF0000', ink: '#fff' },
+  tiktok: { fill: '#000000', ink: '#fff' },
+  instagram: { fill: '#D62976', ink: '#fff', grad: ['#FEDA75', '#FA7E1E', '#D62976', '#962FBF', '#4F5BD5'] },
+  reels: { fill: '#D62976', ink: '#fff', grad: ['#FEDA75', '#FA7E1E', '#D62976', '#962FBF', '#4F5BD5'] },
+  linkedin: { fill: '#0A66C2', ink: '#fff' }, x: { fill: '#000000', ink: '#fff' }, twitter: { fill: '#000000', ink: '#fff' },
+  'x (twitter)': { fill: '#000000', ink: '#fff' }, facebook: { fill: '#1877F2', ink: '#fff' }, threads: { fill: '#000000', ink: '#fff' },
+  pinterest: { fill: '#E60023', ink: '#fff' }, snapchat: { fill: '#FFFC00', ink: '#121212' }, reddit: { fill: '#FF4500', ink: '#fff' },
+  telegram: { fill: '#26A5E4', ink: '#fff' }, whatsapp: { fill: '#25D366', ink: '#fff' }, twitch: { fill: '#9146FF', ink: '#fff' },
+  spotify: { fill: '#1DB954', ink: '#fff' }, discord: { fill: '#5865F2', ink: '#fff' }, substack: { fill: '#FF6719', ink: '#fff' },
+  podcast: { fill: '#9933CC', ink: '#fff' }, 'apple podcasts': { fill: '#9933CC', ink: '#fff' }, newsletter: null,
+};
+function networkOf(text) {
+  const k = String(text || '').toLowerCase().replace(/[^a-z0-9() ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  return NETWORKS[k] || null;
+}
+// a fill style for a network's pill or bar laid out over (x0..x1): its gradient when it has one
+function networkFill(c, net, x0, y0, x1, y1) {
+  if (!net.grad) return net.fill;
+  const gr = c.createLinearGradient(x0, y1, x1, y0); net.grad.forEach((col, i) => gr.addColorStop(i / (net.grad.length - 1), col)); return gr;
+}
 let SANS = 'Inter, Helvetica, Arial, sans-serif', SERIF = 'Serif2, Caslon, Georgia, serif', HEAD = 'Head, Inter, Helvetica, sans-serif';
 
 // ------------------------------------------------------------------ maths

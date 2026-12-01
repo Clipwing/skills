@@ -25,6 +25,10 @@ def main():
     errs, warns = [], []
     E, Wn = errs.append, warns.append
 
+    style = plan.get("style", "clean")
+    if not (Path(__file__).resolve().parent.parent / "styles" / str(style) / "style.json").is_file():
+        E(f"style '{style}' is not in styles/ (styles/README.md)")
+
     beats = sorted(plan.get("beats", []), key=lambda b: b.get("start", 0))
     for i, b in enumerate(beats):
         tag = f"beat {i} {b.get('type')} {b.get('start')}-{b.get('end')}"

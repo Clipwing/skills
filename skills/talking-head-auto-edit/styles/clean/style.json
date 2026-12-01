@@ -1,0 +1,13 @@
+{
+  "name": "clean",
+  "label": "Clean white",
+  "description": "The default look: a creator explainer on a plain white stage, cards in gentle perspective with soft shadows, Inter / Bricolage type, soft blur transitions. Rules: references/style.md.",
+  "rules": "references/style.md",
+  "colors": {
+    "paper": "#FFFFFF", "paper2": "#F4F4F2", "ink": "#121212", "ink2": "#3A3733", "mute": "#8B8782", "line": "#DCD8D1",
+    "green": "#22A447", "red": "#E5484D", "accent": "#FF3B30", "yellow": "#FFD43B", "blue": "#2F6BFF",
+    "pills": ["#7B61FF", "#FF4FA3", "#FFB020", "#FF7A1A", "#22C55E", "#14B8E6"],
+    "hub": "#3BA9F5", "chart": "#1F9E96", "chart2": "#7B61FF", "chart3": "#FF7A1A"
+  },
+  "captions": {"words": 3, "y": 0.7, "size": 84, "highlight": true, "color": "#FFE14D", "upper": false}
+}

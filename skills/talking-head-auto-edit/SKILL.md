@@ -19,6 +19,12 @@ voice, small real sounds land on every move. The look follows a review by two pr
 Wikimedia Commons, clips only from Pexels or Pixabay (free API keys `PEXELS_API_KEY`, `PIXABAY_API_KEY`). No movie or
 meme clips (copyright strikes), no generated images; the user's own screenshots go in `image` beats.
 
+## Styles
+
+The look described here is the `clean` style, the default. Other looks for talking-head edits are added as folders in
+`styles/` (tokens in `style.json`, rules in a markdown file; `styles/README.md`); a plan picks one with
+`"style": "<name>"`. Ask which look the user wants only when more than one is available.
+
 ## What you need
 
 - `ffmpeg`, Python 3.9+, Node 18+, Chrome or Chromium (Playwright's, or the system Chrome; `render.mjs` installs
