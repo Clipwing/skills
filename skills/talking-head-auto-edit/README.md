@@ -11,7 +11,7 @@ Turns a HeyGen avatar video (or any talking-head take) into a finished creator-s
 - app screens in a clean window (a search typing, a social post being published) and a large phone playing a clip;
 - free stock photos (Pexels, Openverse, Wikimedia Commons) and clips (Pixabay or Pexels, free API key) and your own screenshots;
 - soft blur and push-in zoom transitions that keep the whole frame on every change between the presenter and a card, light film grain;
-- an end screen with two "watch next" slots and a Subscribe click;
+- on request, an end screen with two "watch next" slots and a Subscribe click (off by default: the film ends on the last line);
 - captions in 9:16; background music well under the voice; a typed sound-effect cue list for [Real SFX](../real-sfx/);
 - an optional brand kit (colours, fonts, logo); a layout check that no text ever leaves the frame;
 - quick fixes after delivery: `patch.mjs` re-renders only the scenes that changed and splices them into the film.

@@ -4,7 +4,7 @@
 //   - every change between the presenter and a full-screen beat is a transition, never a hard cut. Transitions keep
 //     the whole frame (no shrunken or cropped screens, no dark gaps): a soft blur dissolve or a push-in zoom;
 //   - framing cuts that would land right next to a beat are dropped;
-//   - after the last word the presenter holds a beat, then the end screen runs.
+//   - the film ends on the presenter's last line; an end screen runs after it only when the plan asks for one.
 // The renderer (scripts/render.mjs) waits for window.__ready, then calls `await window.seek(t)` for every frame.
 'use strict';
 
@@ -42,8 +42,8 @@ function buildBeats() {
   const holdsWords = (a, n) => beats.some(w => !FULL.has(w.type) && w.type === 'words' && w.end > a.end + .3 && w.start < n.start - .3);
   for (let i = 0; i + 1 < full.length; i++) { const a = full[i], n = full[i + 1]; if (n.start - a.end < (holdsWords(a, n) ? MIN_SHOT : GAP_CLOSE)) a.end = n.start; }
   if (full[0] && full[0].start < 1) full[0].start = 0;
-  // the end screen
-  if (PLAN.endscreen !== false && !full.some(b => b.type === 'endscreen')) {
+  // the end screen: only when the plan asks for it ("endscreen": {...}); by default the film ends on the last line
+  if (PLAN.endscreen && typeof PLAN.endscreen === 'object' && !full.some(b => b.type === 'endscreen')) {
     const es = { type: 'endscreen', ...(PLAN.endscreen || {}), i: 999, out: 'end' };   // the film ends on it: no way out
     es.start = SPEECH_END + (es.hold ?? .5); es.end = es.start + (es.dur || 4.5);
     const last = full[full.length - 1]; if (last && last.end > es.start - MIN_SHOT) { last.end = Math.min(last.end, es.start); if (es.start - last.end < MIN_SHOT) last.end = es.start; }

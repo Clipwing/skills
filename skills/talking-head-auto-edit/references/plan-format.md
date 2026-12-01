@@ -10,7 +10,6 @@ small script that finds phrases in `words.json`, never guess times).
   "talk":      [ {"t": 0, "zoom": 1.0}, {"t": 3.15, "zoom": 1.16, "snap": true}, ... ],
   "beats":     [ {"type": "list", "start": 13.0, "end": 17.1, ...}, ... ],
   "accents":   [ {"type": "leak", "t": 19.2, "d": 0.7} ],
-  "endscreen": {"text": "Thanks for watching", "channel": "Channel name", "dur": 4.5},
   "brand":     "brand/brand.json",
   "vfx":       {"grain": 0.03, "handheld": 1, "vignette": false},
   "captions":  {"words": 3, "y": 0.7, "size": 84, "highlight": true, "upper": false}
@@ -32,7 +31,8 @@ small script that finds phrases in `words.json`, never guess times).
   a `quote` until its last word is said + 0.5 s (and no longer). A `title` is not stretched into the next sentence: `hold.py` puts a
   short pause in the voice after it instead.
 - **Progress moves smoothly**: bars, counters and lines glide from step to step.
-- After the last word the presenter holds 0.5 s, then the **end screen** runs (`"endscreen": false` to skip it).
+- The film ends on the presenter's last line, with no end screen. Add `"endscreen": {...}` only when the user asks for
+  one: the presenter then holds 0.5 s after the last word and the end screen runs.
 
 ## `talk`: framing of the presenter
 
@@ -77,7 +77,7 @@ holds with a slow orbit and push-in and hands over with a soft blur. `vfx.depth`
 | `post` | `platform: x/linkedin/threads`, `author`, `handle?`, `text` (≤ 20 words), `metrics?: {likes, comments, reposts}`, `cps?` | a post typed in the app's composer, the pointer clicks Post, the button stays ("Posted") while the pointer leaves the frame, reactions count up; in an app window like `search`. For "share an opinion on X", "post it on LinkedIn" |
 | `phone` | `platform: tiktok/shorts/reels`, `handle?`, `caption?`, `title?`, `kicker?`, `side?: left/right`, `likes?`, `comments?` | a large phone (about half the 16:9 frame), square to the camera, playing a vertical clip cut live from the presenter's own take, with the app's UI and word captions; a title on the free side. For clips, Shorts, "one video, many clips" |
 | `image` | `src` (the user's screenshot), `caption?`, `backdrop: paper/presenter` | a screenshot as a flat card on white |
-| `endscreen` | `text`, `channel`, `dur`, `slots?` | added automatically after the last word: thanks, channel name, two "watch next" slots for YouTube's end-screen elements, Subscribe click |
+| `endscreen` | `text`, `channel`, `dur`, `slots?` | only when the plan has `"endscreen": {...}` (off by default), after the last word: thanks, channel name, two "watch next" slots for YouTube's end-screen elements, Subscribe click |
 
 ### Overlays on the presenter
 
@@ -121,4 +121,4 @@ yellow. Hidden over text cards, shown over the presenter and photos / clips.
   and clips for concrete things (a microphone, a person on a phone), charts and tables for numbers and choices.
 - Never more than ~14 s of cards without the presenter; never a card for a sentence that is about the presenter.
 - Chapter headings (`title` with `kicker`) when the script has sections.
-- End on the presenter saying the last line, then the end screen.
+- End on the presenter saying the last line (no end screen unless the user asks for one).
