@@ -33,7 +33,7 @@ Four videos of the Lera Clipwing YouTube channel (16:9, 1.5–3.5 min, a present
 - Whip pans with heavy horizontal motion blur, zoom blur, a warm light leak (orange and pink) on topic changes, a
   quick white flash.
 - The camera never stands still: slow push-ins on cards, a slight handheld drift on the presenter.
-- Clean, warm grade; light film grain.
+- No colour grade and no film grain: the take keeps its own look.
 
 ## Sound
 - Quiet lo-fi / soft beat music under the whole video, lower under speech.

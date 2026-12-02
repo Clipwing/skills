@@ -121,6 +121,18 @@ def keep_ranges(words, duration, max_pause, pad):
     return [[round(a, 3), round(b, 3)] for a, b in out]
 
 
+def speech_onset(src, a, b):
+    """Where the voice really starts in [a, b]: whisper often puts the first word early, which leaves a dead pause at
+    the top of the film. The end of the first silence (-35 dB, 0.1 s) after a, or a when it is loud from the start."""
+    r = subprocess.run(["ffmpeg", "-hide_banner", "-ss", f"{a:.3f}", "-t", f"{max(.2, b - a):.3f}", "-i", str(src), "-vn",
+                        "-af", "silencedetect=n=-35dB:d=0.1", "-f", "null", "-"], capture_output=True, text=True)
+    starts = re.findall(r"silence_start: (-?[\d.]+)", r.stderr)
+    ends = re.findall(r"silence_end: ([\d.]+)", r.stderr)
+    if not ends or not starts or float(starts[0]) > .05:
+        return a
+    return a + float(ends[0])
+
+
 def remap(t, ranges):
     acc = 0.0
     for a, b in ranges:
@@ -147,8 +159,8 @@ def cut_take(src, ranges, out, fps, info, jpeg_q, base=False):
         else:
             labels.append(f"[v{i}]")
     parts.append("".join(labels) + f"concat=n={n}:v=1:a={1 if info['audio'] else 0}" + ("[vc][ac]" if info["audio"] else "[vc]"))
-    # the colour grade is baked in here once (cheaper than a canvas filter on every rendered frame)
-    parts.append(f"[vc]fps={fps},eq=contrast=1.06:saturation=1.08:brightness=0.004" + (",split=2[v][vb]" if base else "[v]"))
+    # no colour grade: the take keeps its own look (Lera 2026-12-02: the grade made it dirty and too contrasty)
+    parts.append(f"[vc]fps={fps}" + (",split=2[v][vb]" if base else "[v]"))
     if info["audio"]:
         parts.append("[ac]aresample=48000,aformat=channel_layouts=stereo" + (",asplit=2[a][ab]" if base else "[a]"))
     graph = ";\n".join(parts)
@@ -163,7 +175,7 @@ def cut_take(src, ranges, out, fps, info, jpeg_q, base=False):
         cmd += ["-map", "[vb]"] + (["-map", "[ab]", "-c:a", "aac", "-b:a", "192k"] if info["audio"] else []) + \
                ["-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p", str(out / "base.mp4")]
     run(cmd)
-    info["graded"] = True
+    info["graded"] = True   # the renderer adds no grade either
     return len(list(frames.glob("*.jpg")))
 
 
@@ -259,6 +271,11 @@ def main():
     else:
         ranges = keep_ranges(words, t1, a.max_pause, a.pad)
         ranges = [[max(r[0], a.t0), min(r[1], t1)] for r in ranges if r[1] > a.t0 and r[0] < t1]
+    # the film starts on the first sound, not on whisper's guess of it (a dead pause at the top loses viewers)
+    if info["audio"]:
+        on = speech_onset(src, ranges[0][0], words[0]["e"])
+        if on > ranges[0][0] + .05:
+            ranges[0][0] = round(max(ranges[0][0], on - .06), 3)
     # the last word trails off after whisper's end time: keep a breath of air so the presenter does not stop dead
     ranges[-1][1] = round(max(ranges[-1][1], min(t1, words[-1]["e"] + a.tail)), 3)
     kept = sum(b - a_ for a_, b in ranges)

@@ -32,10 +32,10 @@ async function stackBox(b) {
     clear(c); STACKING = true;
     try { await SCENES[b.type](g, at, b); } finally { STACKING = false; }
     const d = g.getImageData(0, 0, W, H).data, step = 4;
-    for (let y = 0; y < H; y += step) for (let x = 0; x < W; x += step) if (d[(y * W + x) * 4 + 3] > 24) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    for (let y = 0; y < H; y += step) for (let x = 0; x < W; x += step) if (d[(y * W + x) * 4 + 3] > 3) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
   }
   if (x1 <= x0 || y1 <= y0) { x0 = 0; y0 = 0; x1 = W; y1 = H; }
-  const m = 18 * U;
+  const m = 40 * U;   // the soft shadow fits inside: a cut through it shows as a grey box
   return b._box = { x: Math.max(0, x0 - m), y: Math.max(0, y0 - m), w: Math.min(W, x1 + m) - Math.max(0, x0 - m), h: Math.min(H, y1 + m) - Math.max(0, y0 - m) };
 }
 

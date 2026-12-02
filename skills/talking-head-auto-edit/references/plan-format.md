@@ -12,7 +12,7 @@ small script that finds phrases in `words.json`, never guess times).
   "accents":   [ {"type": "leak", "t": 19.2, "d": 0.7} ],
   "style":     "clean",
   "brand":     "brand/brand.json",
-  "vfx":       {"grain": 0.03, "handheld": 1, "vignette": false},
+  "vfx":       {"grain": 0, "handheld": 1, "vignette": false},
   "captions":  {"words": 3, "y": 0.7, "size": 84, "highlight": true, "upper": false}
 }
 ```

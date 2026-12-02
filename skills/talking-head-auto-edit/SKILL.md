@@ -1,6 +1,6 @@
 ---
 name: talking-head-auto-edit
-description: Auto-edit a HeyGen avatar video (or any talking-head take) into a finished creator-style YouTube video in 16:9 and/or 9:16 - pauses cut, a camera that follows the face, cards in gentle perspective on a clean white stage (checklists, charts, tables, roadmaps, mind maps, compare cards), app screens in a clean window (search, social posts, a large phone playing a clip), a split screen with the presenter in a window, words in a white panel beside the presenter and a one-line headline, free stock photos and clips (Pixabay / Pexels), transitions, film grain, captions for vertical, music ducked under the voice and real sound effects via the real-sfx skill. Takes an optional brand kit (colours, fonts, logo). After delivery, changes to single scenes are patched into the finished film without a full re-render. Use when the user asks to edit, cut, auto-edit, polish or add b-roll / motion graphics / zooms / captions / music to a HeyGen, Synthesia, avatar, talking-head, webcam or podcast-style video, or to change a scene of a video made with this skill, even if they do not name the skill.
+description: Auto-edit a HeyGen avatar video (or any talking-head take) into a finished creator-style YouTube video in 16:9 and/or 9:16 - pauses cut, a camera that follows the face, cards in gentle perspective on a clean white stage (checklists, charts, tables, roadmaps, mind maps, compare cards), app screens in a clean window (search, social posts, a large phone playing a clip), a split screen with the presenter in a window, words in a white panel beside the presenter and a one-line headline, free stock photos and clips (Pixabay / Pexels), transitions, captions for vertical, music ducked under the voice and real sound effects via the real-sfx skill. Takes an optional brand kit (colours, fonts, logo). After delivery, changes to single scenes are patched into the finished film without a full re-render. Use when the user asks to edit, cut, auto-edit, polish or add b-roll / motion graphics / zooms / captions / music to a HeyGen, Synthesia, avatar, talking-head, webcam or podcast-style video, or to change a scene of a video made with this skill, even if they do not name the skill.
 ---
 
 # talking-head-auto-edit: a talking head into a finished video
@@ -61,7 +61,7 @@ python scripts/prepare.py TAKE.mp4 --out work --model large-v3     # not English
 python scripts/prepare.py TAKE.mp4 --out work --vtt captions.vtt   # timings you already have
 ```
 It cuts pauses longer than 0.35 s (`--max-pause`, `--no-cut` to keep the take whole), and writes `words.json`,
-`transcript.txt`, `voice.wav`, every frame as JPEG (colour-graded), `face.json`, `info.json` (`--base` adds a watchable `base.mp4`). HeyGen takes have clean
+`transcript.txt`, `voice.wav`, every frame as JPEG (no colour grade), `face.json`, `info.json` (`--base` adds a watchable `base.mp4`). HeyGen takes have clean
 audio and few fillers; a long take may still have long breaths between paragraphs: they go.
 
 Check `face.json` (`found` > 0, or look at one frame). Then the matte and the head track (the camera follows it):

@@ -225,7 +225,7 @@ async function seek(t) {
   if (!drawn) { const b = active.find(x => t >= x.start && t < x.end) || null; await drawState(ctx, t, b); }
   for (const a of PLAN.accents || []) { if (t >= a.t && t < a.t + (a.d || .6)) { const k = (t - a.t) / (a.d || .6); if (a.type === 'leak') lightLeak(ctx, k); if (a.type === 'flash') flash(ctx, Math.sin(Math.PI * k) * .9); } }
   if (PLAN.captions?.enabled ?? V) captions(ctx, t, textOnScreen(t, active));
-  grain(ctx, t, PLAN.vfx?.grain ?? .03);
+  grain(ctx, t, PLAN.vfx?.grain ?? 0);   // off unless asked: the picture stays clean (Lera 2026-12-02)
   if (CHECK) {   // text that leaves the frame (or sits within 12 px of its edge) while it is readable
     const m = 12 * U; window.BAD = inTransition ? [] : (ctx.canvas.__boxes || []).filter(b => b.a > .35).filter(b => b.pts.some(([x, y]) => x < m || x > W - m || y < m || y > H - m)).map(b => { const xs = b.pts.map(p => p[0]), ys = b.pts.map(p => p[1]); return [b.s, [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)].map(v => Math.round(v)).join(',')]; });
   }
