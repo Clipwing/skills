@@ -189,7 +189,9 @@ const SCENES = {
       });
     });
     gl3d(g, G => {
-      if (V) { drawCard(G, canv[0], cw, ch, pose(t, b, { y: H * .29, ry: 0, rx: 3 })); drawCard(G, canv[1], cw, ch, pose(t, { ...b, start: b.start + .3 }, { y: H * .71, ry: 0, rx: -2 })); }
+      // stacked (9:16 middle tier): the pair sits close, so the cut-out card is not shrunk to fit the gap
+      const dy = typeof STACKING !== 'undefined' && STACKING ? ch / 2 + 34 * U : H * .21;
+      if (V) { drawCard(G, canv[0], cw, ch, pose(t, b, { y: H / 2 - dy, ry: 0, rx: 3 })); drawCard(G, canv[1], cw, ch, pose(t, { ...b, start: b.start + .3 }, { y: H / 2 + dy, ry: 0, rx: -2 })); }
       else { drawCard(G, canv[0], cw, ch, pose(t, b, { x: W * .28, side: 1, ry: 5 })); drawCard(G, canv[1], cw, ch, pose(t, { ...b, start: b.start + .3 }, { x: W * .72, side: -1, ry: -5 })); }
     });
     // VS badge
@@ -254,7 +256,8 @@ const SCENES = {
     const fill = c.createLinearGradient(0, gy, 0, gy + gh); fill.addColorStop(0, hexA(col, .25)); fill.addColorStop(1, hexA(col, 0)); c.fillStyle = fill; c.fill();
     const [lx, ly] = pts[n - 1]; c.save(); c.shadowColor = col; c.shadowBlur = 18 * U; c.fillStyle = col; c.beginPath(); c.arc(gx + lx * gw, gy + gh - ly * gh, 9 * U, 0, Math.PI * 2); c.fill(); c.restore();
     if (b.note) {   // a pin on the chart's peak
-      let pi = 0; pts.forEach((p, i) => { if (p[1] > pts[pi][1]) pi = i; });
+      // on the peak; a falling line pins its end (the peak would sit under the big number)
+      let pi = 0; if (b.trend === 'down') pi = pts.length - 1; else pts.forEach((p, i) => { if (p[1] > pts[pi][1]) pi = i; });
       const nk = eBack(prog(t, b.start + .35 + (b.draw ?? 1.6) * (pi / pts.length) + .1, .4));
       if (nk > 0 && n > pi) { const X = gx + pts[pi][0] * gw, Y = gy + gh - pts[pi][1] * gh; c.save(); c.translate(X, Y - 24 * U); c.scale(nk, nk);
         c.font = font(26 * U, 800); const nw = c.measureText(b.note).width + 40 * U, nx = clamp(-nw / 2, -X + gx, gx + gw - X - nw);

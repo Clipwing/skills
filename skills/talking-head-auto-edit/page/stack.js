@@ -332,8 +332,9 @@ SCENES.chat = function (g, t, b) {
 SCENES.flow = function (g, t, b) {
   stage(g, t, b);
   const steps = b.steps || [], n = steps.length, cw = W * .9, c = clear(L.card), at = (s, i) => s.at ?? (b.start + .3 + i * .8);
-  const vertical = n > 3 || b.vertical, bh = 120 * U, gap = vertical ? 70 * U : 60 * U;
-  const bw = vertical ? cw * .8 : (cw - gap * (n - 1)) / n, ch = vertical ? n * bh + (n - 1) * gap + 40 * U : bh + 120 * U;
+  // a long chain is tighter, so the stack does not shrink it into small print
+  const vertical = n > 3 || b.vertical, long = vertical && n > 4, bh = (long ? 92 : 120) * U, gap = vertical ? (long ? 36 : 70) * U : 60 * U;
+  const bw = vertical ? cw * (long ? .9 : .8) : (cw - gap * (n - 1)) / n, ch = vertical ? n * bh + (n - 1) * gap + 40 * U : bh + 120 * U;
   c.clearRect(0, 0, cw, ch);
   const pos = i => vertical ? { x: (cw - bw) / 2, y: 20 * U + i * (bh + gap) } : { x: i * (bw + gap), y: 60 * U };
   steps.forEach((s, i) => {
@@ -438,6 +439,9 @@ SCENES.beforeafter = function (g, t, b) {
     const lg = sd.logo ? logoOf(sd.logo) : null; if (lg) drawLogoTile(c, lg, x + half / 2, 160 * U, 96 * U, { flat: true });
     const f = fitWrap(c, sd.text || '', half - 60 * U, 50 * U, 800, SANS, 3, 24 * U); c.font = font(f.size, 800); c.fillStyle = i ? C.ink : C.mute; c.textAlign = 'center';
     const y0 = lg ? 250 * U : ch / 2 - (f.lines.length - 1) * f.size * .55 + 20 * U; f.lines.forEach((ln, li) => txt(c, ln, x + half / 2, y0 + li * f.size * 1.1));
+    const aAt = sides[1].at ?? (b.start + 1.6);
+    if (!i && t > aAt) { const sk = eIO(prog(t, aAt + .2, .35)), lw = Math.max(...f.lines.map(l => c.measureText(l).width)), ym = y0 + (f.lines.length - 1) * f.size * .55;
+      c.strokeStyle = C.red; c.lineWidth = 8 * U; c.lineCap = 'round'; c.beginPath(); c.moveTo(x + half / 2 - lw / 2, ym); c.lineTo(x + half / 2 - lw / 2 + lw * sk, ym); c.stroke(); }
     if (sd.value) { c.font = font(64 * U, 800); c.fillStyle = i ? C.green : C.red; txt(c, sd.value, x + half / 2, ch - 70 * U); }
     c.restore();
   });
