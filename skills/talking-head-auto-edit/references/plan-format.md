@@ -47,6 +47,31 @@ small script that finds phrases in `words.json`, never guess times).
 - **Networks wear their own colours**: a mindmap node or a bar named YouTube, TikTok, Instagram, LinkedIn, X, Facebook...
   is drawn in that network's brand colour (`page/core.js` `NETWORKS`); `color` on the item overrides it.
 
+## 9:16 stack (Lera's reels, Nerd 2026-12-02)
+
+In 9:16 a card never takes the presenter away (`page/stack.js`). A stacked beat is three tiers on a light stage: a
+**header** at the top (`head`: `"MCP =|apps for AI agents"`, the part after `|` in white on a black box; a string
+without `|` is the boxed line alone; without `head` the card's title is used), the **card** small in the middle,
+building as it is said, and the **presenter** in a rounded 16:9 window at the bottom with the captions as a black pill
+above it. Stacked beats that touch hand over inside the middle tier: header and window stay. Every card type stacks
+except `title`, `quote`, `photo`, `video`, `split`, `endscreen`; `stack: false` on a beat (or `"stack": false` on the
+plan) keeps it full-screen.
+
+Plan a 9:16 reel like Lera's: the hook (first 2-4 s) on the full-frame presenter, then stacked cards almost all the
+way, one card per idea with the same header kept over the cards of one idea, and the last line as a `punch` over the
+full-frame presenter. Full-frame captions: bold white, words still to come dim, key words from `captions.marks`
+(`["slower"]` or `[{"w": "slower", "t": 1.78}]`) on a lime block.
+
+| type | fields | looks like |
+|---|---|---|
+| `code` | `title?`, `lines: [{text, at}]`, `run?: {at, dur?, label?}`, `result?: {text, at}` | a dark editor typing its lines, a run bar, a result toast |
+| `notify` | `items: [{app, text, at, when?}]`, `badge?` | notifications landing one by one, newest on top, the app's own colour |
+| `cards` | `items: [{title, sub?, at, color?}]` | a deck of coloured cards "1 / 3", each new one on top with a tick |
+| `meter` | `title?`, `bars: [{label, value 0..1, at, dur?, display?, note?, color?}]` | labelled bars that fill; past 90 % red (memory, budget, progress) |
+| `apps` | `center`, `via?` (+ `viaAt`), `nodes: [{text, at, color?}]` | a hub wired to the apps it uses, each popping in on its word in its colour |
+| `tweet` | `author`, `handle?`, `text`, `platform?`, `metrics?` | a post as it looks in the feed |
+| `punch` (overlay) | `items: [{text, at, mark?}]` or `text` + `mark` | big lines over the full-frame presenter, the older one dims, `mark` words on lime; captions hide |
+
 ## `talk`: framing of the presenter
 
 A keyframe changes the framing **as a cut**. The camera follows the presenter's head (from `matte.py`'s track), so a

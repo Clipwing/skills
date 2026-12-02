@@ -17,6 +17,7 @@ const PALETTES = {
 // the stage: plain white (or the brand's paper colour). No gradients, no blurred shapes, no vignette: the editors'
 // rule is a clean background that never competes with the card.
 function stage(g, t, b, opt = {}) {
+  if (typeof STACKING !== 'undefined' && STACKING) return;   // the 9:16 stack draws its own stage (stack.js)
   g.fillStyle = opt.bg || b.bg || C.paper; g.fillRect(0, 0, W, H);
 }
 function foreground() {}

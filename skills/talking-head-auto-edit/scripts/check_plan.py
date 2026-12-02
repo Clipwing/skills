@@ -9,8 +9,8 @@ summary: how often something changes on screen. Exit code 1 when there is an ERR
 import argparse, json, sys
 from pathlib import Path
 
-FULL = {"title", "list", "compare", "search", "stat", "mindmap", "quote", "image", "bars", "donut", "table", "roadmap", "photo", "video", "split", "post", "phone", "endscreen"}
-OVER = {"words", "callout", "subscribe"}
+FULL = {"title", "list", "compare", "search", "stat", "mindmap", "quote", "image", "bars", "donut", "table", "roadmap", "photo", "video", "split", "post", "phone", "endscreen", "code", "notify", "cards", "meter", "apps", "tweet"}
+OVER = {"words", "callout", "subscribe", "punch"}
 TRANS = {"cut", "blur", "zoom", "leak", "flash", "fade", "whip", "slide", "push3d"}   # whip/slide/push3d play as blur
 
 
@@ -64,7 +64,8 @@ def main():
     for x, y in zip(fulls, fulls[1:]):
         if y["start"] < x["end"] - .01: E(f"full-screen beats overlap: {x['type']}@{x['start']} and {y['type']}@{y['start']}")
         elif 0.05 < y["start"] - x["end"] < 1.6: Wn(f"presenter for only {y['start'] - x['end']:.1f} s between {x['type']}@{x['start']} and {y['type']}@{y['start']}: the engine joins the two cards")
-    chain = fulls[:1]
+    stacked = plan.get("stack") is not False   # 9:16 stack: the presenter stays in a window under the cards
+    chain = fulls[:1] if not stacked else []
     for y in fulls[1:] + [None]:
         if y and y["start"] - chain[-1]["end"] < 1.6: chain.append(y); continue
         if chain and chain[-1]["end"] - chain[0]["start"] > 14: Wn(f"{chain[-1]['end'] - chain[0]['start']:.0f} s of cards without the presenter from {chain[0]['start']:.0f} s: give the viewer the face back")

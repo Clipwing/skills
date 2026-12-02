@@ -62,6 +62,8 @@ function buildBeats() {
     if (touchNext) b.out = 'cut';                                         // the next beat's entrance takes over
     else b.out = b.out && b.out !== 'cut' ? b.out : cyc(['blur', 'zoom'], i + 1);
   });
+  // 9:16 stack (stack.js): stacked cards that touch hand over inside the middle tier, header and window staying put
+  full.forEach((b, i) => { if (!isStack(b)) return; if (isStack(full[i - 1]) && touching(full[i - 1], b)) b.in = 'cut'; if (isStack(full[i + 1]) && touching(b, full[i + 1])) b.out = 'cut'; });
   // overlays never run under a full-screen beat
   beats = beats.filter(b => {
     if (b._full) return true;
@@ -80,7 +82,7 @@ function fullAt(t) { return BEATS.filter(b => b._full && t >= b.start - (TR[b.in
 
 async function drawState(g, t, beat) {   // beat null = presenter + overlays
   g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.filter = 'none'; g.globalCompositeOperation = 'source-over';
-  if (beat) await SCENES[beat.type](g, t, beat);
+  if (beat) { if (isStack(beat)) await drawStack(g, t, beat); else await SCENES[beat.type](g, t, beat); }
   else {
     const xf = await drawPresenter(g, Math.min(t, SPEECH_END + 1));
     for (const b of BEATS) if (!b._full && t >= b.start && t < b.end && OVER[b.type]) await OVER[b.type](g, t, b, xf);
@@ -159,12 +161,13 @@ function buildCaptions() {
 function textOnScreen(t, active) {
   const cur = active.find(x => t >= x.start && t < x.end);
   if (cur && (!['photo', 'video', 'image'].includes(cur.type) || cur.caption)) return true;
-  const over = V ? ['callout', 'subscribe'] : ['words', 'callout', 'subscribe'];
+  const over = V ? ['callout', 'subscribe', 'punch'] : ['words', 'callout', 'subscribe', 'punch'];
   return BEATS.some(b => !b._full && over.includes(b.type) && t >= b.start - .15 && t < b.end + .1);
 }
 const clean = w => (PLAN.captions?.upper ? w.toUpperCase() : w).replace(/[.,;:!?]+$/, m => m.includes('?') || m.includes('!') ? m : '');
 function captions(g, t, hide) {
   const c = CHUNKS.find(c => t >= c.s - .02 && t < c.until); if (!c || hide) return;
+  if (PLAN.captions?.look === 'soft') return softCaptions(g, t, c);
   const size = (PLAN.captions?.size || 84) * U, y = H * (PLAN.captions?.y || .7), pop = 1 + .07 * (1 - eOut(prog(t, c.s, .14)));
   g.save(); g.translate(W / 2, y); g.scale(pop, pop); g.font = font(size, 800); g.textAlign = 'left'; g.textBaseline = 'middle'; g.lineJoin = 'round';
   const text = c.words.map(w => clean(w.w)), sp = g.measureText(' ').width, widths = text.map(x => g.measureText(x).width);
@@ -174,6 +177,29 @@ function captions(g, t, hide) {
     const active = t >= c.words[i].s && t < (c.words[i + 1]?.s ?? c.until);
     g.lineWidth = 14 * U; g.strokeStyle = 'rgba(0,0,0,.92)'; g.strokeText(w, x, 0);
     g.fillStyle = active && PLAN.captions?.highlight !== false ? (PLAN.captions?.color || '#FFE14D') : '#fff'; txt(g, w, x, 0); x += widths[i] + sp;
+  });
+  g.restore();
+}
+
+// Lera's reels (Nerd 02.12): bold white words with a soft shadow, the words still to come dim, a key word (captions.marks)
+// on a lime block in dark ink
+function markedWord(w) {
+  const k = String(w.w).toLowerCase().replace(/[^a-z0-9']/g, '');
+  return (PLAN.captions?.marks || []).some(m => typeof m === 'string' ? m.toLowerCase().split(/\s+/).includes(k)
+    : String(m.w || '').toLowerCase().split(/\s+/).includes(k) && (m.t == null || Math.abs(m.t - w.s) < .6));
+}
+function softCaptions(g, t, c) {
+  const size = (PLAN.captions?.size || 76) * U, y = H * (PLAN.captions?.y || .7), pop = 1 + .05 * (1 - eOut(prog(t, c.s, .14)));
+  g.save(); g.translate(W / 2, y); g.scale(pop, pop); g.font = font(size, 800); g.textAlign = 'left'; g.textBaseline = 'middle';
+  const text = c.words.map(w => clean(w.w)), sp = g.measureText(' ').width, widths = text.map(x => g.measureText(x).width);
+  const total = widths.reduce((a, b) => a + b, 0) + sp * (text.length - 1), scale = Math.min(1, W * .86 / total); g.scale(scale, scale);
+  let x = -total / 2;
+  text.forEach((w, i) => {
+    const said = t >= c.words[i].s - .03, mark = markedWord(c.words[i]);
+    if (mark && said) { const k = eOut(prog(t, c.words[i].s - .03, .15)); g.save(); g.fillStyle = PLAN.captions?.mark || '#D9F45B'; roundRect(g, x - size * .14, -size * .62, (widths[i] + size * .28) * k, size * 1.2, size * .14); g.fill(); g.restore(); }
+    g.save(); if (!(mark && said)) { g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 18 * U; g.shadowOffsetY = 3 * U; }
+    g.fillStyle = mark && said ? C.ink : said ? '#fff' : 'rgba(255,255,255,.5)'; txt(g, w, x, size * .03); g.restore();
+    x += widths[i] + sp;
   });
   g.restore();
 }
@@ -234,6 +260,11 @@ function buildCues() {
     if (b.type === 'quote') add(b.start + .1, 'whoosh', { len: .6, g: .5 });
     if (b.type === 'words') (b.items || []).forEach((it, i) => add(at(it, i, 0, .6), 'whoosh', { len: .35, g: .45 }));
     if (b.type === 'callout') add(b.start, 'pop', { g: .6 });
+    if (b.type === 'code') (b.lines || []).forEach((ln, i) => { const s = String(ln.text ?? ln); add(ln.at ?? (b.start + .4 + i * .5), 'key', { len: s.length / (b.cps || 40), n: s.length, g: .5 }); });
+    if (b.type === 'notify' || b.type === 'cards') (b.items || []).forEach((x, i) => add(at(x, i, .3, .7), 'pop', { g: .7 }));
+    if (b.type === 'meter') (b.bars || []).forEach((x, i) => add(at(x, i, .3, .8), 'tick', { g: .5 }));
+    if (b.type === 'apps') (b.nodes || []).forEach((x, i) => add(at(x, i, .4, .6), 'pop', { g: .7 }));
+    if (b.type === 'punch') (b.items || [b]).forEach((x, i) => add(at(x, i, 0, 1), 'whoosh', { len: .35, g: .4 }));
     if (b.type === 'endscreen') { add(b.start + .8, 'pop'); add(b.start + 1.7, 'click'); }
   }
   for (const k of TALK) if (k.snap) add(k.t, 'whoosh', { len: .25, g: .3 });
