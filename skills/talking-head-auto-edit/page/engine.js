@@ -198,7 +198,7 @@ function softCaptions(g, t, c) {
     const said = t >= c.words[i].s - .03, mark = markedWord(c.words[i]);
     if (mark && said) { const k = eOut(prog(t, c.words[i].s - .03, .15)); g.save(); g.fillStyle = PLAN.captions?.mark || '#D9F45B'; roundRect(g, x - size * .14, -size * .62, (widths[i] + size * .28) * k, size * 1.2, size * .14); g.fill(); g.restore(); }
     g.save(); if (!(mark && said)) { g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 18 * U; g.shadowOffsetY = 3 * U; }
-    g.fillStyle = mark && said ? C.ink : said ? '#fff' : 'rgba(255,255,255,.5)'; txt(g, w, x, size * .03); g.restore();
+    g.fillStyle = mark && said ? C.ink : '#fff'; txt(g, w, x, size * .03); g.restore();
     x += widths[i] + sp;
   });
   g.restore();
@@ -311,6 +311,7 @@ async function loadBrand() {
     if (!INFO) throw new Error('no /data/info.json: run prepare.py first');
     FPS = INFO.fps; SPEECH_END = WORDS.length ? WORDS[WORDS.length - 1].e : INFO.duration; DUR = INFO.duration;
     await loadStyle();
+    await loadLogos();
     await loadBrand();
     for (const b of PLAN.beats || []) {
       for (const s of [b.src, ...(b.srcs || [])]) if (s && ['image', 'photo'].includes(b.type) && !IMG[s]) IMG[s] = await loadImage('/assets/' + s);

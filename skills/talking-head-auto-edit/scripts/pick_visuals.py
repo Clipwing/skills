@@ -1,0 +1,59 @@
+#!/usr/bin/env python3
+"""Pick one card type per idea from scored candidates, so the reel stays relevant *and* varied.
+
+    python scripts/pick_visuals.py moments.json [--out picks.json]
+
+moments.json: [{"start", "end", "idea", "head", "intent", "candidates": [{"type", "score", "why"?}]}] in time order
+(references/visuals.md says how to score). Writes [{"start", "end", "idea", "head", "intent", "type", "score",
+"why"}] (to --out or stdout): the best candidate after penalties for repetition, with a bonus for a type not used
+yet. A moment with no known candidate is dropped (the presenter carries it).
+"""
+import argparse, json, sys
+
+KNOWN = {"list", "compare", "search", "stat", "bars", "donut", "table", "roadmap", "mindmap", "post", "phone", "code",
+         "notify", "cards", "meter", "apps", "tweet", "chat", "flow", "timer", "browser", "calendar", "big",
+         "beforeafter", "logos", "punch", "quote", "title"}
+SAME_AS_LAST, RECENT, RECENT_S, OVERUSED, NEW = .6, .3, 25.0, .4, .08
+
+
+def pick(moments):
+    out, used = [], []          # used: (start, type)
+    for m in sorted(moments, key=lambda x: x.get("start", 0)):
+        cands = [c for c in m.get("candidates") or [] if c.get("type") in KNOWN]
+        if not cands:
+            continue
+        last = out[-1]["type"] if out else None
+
+        def value(c):
+            t, s = c["type"], float(c.get("score", .5))
+            if t == last:
+                s -= SAME_AS_LAST
+            s -= RECENT * sum(1 for at, u in used if u == t and m["start"] - at < RECENT_S)
+            if sum(1 for _, u in used if u == t) >= 3:
+                s -= OVERUSED
+            if all(u != t for _, u in used):
+                s += NEW
+            return s
+
+        best = max(cands, key=value)
+        used.append((m["start"], best["type"]))
+        out.append({k: m.get(k) for k in ("start", "end", "idea", "head", "intent")} |
+                   {"type": best["type"], "score": round(value(best), 3), "why": best.get("why", "")})
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser(); ap.add_argument("moments"); ap.add_argument("--out")
+    a = ap.parse_args()
+    picks = pick(json.loads(open(a.moments, encoding="utf-8").read()))
+    text = json.dumps(picks, ensure_ascii=False, indent=1)
+    if a.out:
+        open(a.out, "w", encoding="utf-8").write(text)
+        kinds = [p["type"] for p in picks]
+        print(f"{len(picks)} cards, {len(set(kinds))} types: {', '.join(kinds)}", file=sys.stderr)
+    else:
+        print(text)
+
+
+if __name__ == "__main__":
+    main()

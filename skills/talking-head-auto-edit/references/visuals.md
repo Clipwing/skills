@@ -1,0 +1,52 @@
+# Choosing the visual for an idea
+
+A card shows **what the sentence means**, never the sentence again. Pick by the idea's *intent*, then by what is
+concrete in it (an app named, a number, a time, a before and after). `scripts/pick_visuals.py` makes the final choice
+from scored candidates (see the end) so a reel stays varied: no type twice in a row, no type more than twice a minute,
+new types preferred.
+
+## Intents and the cards that show them
+
+| intent (what the sentence does) | signals in the words | best cards (in order) | avoid |
+|---|---|---|---|
+| **defines** a thing ("MCP lets agents use apps") | "is", "=", "lets you", "means", a new term | `apps` (hub wired to the apps, real logos), `flow`, `big` (the term) | `meter`, `bars` |
+| **names apps / tools / platforms** | Gmail, Slack, Notion, YouTube, Claude… | `logos` (tiles), `apps`, `notify` (their notifications), `flow` with logos | text pills for a known brand |
+| **a process, a sequence of steps** | "first… then…", "step", "one by one", verbs in a row | `flow`, `list` (ticks land in turn), `roadmap`, `timer` (it takes long) | `bars` |
+| **slowness / waiting / speed** | slow, fast, wait, minutes, seconds, "takes" | `timer` (a clock running, or two racing), `flow` with a long chain, `big` ("10x faster") | `meter` |
+| **compares two options** | "instead of", "vs", "better than", "unlike" | `beforeafter`, `compare`, `bars` (two bars with numbers) | `list` |
+| **before → after, a change** | "used to… now", "went from… to", "rewritten" | `beforeafter` (with values), `big` with `strike`, `stat` trend | `meter` without numbers |
+| **a quantity, a share, capacity** | %, "full", "no space", "half", memory, budget | `meter` (fill to the limit), `donut`, `stat`, `big` | `list` |
+| **a number that impresses** | $, x, a count, "a million" | `big` (counts up), `stat` | anything with many words |
+| **code, automation, the AI does the work** | code, script, program, "writes", "runs", API | `code` (types, runs, result toast), `chat` (prompt → answer), `flow` | `meter` |
+| **talking to an AI / prompting** | ask, prompt, ChatGPT, Claude, "tell it" | `chat` (bubbles stream, the assistant's logo), `search` | `list` |
+| **attention, feed, social signals** | views, likes, comments, followers, algorithm | `notify`, `phone`, `post`, `stat` | `table` |
+| **a site / a product page / search** | website, landing page, Google, "search for" | `browser` (URL typed, page lands), `search` | — |
+| **schedule, consistency, habit** | every week, daily, calendar, consistent | `calendar` (marks land on days, logos), `roadmap` | `bars` |
+| **advice, principles, a numbered set** | "be…", "three things", "rule", tips | `cards` (deck "1 / 3"), `list` | `meter` |
+| **news, a statement by someone** | "announced", "tweeted", a company or a person said | `tweet`, `post`, `browser` (the article headline) | — |
+| **a ranking, many values** | "most", "top", several numbers | `bars`, `table` | — |
+| **a structure, parts of a whole** | "made of", "around", "parts", layers | `mindmap`, `apps` (hub and parts), `donut` | — |
+| **the takeaway, a punchline** | the last line, a short strong claim | `punch` over the full-frame presenter (no card) | a card |
+
+Rules of thumb
+- One card per idea; the header (`head`) states the idea in 2-6 words ("Tool lists eat|the memory"), the card shows it.
+  Keep the same header over the cards of one idea.
+- Concrete beats abstract: if an app, a number, a time or a before/after is in the sentence, the card must show *that*.
+- A brand named in the words gets its **logo** (`logos`, `apps`, `notify`, `flow`, `list` items with `logo`,
+  `calendar` marks with `logo`). Write the brand's name as it is (`"Gmail"`, `"Google Sheets"`); unknown names fall
+  back to a pill.
+- `meter` only for capacity or progress (a container that fills); never for "X is good at Y".
+- Vary: a 60 s reel uses at least 6 different card types.
+
+## The picker
+
+`scripts/pick_visuals.py moments.json > picks.json` reads the ideas with up to three scored candidates each:
+
+```json
+[{"start": 4.0, "end": 8.2, "idea": "MCP lets agents use apps", "head": "MCP =|apps for AI agents",
+  "intent": "defines", "candidates": [{"type": "apps", "score": 0.95}, {"type": "flow", "score": 0.7}]}]
+```
+
+and picks one type per idea: the best score after penalties (the same type as the card before: -0.6; used in the
+last 25 s: -0.3 per use; used three times already: -0.4) and a small bonus for a type not used yet (+0.08). The plan
+then builds each idea with its picked type.

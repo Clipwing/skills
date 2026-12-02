@@ -57,6 +57,8 @@ above it. Stacked beats that touch hand over inside the middle tier: header and 
 except `title`, `quote`, `photo`, `video`, `split`, `endscreen`; `stack: false` on a beat (or `"stack": false` on the
 plan) keeps it full-screen.
 
+Choose each card by the idea it shows: `references/visuals.md` (intents, signals, best cards) and `scripts/pick_visuals.py`. Brands named in the words get their real logos (`page/logos.js`: ~250 marks from Simple Icons plus Slack, LinkedIn, Microsoft, ChatGPT drawn).
+
 Plan a 9:16 reel like Lera's: the hook (first 2-4 s) on the full-frame presenter, then stacked cards almost all the
 way, one card per idea with the same header kept over the cards of one idea, and the last line as a `punch` over the
 full-frame presenter. Full-frame captions: bold white, words still to come dim, key words from `captions.marks`
@@ -68,9 +70,17 @@ full-frame presenter. Full-frame captions: bold white, words still to come dim, 
 | `notify` | `items: [{app, text, at, when?}]`, `badge?` | notifications landing one by one, newest on top, the app's own colour |
 | `cards` | `items: [{title, sub?, at, color?}]` | a deck of coloured cards "1 / 3", each new one on top with a tick |
 | `meter` | `title?`, `bars: [{label, value 0..1, at, dur?, display?, note?, color?}]` | labelled bars that fill; past 90 % red (memory, budget, progress) |
-| `apps` | `center`, `via?` (+ `viaAt`), `nodes: [{text, at, color?}]` | a hub wired to the apps it uses, each popping in on its word in its colour |
+| `apps` | `center`, `via?` (+ `viaAt`), `nodes: [{text, at, logo?, color?}]` | a hub wired to the apps it uses, each popping in on its word as its real logo tile |
 | `tweet` | `author`, `handle?`, `text`, `platform?`, `metrics?` | a post as it looks in the feed |
-| `punch` (overlay) | `items: [{text, at, mark?}]` or `text` + `mark` | big lines over the full-frame presenter, the older one dims, `mark` words on lime; captions hide |
+| `chat` | `assistant?` (brand: "ChatGPT", "Claude"), `title?`, `messages: [{from: me/ai, text, at, dur?}]`, `input?` | an AI chat: the prompt lands, the answer streams in word by word |
+| `flow` | `steps: [{text, at, logo?, color?}]`, `vertical?` | steps in a chain, arrows drawing to each as it is said; >3 steps stack vertically; app steps show logos |
+| `timer` | `label`, `from?`, `to?` (seconds), or `rows: [{label, from, to, at, dur?, done?, unit?}]` | a clock running ("Agent is working… 0:24"), or two racing (slow vs fast) |
+| `browser` | `url`, `headline`, `sub?`, `button?`, `cps?` | a browser window: the address typed, the page lands |
+| `calendar` | `title?`, `days?`, `weeks?`, `marks: [{day, week, at, logo?, text?, color?}]` | a week grid; marks (or app logos) land on days |
+| `big` | `value` (+ `prefix`, `suffix`, `from`, `decimals`, `count`) or `text`, `label?`, `strike?` (time) | one huge number or word, counting up; `strike` crosses it out |
+| `beforeafter` | `before` / `after`: `{text, label?, value?, logo?, at}` | the same thing twice: before greyed, after lands green beside it |
+| `logos` | `items: [{text, at, logo?}]` | app tiles with their real logos popping in on their names |
+| `punch` (overlay) | `items: [{text, at, mark?}]` or `text` + `mark` | big lines over the full-frame presenter, one at a time (each replaces the one before), the `mark` word or phrase on lime; captions hide |
 
 ## `talk`: framing of the presenter
 

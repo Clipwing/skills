@@ -144,8 +144,10 @@ const SCENES = {
       else { c.strokeStyle = '#D3D1CC'; c.lineWidth = 3 * U; c.stroke(); c.fillStyle = C.mute; c.font = font(iSize * .5, 800); glyph(c, String(i + 1), bx, y); }
       c.restore();
       c.save(); c.globalAlpha = lerp(.3, 1, eOut(k)); const bl = (1 - eOut(k)) * 16 * U; if (bl > .3) c.filter = `blur(${bl.toFixed(1)}px)`;
-      const f = fitWrap(c, it.text, cw - pad * 2 - iSize * 1.9, iSize, 700, SANS, 1); c.font = font(f.size, 700); c.fillStyle = C.ink; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
-      txt(c, f.lines[0], pad + iSize * 1.6, midBase(c, y)); c.restore();
+      const lg = it.logo ? logoOf(it.logo) : null, lx = lg ? iSize * 1.25 : 0;   // an app's real mark before the row
+      if (lg) drawLogoTile(c, lg, pad + iSize * 1.6 + iSize * .5, y, iSize * 1.0, { flat: true });
+      const f = fitWrap(c, it.text, cw - pad * 2 - iSize * 1.9 - lx, iSize, 700, SANS, 1); c.font = font(f.size, 700); c.fillStyle = C.ink; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+      txt(c, f.lines[0], pad + iSize * 1.6 + lx, midBase(c, y)); c.restore();
       if (it.note && k > 0) { c.save(); c.globalAlpha = eOut(prog(t, a + .25, .4)); c.font = font(iSize * .58, 700); const nw = c.measureText(it.note).width; chip(c, cw - pad - nw - 30 * U, y, it.note, it.bad ? C.red : C.green, { size: iSize * .5 }); c.restore(); }
     });
     // progress bar along the bottom: glides from step to step
