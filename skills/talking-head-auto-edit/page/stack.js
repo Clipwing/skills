@@ -310,52 +310,19 @@ SCENES.apps = function (g, t, b) {
 // initial. `posts: [{author, handle, text, date, logo?, at}]` piles several posts up, each landing on the one before
 // slightly turned ("Tech Twitter is talking"). The beat's own fields are the first post when `posts` is not given.
 function tweetCard(key, p, cw) {
-  const pad = 40 * U, tmp = scratch('tweetMeasure', 8, 8).getContext('2d'), maxW = cw - pad * 2;
-  let fs = 36 * U, lines;
-  for (;;) { tmp.font = font(fs, 500); lines = wrap(tmp, String(p.text || '').replace(/\n{3,}/g, '\n\n'), maxW); if (lines.length <= 8 || fs <= 25 * U) break; fs *= .94; }
-  const lh = fs * 1.34, gapL = lh * .45, body = lines.reduce((a, l) => a + (l ? lh : gapL), 0);
-  const mim = p.media && IMG[p.media], mh = mim ? Math.min(maxW / clamp(p.media_ratio || mim.width / mim.height, .8, 2.4), maxW * .48) : 0;
-  const foot = (p.date || p.likes != null) ? 70 * U : 30 * U;
-  const ch = 120 * U + body + (mh ? mh + 26 * U : 0) + foot + 30 * U, c = scratch('tweet:' + key, cw, ch), g = c.getContext('2d');
+  // the real post: X's own embed of it, screenshotted (scripts/shoot_post.mjs). Shown as it is, nothing drawn over it
+  // or instead of it (Nerd 03.12: real posts, not posts that look like them)
+  const im = p.shot && IMG[p.shot]; if (!im) return null;
+  const ch = cw * im.height / im.width, c = scratch('tweet:' + key, cw, ch), g = c.getContext('2d');
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height);
-  cardBase(g, cw, ch, { r: 26 * U });
-  const av = p.avatar && IMG[p.avatar], lg = !av && p.logo ? logoOf(p.logo) : null, ax = pad + 34 * U, ay = 72 * U, ar = 34 * U;
-  g.save(); g.beginPath(); g.arc(ax, ay, ar, 0, Math.PI * 2); g.clip();
-  if (av) g.drawImage(av, ax - ar, ay - ar, ar * 2, ar * 2);   // the account's own picture, as the embed shows it
-  else if (lg) { const dark = lg.hex === '#000000' || lg.hex === '#191919'; g.fillStyle = dark ? '#111' : '#fff'; g.fillRect(ax - ar, ay - ar, ar * 2, ar * 2); drawLogoMark(g, lg, ax - 21 * U, ay - 21 * U, 42 * U, dark ? '#fff' : undefined); }
-  else { g.fillStyle = p.avatarColor || '#C9CED6'; g.fillRect(ax - ar, ay - ar, ar * 2, ar * 2); g.fillStyle = '#fff'; g.font = font(32 * U, 800); g.textAlign = 'center'; g.textBaseline = 'middle'; txt(g, String(p.author || '?').trim().charAt(0).toUpperCase(), ax, ay + 1 * U); }
-  g.restore();
-  g.textAlign = 'left'; g.textBaseline = 'middle';
-  g.fillStyle = C.ink; g.font = font(31 * U, 800); txt(g, p.author || '', ax + 50 * U, 56 * U);
-  if (p.badge) { const bx = ax + 50 * U + g.measureText(p.author || '').width + 22 * U; g.fillStyle = p.badge === 'gold' ? '#E2B719' : '#1D9BF0'; g.beginPath(); g.arc(bx, 56 * U, 14 * U, 0, Math.PI * 2); g.fill(); drawTick(g, bx, 56 * U, 8 * U, 1, '#fff'); }
-  g.fillStyle = C.mute; g.font = font(26 * U, 500); txt(g, p.handle || '', ax + 50 * U, 92 * U);
-  g.fillStyle = C.ink; g.font = font(40 * U, 800); g.textAlign = 'right'; txt(g, '𝕏', cw - pad, 64 * U);
-  g.textAlign = 'left'; g.font = font(fs, 500); let y = 132 * U + lh / 2;
-  lines.forEach(ln => {
-    if (!ln) { y += gapL; return; }
-    let x = pad; ln.split(/(\s+)/).forEach(w => { if (!w) return; g.fillStyle = /^@\w/.test(w) ? '#1D9BF0' : C.ink; txt(g, w, x, y); x += g.measureText(w).width; });
-    y += lh;
-  });
-  if (mh) {   // the post's photo, or its video's poster with a play button: cover-cropped into a rounded frame
-    const my = y - lh / 2 + 18 * U, ir = mim.width / mim.height, fr = maxW / mh;
-    let sx = 0, sy = 0, sw = mim.width, sh = mim.height; if (ir > fr) { sw = sh * fr; sx = (mim.width - sw) / 2; } else { sh = sw / fr; sy = (mim.height - sh) / 2; }
-    g.save(); roundRect(g, pad, my, maxW, mh, 18 * U); g.clip(); g.drawImage(mim, sx, sy, sw, sh, pad, my, maxW, mh); g.restore();
-    g.strokeStyle = 'rgba(0,0,0,.08)'; g.lineWidth = 2 * U; roundRect(g, pad, my, maxW, mh, 18 * U); g.stroke();
-    if (p.media_kind === 'video') { const px = pad + maxW / 2, py = my + mh / 2; g.fillStyle = '#1D9BF0'; g.beginPath(); g.arc(px, py, 40 * U, 0, Math.PI * 2); g.fill();
-      g.strokeStyle = '#fff'; g.lineWidth = 5 * U; g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(px - 12 * U, py - 18 * U); g.lineTo(px + 20 * U, py); g.lineTo(px - 12 * U, py + 18 * U); g.closePath(); g.fill(); }
-    y = my + mh + 26 * U + lh / 2;
-  }
-  const fy = ch - 44 * U; g.font = font(25 * U, 500); g.fillStyle = C.mute; let fx = pad;
-  if (p.date) { txt(g, p.date, fx, fy); fx += g.measureText(p.date).width + 36 * U; }
-  const n = v => v >= 1e6 ? (v / 1e6).toFixed(1).replace(/\.0$/, '') + 'M' : v >= 1e3 ? (v / 1e3).toFixed(1).replace(/\.0$/, '') + 'K' : String(v);
-  if (p.likes != null) { g.fillStyle = '#F91880'; txt(g, '♥', fx, fy); g.fillStyle = C.mute; txt(g, n(p.likes), fx + 30 * U, fy); fx += 30 * U + g.measureText(n(p.likes)).width + 30 * U; }
-  if (p.replies != null) { g.fillStyle = C.mute; txt(g, '💬 ' + n(p.replies), fx, fy); }
+  g.save(); roundRect(g, 0, 0, cw, ch, 24 * U); g.clip(); g.fillStyle = '#fff'; g.fillRect(0, 0, cw, ch); g.drawImage(im, 0, 0, cw, ch); g.restore();
   return { c, ch };
 }
 SCENES.tweet = function (g, t, b) {
   stage(g, t, b);
   const posts = b.posts && b.posts.length ? b.posts : [b], cw = CW * .86;
-  const cards = posts.map((p, i) => ({ ...tweetCard(i, p, cw), at: p.at ?? (i ? b.start + .2 + i * 1.1 : b.start) }));
+  const cards = posts.map((p, i) => { const tc = tweetCard(i, p, cw); return tc && { ...tc, at: p.at ?? (i ? b.start + .2 + i * 1.1 : b.start) }; }).filter(Boolean);
+  if (!cards.length) return;
   gl3d(g, G => cards.forEach((cd, i) => {
     if (t < cd.at - .12) return;
     // a pile: each post lands lower and over the one before, which stays readable above it (Lera's "Tech Twitter")

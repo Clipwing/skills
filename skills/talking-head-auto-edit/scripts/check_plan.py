@@ -47,8 +47,8 @@ def main():
         for post in (b.get("posts") or [b]) if b["type"] == "tweet" else []:
             # only a post X itself confirmed through its link (find_tweets.py, oEmbed). Not a post copied off a screenshot
             # or another edit: those can be made up (03.12: posts read off a reference reel turned out not to exist)
-            if not (post.get("url") and post.get("verified") == "oembed"):
-                E(f"{tag}: a tweet card shows only a post X confirmed by its link: run find_tweets.py (a link the user gives goes through it too), or drop the beat")
+            if not (post.get("url") and post.get("verified") == "oembed" and post.get("shot")):
+                E(f"{tag}: a tweet card shows only the real post: X confirmed by its link and its own embed shot (find_tweets.py; a link the user gives goes through it too), or drop the beat")
         if b["type"] == "words":
             if b.get("style") == "headline":
                 if not (b.get("text") or b.get("items")): E(f"{tag}: a headline needs text")

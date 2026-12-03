@@ -1,0 +1,61 @@
+#!/usr/bin/env node
+// shoot_post.mjs: a picture of the real post, exactly as X itself draws it. It opens X's own embed of the post
+// (platform.twitter.com/embed/Tweet.html?id=..., the page every site uses to embed a post) in headless Chrome and
+// screenshots the post: the account's picture and badge, the text, the photo or the video's first frame, the counts.
+// Nothing on it is drawn by us: the tweet card puts this picture on screen as it is (Nerd 03.12: real posts, not
+// posts that look like them).
+//
+//   node scripts/shoot_post.mjs URL OUT.png [--width 550] [--scale 2]
+//
+// Exit 0 with OUT.png when X drew the post; exit 1 otherwise (deleted or protected post, no network): then there is
+// no tweet card.
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, existsSync, statSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { createRequire } from 'node:module';
+import { pathToFileURL, fileURLToPath } from 'node:url';
+import os from 'node:os';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const args = process.argv.slice(2), opt = k => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
+const [url, out] = args.filter((a, i) => !a.startsWith('--') && !(i > 0 && args[i - 1].startsWith('--')));
+const id = (String(url || '').match(/status(?:es)?\/(\d+)/) || [])[1];
+if (!id || !out) { console.error('usage: shoot_post.mjs https://x.com/<handle>/status/<id> OUT.png'); process.exit(2); }
+const width = Number(opt('--width') || 550), scale = Number(opt('--scale') || 2);
+
+async function playwright() {
+  let groot = ''; try { groot = execFileSync('npm', ['root', '-g'], { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); } catch {}
+  for (const base of [process.env.PLAYWRIGHT_DIR, HERE, join(os.homedir(), '.cache', 'talking-head-auto-edit'), groot].filter(Boolean)) for (const name of ['playwright', 'playwright-core']) {
+    try { const p = createRequire(join(base, 'noop.js')).resolve(name); const m = await import(pathToFileURL(p).href); return m.default ?? m; } catch {} }
+  const cache = join(os.homedir(), '.cache', 'talking-head-auto-edit'); mkdirSync(cache, { recursive: true });
+  execFileSync('npm', ['i', '--prefix', cache, 'playwright-core@1.56.1'], { stdio: 'inherit' });
+  const m = await import(pathToFileURL(createRequire(join(cache, 'noop.js')).resolve('playwright-core')).href); return m.default ?? m;
+}
+function findChrome() {
+  for (const p of [process.env.CHROME_PATH, '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/Applications/Chromium.app/Contents/MacOS/Chromium',
+    '/usr/bin/chromium', '/usr/bin/google-chrome']) if (p && existsSync(p)) return p;
+  return null;
+}
+
+const pw = await playwright();
+const br = await pw.chromium.launch({ executablePath: findChrome() || undefined, headless: true });
+let ok = false;
+try {
+  const page = await br.newPage({ viewport: { width: width + 40, height: 1400 }, deviceScaleFactor: scale, locale: 'en-US' });
+  const embed = `https://platform.twitter.com/embed/Tweet.html?id=${id}&theme=light&dnt=true&hideThread=true&lang=en`;
+  await page.goto(embed, { waitUntil: 'networkidle', timeout: 60000 });
+  const post = page.locator('article').first();
+  await post.waitFor({ state: 'visible', timeout: 30000 });
+  // the pictures (avatar, photo, the video's poster) must have arrived before the shot
+  await page.waitForFunction(() => [...document.images].every(i => i.complete && i.naturalWidth > 0), null, { timeout: 20000 }).catch(() => {});
+  await page.waitForTimeout(800);
+  mkdirSync(dirname(out), { recursive: true });
+  await post.screenshot({ path: out, animations: 'disabled' });
+  ok = existsSync(out) && statSync(out).size > 5000;
+} catch (e) {
+  console.error(`[shoot] ${url}: ${e.message.split('\n')[0]}`);
+} finally {
+  await br.close();
+}
+if (ok) console.log(`[shoot] ${out}`);
+process.exit(ok ? 0 : 1);

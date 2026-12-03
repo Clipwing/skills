@@ -20,6 +20,9 @@ Every proposed link is then *verified* with X's public oEmbed (publish.twitter.c
 date come from there and nowhere else. A link that does not resolve is dropped. The user's own links (`url` on a beat)
 go through the same check.
 
+The card shows the post itself: X's own embed of it, screenshotted (scripts/shoot_post.mjs, work/tweets/<id>/post.png),
+never a post redrawn by us; a post X won't draw gets no card.
+
 Candidates land in work/tweets/<key>/candidates.json (key: the moment's start, or the beat's index). With --pick
 (default) the first verified post that fits the card (<= 280 characters after links are stripped), those by a `from`
 account first, is written into the beat / the tweet candidate as author, handle, text, date, url. In --moments mode a
@@ -132,54 +135,29 @@ def verify(url):
             "text": body, "date": dates[-1] if dates else "", "verified": "oembed"}
 
 
-def syndication_token(tid):
-    """The token X's embed uses (react-tweet: ((id / 1e15) * PI).toString(36) without zeros and the dot); node gives
-    the exact JavaScript digits, a plain stand-in otherwise (the endpoint mostly ignores it)."""
-    node = shutil.which("node")
-    if node:
-        try:
-            r = subprocess.run([node, "-e", f"process.stdout.write(((Number('{tid}') / 1e15) * Math.PI).toString(36).replace(/(0+|\\.)/g, ''))"],
-                               capture_output=True, text=True, timeout=20)
-            if r.returncode == 0 and r.stdout.strip(): return r.stdout.strip()
-        except (OSError, subprocess.TimeoutExpired): pass
-    return "a"
-
-
-def enrich(tw, work):
-    """What the post looks like in the feed, from X's own embed data (cdn.syndication.twimg.com, no key): the avatar,
-    the first photo or the video's poster, likes and replies, the badge. Files go to work/tweets/<id>/; the text stays
-    oEmbed's. Nothing here is required: a post without it is drawn with the initial and no media."""
+def shoot(tw, work):
+    """The real post as a picture: X's own embed of it, screenshotted (scripts/shoot_post.mjs). The card shows this
+    picture and nothing drawn by us; a post X won't draw (deleted, protected, no network) gets no card."""
     tid = tw["url"].rsplit("/", 1)[-1]
+    out = Path(work) / "tweets" / tid / "post.png"
+    node = shutil.which("node")
+    if not node:
+        print("[tweets] no node: the post can't be shot, no tweet card", file=sys.stderr); return None
     try:
-        d = http_json("https://cdn.syndication.twimg.com/tweet-result?" + urllib.parse.urlencode({"id": tid, "lang": "en", "token": syndication_token(tid)}), tries=2)
-    except Exception as e:
-        print(f"[tweets] {tw['handle']}: no embed data ({e})", file=sys.stderr); return tw
-    folder = Path(work) / "tweets" / tid; folder.mkdir(parents=True, exist_ok=True)
-    def grab(url, name):
-        try:
-            dest = folder / name
-            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60) as r: dest.write_bytes(r.read())
-            return str(dest.relative_to(Path(work)))
-        except Exception:
-            return None
-    u = d.get("user") or {}
-    if u.get("profile_image_url_https"):
-        tw["avatar"] = grab(u["profile_image_url_https"].replace("_normal.", "_200x200."), "avatar.jpg") or grab(u["profile_image_url_https"], "avatar.jpg")
-    if u.get("is_blue_verified") or u.get("verified"):
-        tw["badge"] = "gold" if (u.get("verified_type") == "Business") else "blue"
-    media = (d.get("mediaDetails") or [])
-    if media:
-        m = media[0]; kind = "video" if m.get("type") in ("video", "animated_gif") else "photo"
-        src = m.get("media_url_https")
-        if src:
-            got = grab(src + ("?name=large" if "?" not in src else ""), "media.jpg") or grab(src, "media.jpg")
-            if got:
-                tw.update(media=got, media_kind=kind)
-                w_, h_ = (m.get("original_info") or {}).get("width"), (m.get("original_info") or {}).get("height")
-                if w_ and h_: tw["media_ratio"] = round(w_ / h_, 3)
-    for k_src, k in (("favorite_count", "likes"), ("conversation_count", "replies")):
-        if isinstance(d.get(k_src), int): tw[k] = d[k_src]
+        r = subprocess.run([node, str(Path(__file__).resolve().parent / "shoot_post.mjs"), tw["url"], str(out)],
+                           capture_output=True, text=True, timeout=180)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        print(f"[tweets] shot of {tw['url']} failed: {e}", file=sys.stderr); return None
+    if r.returncode != 0 or not out.is_file():
+        print(f"[tweets] X did not draw {tw['url']}: {(r.stderr or r.stdout)[-300:]}", file=sys.stderr); return None
+    tw["shot"] = str(out.relative_to(Path(work)))
     return tw
+
+
+def first_shot(good, work):
+    for tw in good:
+        if shoot(tw, work): return tw
+    return None
 
 
 def fits(tw, find):
@@ -209,7 +187,7 @@ def find_posts(find, out_dir, n=5):
     return cands
 
 
-CARD = ("author", "handle", "text", "date", "url", "verified", "avatar", "badge", "media", "media_kind", "media_ratio", "likes", "replies")
+CARD = ("author", "handle", "text", "date", "url", "verified", "shot")
 
 
 def card_fields(tw):
@@ -229,9 +207,10 @@ def run_moments(path, work, pick):
             else:
                 cands = []
             good = ranked(cands, c.get("find") or {})
-            if pick and good:
-                c.update(card_fields(enrich(good[0], work))); print(f"[tweets] {m.get('start')}: {good[0]['handle']} {good[0]['url']}")
-            elif not good:
+            got = first_shot(good, work) if pick else (good[0] if good else None)
+            if pick and got:
+                c.update(card_fields(got)); print(f"[tweets] {m.get('start')}: {got['handle']} {got['url']}")
+            elif not got:
                 m["candidates"].remove(c); print(f"[tweets] {m.get('start')}: no verified post, tweet candidate dropped")
     path.write_text(json.dumps(moments, ensure_ascii=False, indent=1))
 
@@ -247,12 +226,13 @@ def run_plan(path, work, pick, drop=False):
         else:
             print(f"[tweets] beat {i}: no `find` and no `url`: a tweet card needs a real post (or drop the beat)"); continue
         good = ranked(cands, b.get("find") or {})
-        if pick and good:
-            b.update(card_fields(enrich(good[0], work))); print(f"[tweets] beat {i}: {good[0]['handle']} {good[0]['url']}")
+        got = first_shot(good, work) if pick else None
+        if got:
+            b.update(card_fields(got)); print(f"[tweets] beat {i}: {got['handle']} {got['url']}")
         else:
             print(f"[tweets] beat {i}: no verified post ({len(cands)} found, none fits): choose another card")
     if drop:   # an unattended run: a tweet card nobody could back goes; the presenter carries that moment
-        keep = [b for b in plan.get("beats", []) if b.get("type") != "tweet" or (b.get("url") and b.get("verified") == "oembed")]
+        keep = [b for b in plan.get("beats", []) if b.get("type") != "tweet" or (b.get("url") and b.get("verified") == "oembed" and b.get("shot"))]
         if len(keep) < len(plan.get("beats", [])): print(f"[tweets] dropped {len(plan['beats']) - len(keep)} tweet card(s) with no verified post")
         plan["beats"] = keep
     path.write_text(json.dumps(plan, ensure_ascii=False, indent=1))

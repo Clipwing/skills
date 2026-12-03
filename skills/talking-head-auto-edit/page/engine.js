@@ -327,7 +327,7 @@ async function loadBrand() {
     for (const b of PLAN.beats || []) {
       for (const s of [b.src, ...(b.srcs || [])]) if (s && ['image', 'photo'].includes(b.type) && !IMG[s]) IMG[s] = await loadImage('/assets/' + s);
       if (b.type === 'video' && b.src && !SEQ[b.src]) SEQ[b.src] = await loadJSON(`/assets/${b.src}/seq.json`, null);
-      if (b.type === 'tweet') for (const q of (b.posts && b.posts.length ? b.posts : [b])) for (const s2 of [q.avatar, q.media]) if (s2 && !IMG[s2]) { try { IMG[s2] = await loadImage('/assets/' + s2); } catch { /* drawn without it */ } }
+      if (b.type === 'tweet') for (const q of (b.posts && b.posts.length ? b.posts : [b])) for (const s2 of [q.shot]) if (s2 && !IMG[s2]) { try { IMG[s2] = await loadImage('/assets/' + s2); } catch { /* drawn without it */ } }
     }
     for (const [w, fam] of [[800, SANS], [700, SANS], [600, SANS], [500, SANS], [700, SERIF]]) await document.fonts.load(font(40, w, fam));
     makeSprites(); buildTalk(); buildBeats(); buildCaptions();
