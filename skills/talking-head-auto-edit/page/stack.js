@@ -75,8 +75,12 @@ function drawHead(g, head, t, from, keep, geo) {
 // the presenter in the bottom window: the take framed 16:9 around the head, a slow push, soft shadow, rounded corners
 async function drawWindow(g, t, win) {
   const img = await frame(t * FPS + 1), sw = INFO.width, sh = INFO.height, w = win || ST.win, asp = w.w / w.h;
-  const aim = aimAt(t), cam = talkAt(t), zoom = 1.02 + .05 * clamp((cam.zoom - 1) / .22) + .012 * eIO(clamp(cam.since / 6));
-  let cw = Math.min(sw, sh * asp) / zoom, ch = cw / asp;
+  const aim = aimAt(t), cam = talkAt(t);
+  // the face sits in the middle of the window: zoom in just enough that the crop can be centred on it (03.12: at
+  // ~1.02 the crop was the whole width and the face stayed where it was in the take, off to the right)
+  const fx = aim.x * sw, base = Math.min(sw, sh * asp), room = Math.min(fx, sw - fx), need = room > 0 ? base / (2 * room) : 1;
+  const zoom = Math.min(1.45, Math.max(need * 1.01, 1.02 + .05 * clamp((cam.zoom - 1) / .22))) + .012 * eIO(clamp(cam.since / 6));
+  let cw = base / zoom, ch = cw / asp;
   const cx = clamp(aim.x * sw, cw / 2, sw - cw / 2), cy = clamp(aim.y * sh + ch * .12, ch / 2, sh - ch / 2);
   g.save();
   shadow(g, 40 * U, 16 * U, .16); g.fillStyle = '#ddd'; roundRect(g, w.x, w.y, w.w, w.h, w.r); g.fill(); noShadow(g);
@@ -310,16 +314,20 @@ function tweetCard(key, p, cw) {
   let fs = 36 * U, lines;
   for (;;) { tmp.font = font(fs, 500); lines = wrap(tmp, String(p.text || '').replace(/\n{3,}/g, '\n\n'), maxW); if (lines.length <= 8 || fs <= 25 * U) break; fs *= .94; }
   const lh = fs * 1.34, gapL = lh * .45, body = lines.reduce((a, l) => a + (l ? lh : gapL), 0);
-  const ch = 120 * U + body + (p.date ? 66 * U : 30 * U) + 40 * U, c = scratch('tweet:' + key, cw, ch), g = c.getContext('2d');
+  const mim = p.media && IMG[p.media], mh = mim ? Math.min(maxW / clamp(p.media_ratio || mim.width / mim.height, .8, 2.4), maxW * .48) : 0;
+  const foot = (p.date || p.likes != null) ? 70 * U : 30 * U;
+  const ch = 120 * U + body + (mh ? mh + 26 * U : 0) + foot + 30 * U, c = scratch('tweet:' + key, cw, ch), g = c.getContext('2d');
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height);
   cardBase(g, cw, ch, { r: 26 * U });
-  const lg = p.logo ? logoOf(p.logo) : null, ax = pad + 34 * U, ay = 72 * U;
-  if (lg) { g.save(); g.beginPath(); g.arc(ax, ay, 34 * U, 0, Math.PI * 2); g.clip(); g.fillStyle = lg.hex === '#000000' || lg.hex === '#191919' ? '#111' : '#fff'; g.fillRect(ax - 34 * U, ay - 34 * U, 68 * U, 68 * U);
-    drawLogoMark(g, lg, ax - 21 * U, ay - 21 * U, 42 * U, lg.hex === '#000000' || lg.hex === '#191919' ? '#fff' : undefined); g.restore(); }
-  else { g.fillStyle = p.avatarColor || '#C9CED6'; g.beginPath(); g.arc(ax, ay, 34 * U, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#fff'; g.font = font(32 * U, 800); g.textAlign = 'center'; g.textBaseline = 'middle'; txt(g, String(p.author || '?').trim().charAt(0).toUpperCase(), ax, ay + 1 * U); }
+  const av = p.avatar && IMG[p.avatar], lg = !av && p.logo ? logoOf(p.logo) : null, ax = pad + 34 * U, ay = 72 * U, ar = 34 * U;
+  g.save(); g.beginPath(); g.arc(ax, ay, ar, 0, Math.PI * 2); g.clip();
+  if (av) g.drawImage(av, ax - ar, ay - ar, ar * 2, ar * 2);   // the account's own picture, as the embed shows it
+  else if (lg) { const dark = lg.hex === '#000000' || lg.hex === '#191919'; g.fillStyle = dark ? '#111' : '#fff'; g.fillRect(ax - ar, ay - ar, ar * 2, ar * 2); drawLogoMark(g, lg, ax - 21 * U, ay - 21 * U, 42 * U, dark ? '#fff' : undefined); }
+  else { g.fillStyle = p.avatarColor || '#C9CED6'; g.fillRect(ax - ar, ay - ar, ar * 2, ar * 2); g.fillStyle = '#fff'; g.font = font(32 * U, 800); g.textAlign = 'center'; g.textBaseline = 'middle'; txt(g, String(p.author || '?').trim().charAt(0).toUpperCase(), ax, ay + 1 * U); }
+  g.restore();
   g.textAlign = 'left'; g.textBaseline = 'middle';
   g.fillStyle = C.ink; g.font = font(31 * U, 800); txt(g, p.author || '', ax + 50 * U, 56 * U);
+  if (p.badge) { const bx = ax + 50 * U + g.measureText(p.author || '').width + 22 * U; g.fillStyle = p.badge === 'gold' ? '#E2B719' : '#1D9BF0'; g.beginPath(); g.arc(bx, 56 * U, 14 * U, 0, Math.PI * 2); g.fill(); drawTick(g, bx, 56 * U, 8 * U, 1, '#fff'); }
   g.fillStyle = C.mute; g.font = font(26 * U, 500); txt(g, p.handle || '', ax + 50 * U, 92 * U);
   g.fillStyle = C.ink; g.font = font(40 * U, 800); g.textAlign = 'right'; txt(g, '𝕏', cw - pad, 64 * U);
   g.textAlign = 'left'; g.font = font(fs, 500); let y = 132 * U + lh / 2;
@@ -328,7 +336,20 @@ function tweetCard(key, p, cw) {
     let x = pad; ln.split(/(\s+)/).forEach(w => { if (!w) return; g.fillStyle = /^@\w/.test(w) ? '#1D9BF0' : C.ink; txt(g, w, x, y); x += g.measureText(w).width; });
     y += lh;
   });
-  if (p.date) { g.fillStyle = C.mute; g.font = font(25 * U, 500); txt(g, p.date, pad, ch - 52 * U); }
+  if (mh) {   // the post's photo, or its video's poster with a play button: cover-cropped into a rounded frame
+    const my = y - lh / 2 + 18 * U, ir = mim.width / mim.height, fr = maxW / mh;
+    let sx = 0, sy = 0, sw = mim.width, sh = mim.height; if (ir > fr) { sw = sh * fr; sx = (mim.width - sw) / 2; } else { sh = sw / fr; sy = (mim.height - sh) / 2; }
+    g.save(); roundRect(g, pad, my, maxW, mh, 18 * U); g.clip(); g.drawImage(mim, sx, sy, sw, sh, pad, my, maxW, mh); g.restore();
+    g.strokeStyle = 'rgba(0,0,0,.08)'; g.lineWidth = 2 * U; roundRect(g, pad, my, maxW, mh, 18 * U); g.stroke();
+    if (p.media_kind === 'video') { const px = pad + maxW / 2, py = my + mh / 2; g.fillStyle = '#1D9BF0'; g.beginPath(); g.arc(px, py, 40 * U, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = '#fff'; g.lineWidth = 5 * U; g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(px - 12 * U, py - 18 * U); g.lineTo(px + 20 * U, py); g.lineTo(px - 12 * U, py + 18 * U); g.closePath(); g.fill(); }
+    y = my + mh + 26 * U + lh / 2;
+  }
+  const fy = ch - 44 * U; g.font = font(25 * U, 500); g.fillStyle = C.mute; let fx = pad;
+  if (p.date) { txt(g, p.date, fx, fy); fx += g.measureText(p.date).width + 36 * U; }
+  const n = v => v >= 1e6 ? (v / 1e6).toFixed(1).replace(/\.0$/, '') + 'M' : v >= 1e3 ? (v / 1e3).toFixed(1).replace(/\.0$/, '') + 'K' : String(v);
+  if (p.likes != null) { g.fillStyle = '#F91880'; txt(g, '♥', fx, fy); g.fillStyle = C.mute; txt(g, n(p.likes), fx + 30 * U, fy); fx += 30 * U + g.measureText(n(p.likes)).width + 30 * U; }
+  if (p.replies != null) { g.fillStyle = C.mute; txt(g, '💬 ' + n(p.replies), fx, fy); }
   return { c, ch };
 }
 SCENES.tweet = function (g, t, b) {
@@ -350,12 +371,7 @@ SCENES.tweet = function (g, t, b) {
 // place of the one before (Nerd 02.12: no dimmed line hanging above). `mark` (a word or a phrase) sits on a lime block
 // and never breaks across lines. items: [{text, at, mark?}] or text / mark on the beat. Captions hide under it.
 OVER.punch = function (g, t, b) {
-  if (b.blur) {   // Lera: the line over a soft, slightly dimmed presenter ("They wanted the harness.")
-    const bk = eOut(prog(t, b.start - .1, .3)) * (1 - eIn(prog(t, b.end - .25, .25)));
-    if (bk > .01) { const tmp = scratch('punchBlur', W, H), tg = tmp.getContext('2d'); tg.setTransform(1, 0, 0, 1, 0, 0); tg.clearRect(0, 0, W, H); tg.drawImage(g.canvas, 0, 0);
-      g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.filter = `blur(${(bk * 34 * U).toFixed(1)}px)`; g.drawImage(tmp, -W * .04, -H * .04, W * 1.08, H * 1.08); g.filter = 'none';
-      g.fillStyle = `rgba(0,0,0,${(.16 * bk).toFixed(3)})`; g.fillRect(0, 0, W, H); g.restore(); }
-  }
+  // no blur under the line (Nerd 03.12: the presenter is talking, she is never blurred out); `blur` is ignored
   const items = (b.items || [{ text: b.text, at: b.start, mark: b.mark }]).map((it, i) => ({ ...it, a: it.at ?? (b.start + i * 1.2) }));
   const cur = items.filter(x => t >= x.a - .1).pop(); if (!cur) return;
   const next = items[items.indexOf(cur) + 1], env = (1 - eIn(prog(t, b.end - .25, .25))) * (next ? 1 - eIn(prog(t, next.a - .22, .12)) : 1);

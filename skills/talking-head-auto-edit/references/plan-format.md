@@ -64,8 +64,8 @@ way, one card per idea with the same header kept over the cards of one idea, and
 full-frame presenter. Between stacked cards the presenter may come back full frame for a beat (a `punch` or `tiles` keeps that gap, even a
 short one). Any stacked card takes `toast: {text, sub?, logo?, at}`: a pill landing under it ("Claude Code setup
 imported"). From Lera's reels (03.12): the hook with the product's badge over the presenter (`tiles`), real posts
-(`tweet`, a pile for "people are talking"), a rename (`swap`), a punchline over the blurred presenter (`punch` +
-`blur`), models gathering into one frame (`logos` + `group`), the closing choice as badges (`tiles` + `join: "or"`).
+(`tweet`, a pile for "people are talking"), a rename (`swap`), a punchline over the presenter (`punch`, never
+blurred: she is talking), models gathering into one frame (`logos` + `group`), the closing choice as badges (`tiles` + `join: "or"`).
 
 | overlay | fields | looks like |
 |---|---|---|
@@ -91,7 +91,7 @@ Full-frame captions: bold white, words still to come dim, key words from `captio
 | `big` | `value` (+ `prefix`, `suffix`, `from`, `decimals`, `count`) or `text`, `label?`, `strike?` (time) | one huge number or word, counting up; `strike` crosses it out |
 | `beforeafter` | `before` / `after`: `{text, label?, value?, logo?, at}` | the same thing twice: before greyed, after lands green beside it |
 | `logos` | `items: [{text, at, logo?}]`, `group?: {at, label}` | app tiles with their real logos popping in on their names; `group`: they draw together into one frame and a lime label lands under it ("the harness" around the models) |
-| `punch` (overlay) | `items: [{text, at, mark?}]` or `text` + `mark`, `blur?` (the presenter goes soft behind the line) | big lines over the full-frame presenter, one at a time (each replaces the one before), the `mark` word or phrase on lime; captions hide |
+| `punch` (overlay) | `items: [{text, at, mark?}]` or `text` + `mark` (the presenter stays sharp: never blurred while talking) | big lines over the full-frame presenter, one at a time (each replaces the one before), the `mark` word or phrase on lime; captions hide |
 
 ## `talk`: framing of the presenter
 

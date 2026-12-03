@@ -61,6 +61,10 @@ function chip(g, x, y, text, col, opt = {}) {   // small label pill; returns its
 function typeText(t, start, text, cps = 26) { const n = Math.floor(clamp((t - start) * cps, 0, text.length)); return { s: text.slice(0, n), done: n >= text.length, caret: n < text.length }; }
 
 // ------------------------------------------------------------------ scenes
+// drawn into the 9:16 stack's middle tier (stack.js): a wide card there, never the tall full-frame one (03.12: a tall
+// mind map shrank into a narrow strip with empty sides)
+const STK = () => typeof STACKING !== 'undefined' && STACKING;
+const SW = 1080 * Math.min(W, H) / 1080;
 const SCENES = {
   // a big serif headline typed on white; the kicker lands a few frames before the words; a marker sweeps under the key word
   title(g, t, b) {
@@ -281,10 +285,10 @@ const SCENES = {
   // grows just before its word and its pill lands on the word.
   mindmap(g, t, b) {
     stage(g, t, b);
-    const bw = W * .9, bh = H * .84, c = clear(L.card); cardBase(c, bw, bh, { r: 36 * U, fill: '#FFFFFF' });
+    const bw = STK() ? SW * .96 : W * .9, bh = STK() ? SW * .74 : H * .84, c = clear(L.card); cardBase(c, bw, bh, { r: 36 * U, fill: '#FFFFFF' });
     c.save(); c.fillStyle = 'rgba(30,40,60,.07)'; const sp = 40 * U; for (let x = sp; x < bw; x += sp) for (let y = sp; y < bh; y += sp) { c.beginPath(); c.arc(x, y, 2 * U, 0, Math.PI * 2); c.fill(); } c.restore();
-    const nodes = b.nodes || [], cx = bw / 2, cy = bh / 2, hubR = (V ? 170 : 160) * U;
-    const fs = (V ? 54 : 56) * U, pos = nodes.map((n, i) => {
+    const nodes = b.nodes || [], cx = bw / 2, cy = bh / 2, hubR = (STK() ? 120 : V ? 170 : 160) * U, VV = V && !STK();
+    const fs = (STK() ? 44 : V ? 54 : 56) * U, pos = nodes.map((n, i) => {
       const ang = (n.angle ?? (-90 + 360 * i / nodes.length + (nodes.length % 2 ? 0 : 45))) * DEG;
       return [cx + Math.cos(ang) * bw * .3, cy + Math.sin(ang) * bh * .32];
     });
@@ -292,8 +296,8 @@ const SCENES = {
       const at = n.at ?? (b.start + .5 + i * .8), k = prog(t, at - .45, .35); if (k <= 0) return;
       const net = n.color ? null : networkOf(n.text), col = n.color || (net ? net.fill : C.pills[i % C.pills.length]);
       // the pill: one line when it fits at a good size, else two
-      let f = fitWrap(c, n.text, V ? bw * .6 : bw * .36, fs, 800, SANS, 1, fs * .82);
-      if (f.size <= fs * .82 + .5) f = fitWrap(c, n.text, V ? bw * .5 : bw * .28, fs, 800, SANS, 2);
+      let f = fitWrap(c, n.text, VV ? bw * .6 : bw * .36, fs, 800, SANS, 1, fs * .82);
+      if (f.size <= fs * .82 + .5) f = fitWrap(c, n.text, VV ? bw * .5 : bw * .28, fs, 800, SANS, 2);
       const lines = f.lines; c.font = font(f.size * .95, 700);
       const iw = n.icon ? (() => { const m = c.measureText(n.icon); return m.actualBoundingBoxLeft + m.actualBoundingBoxRight + f.size * .38; })() : 0;
       c.font = font(f.size, 800); const tw = Math.max(...lines.map(l => c.measureText(l).width)) + iw, ph = (lines.length * f.size * 1.15) + 44 * U + (n.sub ? 34 * U : 0), pw = tw + 64 * U;
@@ -326,7 +330,7 @@ const SCENES = {
   // bar chart: bars grow on their words, values count, one bar can be the hero
   bars(g, t, b) {
     stage(g, t, b);
-    const bars = b.bars || [], cw = V ? W * .88 : W * .62, ch = V ? H * .5 : H * .72, c = clear(L.card); cardBase(c, cw, ch);
+    const bars = b.bars || [], cw = STK() ? SW * .94 : V ? W * .88 : W * .62, ch = STK() ? SW * .68 : V ? H * .5 : H * .72, c = clear(L.card); cardBase(c, cw, ch);
     const pad = 60 * U, max = Math.max(...bars.map(x => x.value), 1);
     withReveal(c, prog(t, b.start, .45), () => { const f = fitWrap(c, b.title || '', cw - pad * 2, 52 * U, 800, SANS, 1); c.font = font(f.size, 800); c.fillStyle = C.ink; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; txt(c, f.lines[0], pad, midBase(c, pad + 26 * U)); });
     // the tallest bar stops well below the title (its value label needs the room); a small value still reads as a bar
@@ -348,16 +352,16 @@ const SCENES = {
   // donut: segments sweep in, a legend lists them, the centre shows the headline number
   donut(g, t, b) {
     stage(g, t, b);
-    const parts = b.parts || [], cw = V ? W * .88 : W * .62, ch = V ? H * .52 : H * .66, c = clear(L.card); cardBase(c, cw, ch);
+    const parts = b.parts || [], cw = STK() ? SW * .94 : (V && !STK()) ? W * .88 : W * .62, ch = STK() ? SW * .66 : (V && !STK()) ? H * .52 : H * .66, c = clear(L.card); cardBase(c, cw, ch);
     const pad = 60 * U, total = parts.reduce((s, p) => s + p.value, 0) || 1;
     withReveal(c, prog(t, b.start, .45), () => { const f = fitWrap(c, b.title || '', cw - pad * 2, 50 * U, 800, SANS, 1); c.font = font(f.size, 800); c.fillStyle = C.ink; c.textAlign = 'left'; c.textBaseline = 'middle'; txt(c, f.lines[0], pad, pad + 24 * U); });
-    const R = Math.min(ch * .32, cw * (V ? .3 : .2)), ox = V ? cw / 2 : pad + R + 20 * U, oy = V ? pad + 100 * U + R : ch / 2 + 40 * U;
+    const R = Math.min(ch * .32, cw * ((V && !STK()) ? .3 : .2)), ox = (V && !STK()) ? cw / 2 : pad + R + 20 * U, oy = (V && !STK()) ? pad + 100 * U + R : ch / 2 + 40 * U;
     let a0 = -Math.PI / 2;
     parts.forEach((p, i) => {
       const at = p.at ?? (b.start + .3 + i * .4), k = eOut(prog(t, at, .6)), a1 = a0 + Math.PI * 2 * p.value / total * k, col = p.color || C.pills[i % C.pills.length];
       c.strokeStyle = col; c.lineWidth = R * .42; c.lineCap = 'butt'; c.beginPath(); c.arc(ox, oy, R * .79, a0, a1); c.stroke();
       a0 = a0 + Math.PI * 2 * p.value / total;
-      const ly = V ? oy + R + 70 * U + i * 64 * U : oy - (parts.length - 1) * 40 * U + i * 80 * U, lx = V ? pad : ox + R + 90 * U;
+      const ly = (V && !STK()) ? oy + R + 70 * U + i * 64 * U : oy - (parts.length - 1) * 40 * U + i * 80 * U, lx = (V && !STK()) ? pad : ox + R + 90 * U;
       c.save(); c.globalAlpha = clamp(k * 2); c.fillStyle = col; roundRect(c, lx, ly - 14 * U, 28 * U, 28 * U, 8 * U); c.fill();
       const lf = fitWrap(c, p.label, cw - lx - pad - 170 * U, 36 * U, 700, SANS, 1); c.font = font(lf.size, 700); c.fillStyle = C.ink; c.textAlign = 'left'; c.textBaseline = 'middle'; txt(c, lf.lines[0], lx + 46 * U, ly);
       c.font = font(36 * U, 800); c.textAlign = 'right'; txt(c, Math.round(p.value / total * 100) + '%', cw - pad, ly); c.restore();
