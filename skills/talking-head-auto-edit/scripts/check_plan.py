@@ -44,6 +44,8 @@ def main():
             if b["type"] in ("image", "photo") and src and not (plan_path.parent / src).is_file(): E(f"{tag}: image {src} not next to the plan")
             if b["type"] == "video" and src and not (plan_path.parent / src / "seq.json").is_file(): E(f"{tag}: clip {src}/seq.json not next to the plan (fetch_stock.py)")
         if b["type"] in ("photo", "video") and not (b.get("src") or b.get("srcs")): E(f"{tag}: no src yet: run fetch_stock.py and pick a candidate")
+        if b["type"] == "tweet" and not (b.get("url") and b.get("verified")):
+            E(f"{tag}: a tweet card shows only a real, verified post: run find_tweets.py (or drop the beat)")
         if b["type"] == "words":
             if b.get("style") == "headline":
                 if not (b.get("text") or b.get("items")): E(f"{tag}: a headline needs text")

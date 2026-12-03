@@ -33,6 +33,8 @@ The look described here is the `clean` style, the default. Other looks for talki
   Optional `pip install opencv-python-headless` to find the face (otherwise the centre of the upper third is assumed).
 - The person matte: `pip install onnxruntime opencv-python-headless numpy` (`matte.py` downloads the RVM model, ~15 MB,
   once from GitHub). Without it there are no words behind the head and the camera does not follow the face.
+- Real posts for `tweet` cards: `X_BEARER_TOKEN` (X API, best) and/or `OPENROUTER_API_KEY` (web search); the
+  check itself (X oEmbed) needs no key. Without either, no `tweet` cards unless the user gives post links.
 - Stock clips: `PEXELS_API_KEY` and/or `PIXABAY_API_KEY` in the environment (both free). Without one, plan no `video`
   beats (keyless clips from Commons are too random to cut in).
 - Music: a track or a folder of tracks the user is licensed to use. Never generate music.
@@ -81,6 +83,11 @@ Read `work/transcript.txt` (sentences with times) and `references/plan-format.md
   takeaway -> `quote`; a section -> `title` with `kicker`; one or two punchy words while talking -> `words` (sparingly:
   prefer the scenes above); a user screenshot -> `image`.
   Write a small script that finds phrases in `words.json` for every `at`; never guess times.
+- **cards by idea** (`references/visuals.md`): write `work/moments.json` (one idea per entry, 2–3 scored candidates),
+  then `python scripts/find_tweets.py --moments work/moments.json` when any candidate is a `tweet` (a named person or
+  company said something, a launch, a public reaction), then `python scripts/pick_visuals.py work/moments.json --out
+  work/picks.json` and build each beat from its pick (`data` carries a verified post as is). A `tweet` card only ever
+  shows a real post that X confirms; with no key or no match the idea gets another card.
 - **stock**: give `photo` / `video` beats a `query` (or `queries`), run `python scripts/fetch_stock.py --plan
   work/edit.json`, look at each `work/stock/<beat>/sheet.jpg` as one image and set `src` / `srcs`. Skip anything odd, off-topic,
   generated-looking ("AI slop") or weak: no picture is better than a strange one; a designed card often says it better. `--credits` writes the attribution lines.

@@ -23,7 +23,7 @@ new types preferred.
 | **a site / a product page / search** | website, landing page, Google, "search for" | `browser` (URL typed, page lands), `search` | — |
 | **schedule, consistency, habit** | every week, daily, calendar, consistent | `calendar` (marks land on days, logos), `roadmap` | `bars` |
 | **advice, principles, a numbered set** | "be…", "three things", "rule", tips | `cards` (deck "1 / 3"), `list` | `meter` |
-| **news, a statement by someone** | "announced", "tweeted", a company or a person said | `tweet`, `post`, `browser` (the article headline) | — |
+| **news, a statement by someone** | "announced", "tweeted", a company or a named person said, "people on X are saying", a launch | `tweet` (a real post, found by `find_tweets.py`), `browser` (the article headline) | `post` with made-up words |
 | **a ranking, many values** | "most", "top", several numbers | `bars`, `table` | — |
 | **a structure, parts of a whole** | "made of", "around", "parts", layers | `mindmap`, `apps` (hub and parts), `donut` | — |
 | **the takeaway, a punchline** | the last line, a short strong claim | `punch` over the full-frame presenter (no card) | a card |
@@ -37,6 +37,25 @@ Rules of thumb
   back to a pill.
 - `meter` only for capacity or progress (a container that fills); never for "X is good at Y".
 - Vary: a 60 s reel uses at least 6 different card types.
+
+## Real posts (`tweet`)
+
+A `tweet` card is worth it only when a real post backs the sentence up: the presenter quotes or paraphrases what a
+named person or company said, mentions a launch or an announcement, or says how people reacted ("everyone on X is
+complaining that agents are slow"). Then give the moment a `tweet` candidate with what to look for:
+
+```json
+{"type": "tweet", "score": 0.9, "find": {"query": "AI agents slow minutes", "from": ["karpathy"],
+ "about": "agents take minutes for a simple task", "since": "2026-01-01"}}
+```
+
+`from` only when the words name the account (or it is obvious: the company's own account for its launch). Leave it
+out for a reaction ("people say…"): then any verified post on the topic will do. Never for general advice, a
+definition or the presenter's own opinion: no candidate there. Run `scripts/find_tweets.py --moments moments.json`
+before the picker: it searches (X API, else web search), keeps only posts that X itself confirms (oEmbed) and fit a
+card, writes them onto the candidate, and drops a `tweet` candidate it could not back, so the picker falls back to
+the next card. The post's words go on screen exactly as posted (links and media stripped); the header (`head`)
+carries the idea. At most two posts a minute; put the URLs in the description (`--credits`).
 
 ## The picker
 

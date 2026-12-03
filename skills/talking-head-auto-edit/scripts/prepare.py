@@ -175,7 +175,7 @@ def cut_take(src, ranges, out, fps, info, jpeg_q, base=False):
         cmd += ["-map", "[vb]"] + (["-map", "[ab]", "-c:a", "aac", "-b:a", "192k"] if info["audio"] else []) + \
                ["-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p", str(out / "base.mp4")]
     run(cmd)
-    info["graded"] = True   # the renderer adds no grade either
+    info["graded"] = False   # nothing graded: the renderer adds a grade only when the plan sets vfx.grade
     return len(list(frames.glob("*.jpg")))
 
 

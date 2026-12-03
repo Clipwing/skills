@@ -71,7 +71,7 @@ full-frame presenter. Full-frame captions: bold white, words still to come dim, 
 | `cards` | `items: [{title, sub?, at, color?}]` | a deck of coloured cards "1 / 3", each new one on top with a tick |
 | `meter` | `title?`, `bars: [{label, value 0..1, at, dur?, display?, note?, color?}]` | labelled bars that fill; past 90 % red (memory, budget, progress) |
 | `apps` | `center`, `via?` (+ `viaAt`), `nodes: [{text, at, logo?, color?}]` | a hub wired to the apps it uses, each popping in on its word as its real logo tile |
-| `tweet` | `author`, `handle?`, `text`, `platform?`, `metrics?` | a post as it looks in the feed |
+| `tweet` | `find: {query, from?, about?, since?}` or `url`; then `author`, `handle`, `text`, `date`, `url`, `verified` filled by `scripts/find_tweets.py` | a real post as it looks in the feed; never invented text (check_plan refuses an unverified one) |
 | `chat` | `assistant?` (brand: "ChatGPT", "Claude"), `title?`, `messages: [{from: me/ai, text, at, dur?}]`, `input?` | an AI chat: the prompt lands, the answer streams in word by word |
 | `flow` | `steps: [{text, at, logo?, color?}]`, `vertical?` | steps in a chain, arrows drawing to each as it is said; >3 steps stack vertically; app steps show logos |
 | `timer` | `label`, `from?`, `to?` (seconds), or `rows: [{label, from, to, at, dur?, done?, unit?}]` | a clock running ("Agent is working… 0:24"), or two racing (slow vs fast) |

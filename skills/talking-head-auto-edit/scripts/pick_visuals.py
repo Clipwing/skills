@@ -5,7 +5,7 @@
 
 moments.json: [{"start", "end", "idea", "head", "intent", "candidates": [{"type", "score", "why"?}]}] in time order
 (references/visuals.md says how to score). Writes [{"start", "end", "idea", "head", "intent", "type", "score",
-"why"}] (to --out or stdout): the best candidate after penalties for repetition, with a bonus for a type not used
+"why", "data"?}] (to --out or stdout; `data`: fields the candidate already carried, e.g. a verified post): the best candidate after penalties for repetition, with a bonus for a type not used
 yet. A moment with no known candidate is dropped (the presenter carries it).
 """
 import argparse, json, sys
@@ -35,10 +35,13 @@ def pick(moments):
                 s += NEW
             return s
 
-        best = max(cands, key=value)
+        best = max(cands, key=value); score = value(best)   # scored before it counts as used
         used.append((m["start"], best["type"]))
         out.append({k: m.get(k) for k in ("start", "end", "idea", "head", "intent")} |
-                   {"type": best["type"], "score": round(value(best), 3), "why": best.get("why", "")})
+                   {"type": best["type"], "score": round(score, 3), "why": best.get("why", "")} |
+                   # what a candidate already carries (a verified post from find_tweets.py) goes on to the plan
+                   ({"data": {k: v for k, v in best.items() if k not in ("type", "score", "why", "find")}}
+                    if set(best) - {"type", "score", "why", "find"} else {}))
     return out
 
 

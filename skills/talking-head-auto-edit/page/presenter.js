@@ -63,7 +63,7 @@ function applyXf(g, xf) { g.translate(W / 2, H / 2); g.rotate(xf.rot); g.transla
 async function drawPresenter(g, t, opt = {}) {
   const img = await frame(t * FPS + 1), xf = opt.xf || presenterXf(t, opt);
   g.save(); applyXf(g, xf);
-  const grade = PLAN.vfx?.grade ?? (INFO.graded ? '' : 'contrast(1.06) saturate(1.08) brightness(1.01)');
+  const grade = PLAN.vfx?.grade ?? '';
   g.filter = ((opt.blur ? `blur(${opt.blur}px) ` : '') + (opt.dim ? `brightness(${1 - opt.dim}) ` : '') + (grade === 'none' ? '' : grade)).trim() || 'none';
   const pad = opt.blur ? opt.blur * 2 : 0;
   g.drawImage(img, xf.x - pad, xf.y - pad, xf.dw + pad * 2, xf.dh + pad * 2);
@@ -77,7 +77,7 @@ async function presenterCutout(t, xf, opt = {}) {
   const m = await matte(t * FPS + 1); if (!m) return false;
   const img = await frame(t * FPS + 1), g = clear(L.cut);
   g.save(); applyXf(g, xf);
-  if (opt.grade !== false && !INFO.graded) g.filter = 'contrast(1.06) saturate(1.08) brightness(1.01)';
+  if (opt.grade !== false && PLAN.vfx?.grade) g.filter = PLAN.vfx.grade;
   g.drawImage(img, xf.x, xf.y, xf.dw, xf.dh); g.filter = 'none';
   g.globalCompositeOperation = 'destination-in'; g.drawImage(m, xf.x, xf.y, xf.dw, xf.dh);
   g.restore();

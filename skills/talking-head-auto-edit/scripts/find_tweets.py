@@ -1,0 +1,194 @@
+#!/usr/bin/env python3
+"""Find real posts on X for `tweet` cards, so a card never shows words a real account did not post.
+
+    python scripts/find_tweets.py --moments work/moments.json      # before pick_visuals.py: tweet candidates
+    python scripts/find_tweets.py --plan work/edit.json             # tweet beats with `find` or a bare `url`
+    python scripts/find_tweets.py --plan work/edit.json --credits   # "Posts shown" lines into work/credits.txt
+
+What to look for is written by the planner on the candidate (moments) or the beat (plan):
+
+    "find": {"query": "Anthropic Claude agents slow", "from": ["AnthropicAI", "alexalbert__"], "about": "agents
+             take minutes on a task", "since": "2026-06-01"}
+
+Search, in order of what is available (keys come from the environment, never from the plan):
+  1. X API v2 recent search (`X_BEARER_TOKEN`): `from:` handles and the query, last 7 days, newest first.
+  2. Web search through OpenRouter (`OPENROUTER_API_KEY`, model `TWEET_SEARCH_MODEL`, default
+     `openai/gpt-4.1-mini` with the `web` plugin): it only proposes x.com status links, it never supplies the text.
+Every proposed link is then *verified* with X's public oEmbed (publish.twitter.com, no key): author, handle, text and
+date come from there and nowhere else. A link that does not resolve is dropped. The user's own links (`url` on a beat)
+go through the same check.
+
+Candidates land in work/tweets/<key>/candidates.json (key: the moment's start, or the beat's index). With --pick
+(default) the first verified post that matches `from` (when given) and fits the card (<= 280 characters after links
+are stripped) is written into the beat / the tweet candidate as author, handle, text, date, url. In --moments mode a
+tweet candidate with no verified post is removed, so pick_visuals.py chooses another card for the idea.
+"""
+import argparse, html, json, os, re, sys, time, urllib.parse, urllib.request
+from pathlib import Path
+
+UA = {"User-Agent": "talking-head-auto-edit/1.0 (video editing skill)"}
+STATUS = re.compile(r"https?://(?:www\.|mobile\.)?(?:x|twitter)\.com/([A-Za-z0-9_]{1,15})/status(?:es)?/(\d{5,25})")
+MAX_CHARS = 280
+
+
+def http_json(url, data=None, headers=None, tries=2, timeout=40):
+    body = json.dumps(data).encode() if data is not None else None
+    hdr = {**UA, **({"Content-Type": "application/json"} if body else {}), **(headers or {})}
+    for k in range(tries):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, data=body, headers=hdr), timeout=timeout) as r:
+                return json.loads(r.read().decode())
+        except urllib.error.HTTPError as e:
+            if e.code in (400, 401, 403, 404): raise
+            if k == tries - 1: raise
+        except Exception:
+            if k == tries - 1: raise
+        time.sleep(2 * (k + 1))
+
+
+# ------------------------------------------------------------------ search: proposes links only
+def search_x_api(find, n):
+    tok = os.environ.get("X_BEARER_TOKEN")
+    if not tok: return []
+    q = find.get("query", "")
+    if find.get("from"): q = f"({' OR '.join('from:' + h.lstrip('@') for h in find['from'])}) {q}"
+    q = f"{q} -is:retweet -is:reply".strip()
+    url = "https://api.x.com/2/tweets/search/recent?" + urllib.parse.urlencode(
+        {"query": q[:512], "max_results": max(10, min(100, n * 3)), "expansions": "author_id", "user.fields": "username"})
+    try:
+        r = http_json(url, headers={"Authorization": f"Bearer {tok}"})
+    except Exception as e:
+        print(f"[tweets] X API: {e}", file=sys.stderr); return []
+    users = {u["id"]: u["username"] for u in (r.get("includes") or {}).get("users", [])}
+    return [f"https://x.com/{users.get(t.get('author_id'), 'i')}/status/{t['id']}" for t in r.get("data") or []][:n * 2]
+
+
+def search_web(find, n):
+    key = os.environ.get("OPENROUTER_API_KEY")
+    if not key: return []
+    who = f" Prefer posts by: {', '.join('@' + h.lstrip('@') for h in find['from'])}." if find.get("from") else ""
+    since = f" Posted after {find['since']}." if find.get("since") else ""
+    prompt = (f"Find up to {n} real posts on X (Twitter) about: {find.get('about') or find.get('query')}. "
+              f"Search terms: {find.get('query', '')}.{who}{since} Only original posts by the person or company "
+              "themselves, not news articles, not replies. Answer with the x.com status URLs only, one per line, "
+              "nothing else. If you find none, answer NONE.")
+    body = {"model": os.environ.get("TWEET_SEARCH_MODEL", "openai/gpt-4.1-mini"), "plugins": [{"id": "web", "max_results": 8}],
+            "messages": [{"role": "user", "content": prompt}], "temperature": 0}
+    try:
+        r = http_json("https://openrouter.ai/api/v1/chat/completions", body, {"Authorization": f"Bearer {key}"}, timeout=90)
+    except Exception as e:
+        print(f"[tweets] web search: {e}", file=sys.stderr); return []
+    msg = (r.get("choices") or [{}])[0].get("message") or {}
+    text = (msg.get("content") or "") + " " + " ".join(a.get("url_citation", {}).get("url", "") for a in msg.get("annotations") or [])
+    return [m.group(0) for m in STATUS.finditer(text)]
+
+
+# ------------------------------------------------------------------ verify: the only source of what the card shows
+def verify(url):
+    m = STATUS.search(url or "")
+    if not m: return None
+    canon = f"https://x.com/{m.group(1)}/status/{m.group(2)}"
+    try:
+        r = http_json("https://publish.twitter.com/oembed?" + urllib.parse.urlencode(
+            {"url": canon, "omit_script": 1, "dnt": "true", "hide_thread": "true"}), tries=2)
+    except Exception:
+        return None
+    h = r.get("html") or ""
+    p = re.search(r"<p[^>]*>(.*?)</p>", h, re.S)
+    if not p: return None
+    body = re.sub(r"<br\s*/?>", "\n", p.group(1))
+    body = re.sub(r"<a [^>]*>(pic\.(?:twitter|x)\.com/\S+|https?://t\.co/\S+)</a>", "", body)   # attached media / links
+    body = html.unescape(re.sub(r"<[^>]+>", "", body)).strip()
+    dates = re.findall(r"<a [^>]*>([A-Z][a-z]+ \d{1,2}, \d{4})</a>", h)
+    handle = (r.get("author_url") or "").rstrip("/").rsplit("/", 1)[-1]
+    if not body or not handle: return None
+    return {"url": canon, "author": html.unescape(r.get("author_name") or handle), "handle": "@" + handle,
+            "text": body, "date": dates[-1] if dates else "", "verified": "oembed"}
+
+
+def fits(tw, find):
+    if len(tw["text"]) > MAX_CHARS or tw["text"].count("\n") > 5: return False
+    want = {h.lstrip("@").lower() for h in find.get("from") or []}
+    return not want or tw["handle"].lstrip("@").lower() in want
+
+
+def find_posts(find, out_dir, n=5):
+    links = list(dict.fromkeys(search_x_api(find, n) + search_web(find, n)))
+    seen, cands = set(), []
+    for u in links:
+        tw = verify(u)
+        if tw and tw["url"] not in seen:
+            seen.add(tw["url"]); cands.append(tw)
+        if len(cands) >= n: break
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "candidates.json").write_text(json.dumps({"find": find, "proposed": links, "verified": cands}, ensure_ascii=False, indent=1))
+    return cands
+
+
+def card_fields(tw):
+    return {k: tw[k] for k in ("author", "handle", "text", "date", "url", "verified")}
+
+
+# ------------------------------------------------------------------ modes
+def run_moments(path, work, pick):
+    moments = json.loads(path.read_text())
+    for m in moments:
+        for c in list(m.get("candidates") or []):
+            if c.get("type") != "tweet": continue
+            if c.get("url") and not c.get("find"):
+                tw = verify(c["url"]); cands = [tw] if tw else []
+            elif c.get("find"):
+                cands = find_posts(c["find"], work / "tweets" / f"m{m.get('start', 0):07.2f}")
+            else:
+                cands = []
+            good = [t for t in cands if fits(t, c.get("find") or {})]
+            if pick and good:
+                c.update(card_fields(good[0])); print(f"[tweets] {m.get('start')}: {good[0]['handle']} {good[0]['url']}")
+            elif not good:
+                m["candidates"].remove(c); print(f"[tweets] {m.get('start')}: no verified post, tweet candidate dropped")
+    path.write_text(json.dumps(moments, ensure_ascii=False, indent=1))
+
+
+def run_plan(path, work, pick):
+    plan = json.loads(path.read_text())
+    for i, b in enumerate(plan.get("beats", [])):
+        if b.get("type") != "tweet" or b.get("verified"): continue
+        if b.get("url") and not b.get("find"):
+            tw = verify(b["url"]); cands = [tw] if tw else []
+        elif b.get("find"):
+            cands = find_posts(b["find"], work / "tweets" / f"b{i:02d}")
+        else:
+            print(f"[tweets] beat {i}: no `find` and no `url`: a tweet card needs a real post (or drop the beat)"); continue
+        good = [t for t in cands if fits(t, b.get("find") or {})]
+        if pick and good:
+            b.update(card_fields(good[0])); print(f"[tweets] beat {i}: {good[0]['handle']} {good[0]['url']}")
+        else:
+            print(f"[tweets] beat {i}: no verified post ({len(cands)} found, none fits): choose another card")
+    path.write_text(json.dumps(plan, ensure_ascii=False, indent=1))
+
+
+def write_credits(path, work):
+    plan = json.loads(path.read_text())
+    lines = [f"- {b['author']} ({b['handle']}), {b.get('date') or 'post'}: {b['url']}" for b in plan.get("beats", [])
+             if b.get("type") == "tweet" and b.get("url")]
+    cred = work / "credits.txt"; old = cred.read_text() if cred.exists() else ""
+    old = re.sub(r"\n?Posts shown:\n(?:- .*\n?)*", "", old)
+    cred.write_text(old + (("\n" if old and not old.endswith("\n") else "") + "Posts shown:\n" + "\n".join(lines) + "\n" if lines else ""))
+    print(f"[tweets] {len(lines)} post line(s) in {cred}")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    g = ap.add_mutually_exclusive_group(required=True); g.add_argument("--moments"); g.add_argument("--plan")
+    ap.add_argument("--work"); ap.add_argument("--credits", action="store_true")
+    ap.add_argument("--no-pick", action="store_true", help="only write candidates; choose by hand")
+    a = ap.parse_args()
+    path = Path(a.moments or a.plan); work = Path(a.work) if a.work else path.parent
+    if not (os.environ.get("X_BEARER_TOKEN") or os.environ.get("OPENROUTER_API_KEY")):
+        print("[tweets] no X_BEARER_TOKEN or OPENROUTER_API_KEY: only links already in the plan are checked", file=sys.stderr)
+    if a.credits: return write_credits(path, work)
+    (run_moments if a.moments else run_plan)(path, work, not a.no_pick)
+
+
+if __name__ == "__main__":
+    main()

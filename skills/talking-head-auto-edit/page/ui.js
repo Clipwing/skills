@@ -94,7 +94,7 @@ SCENES.phone = async function (g, t, b) {
   // the clip: the presenter's own take, cropped vertical around the face
   const tc = t + (b.offset || 0), img = await frame(tc * FPS + 1), a = aimAt(tc);
   const cropH = img.height, cropW = cropH * sw / sh, cx = clamp(a.x * img.width - cropW / 2, 0, img.width - cropW);
-  c.filter = PLAN.vfx?.grade ?? (INFO.graded ? 'none' : 'contrast(1.06) saturate(1.08)'); c.drawImage(img, cx, 0, cropW, cropH, bez, bez, sw, sh); c.filter = 'none';
+  c.filter = PLAN.vfx?.grade ?? 'none'; c.drawImage(img, cx, 0, cropW, cropH, bez, bez, sw, sh); c.filter = 'none';
   const sg = c.createLinearGradient(0, bez + sh * .55, 0, bez + sh); sg.addColorStop(0, 'rgba(0,0,0,0)'); sg.addColorStop(1, 'rgba(0,0,0,.65)'); c.fillStyle = sg; c.fillRect(bez, bez, sw, sh);
   const tg = c.createLinearGradient(0, bez, 0, bez + 160 * U); tg.addColorStop(0, 'rgba(0,0,0,.4)'); tg.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = tg; c.fillRect(bez, bez, sw, 160 * U);
   // app chrome: tabs, the action column, handle + caption, progress

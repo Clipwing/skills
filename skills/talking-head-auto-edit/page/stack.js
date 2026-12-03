@@ -73,7 +73,7 @@ async function drawWindow(g, t) {
   g.save();
   shadow(g, 40 * U, 16 * U, .16); g.fillStyle = '#ddd'; roundRect(g, w.x, w.y, w.w, w.h, w.r); g.fill(); noShadow(g);
   roundRect(g, w.x, w.y, w.w, w.h, w.r); g.clip();
-  if (!INFO.graded) g.filter = 'contrast(1.06) saturate(1.08) brightness(1.01)';
+  if (PLAN.vfx?.grade) g.filter = PLAN.vfx.grade;   // no grade unless the plan asks (Lera 02.12)
   g.drawImage(img, cx - cw / 2, cy - ch / 2, cw, ch, w.x, w.y, w.w, w.h);
   g.restore();
 }
@@ -252,16 +252,19 @@ SCENES.apps = function (g, t, b) {
   gl3d(g, G => G.plane(L.card, pose(t, b, { w: cw, h: ch, src: [0, 0, cw / L.card.width, ch / L.card.height], flat: true })));
 };
 
-// tweet: a post card as it looks in the feed (author, handle, text, a quiet action row); `strike` crosses a word out
+// tweet: a real post as it looks in the feed (author, handle · date, text, a quiet action row). The fields come from
+// scripts/find_tweets.py (verified through X's oEmbed), never written by the planner.
 SCENES.tweet = function (g, t, b) {
   stage(g, t, b);
   const cw = W * .86, pad = 40 * U, c = clear(L.card), tmp = scratch('tweetMeasure', 8, 8).getContext('2d');
   const f = fitWrap(tmp, b.text || '', cw - pad * 2, 34 * U, 500, SANS, 7, 24 * U), lh = f.size * 1.35, ch = 130 * U + f.lines.length * lh + 90 * U;
   cardBase(c, cw, ch, { r: 24 * U });
   const net = networkOf(b.platform || 'x') || NETWORKS.x;
+  // no profile photo (not in oEmbed, and a real person's face is not ours to paste): the initial on a quiet disc
   c.fillStyle = b.avatarColor || '#D0D4DA'; c.beginPath(); c.arc(pad + 32 * U, 70 * U, 32 * U, 0, Math.PI * 2); c.fill();
-  c.fillStyle = C.ink; c.font = font(30 * U, 800); c.textAlign = 'left'; c.textBaseline = 'middle'; txt(c, b.author || 'Author', pad + 80 * U, 56 * U);
-  c.fillStyle = C.mute; c.font = font(24 * U, 500); txt(c, b.handle || '', pad + 80 * U, 90 * U);
+  c.fillStyle = '#fff'; c.font = font(30 * U, 800); c.textAlign = 'center'; c.textBaseline = 'middle'; txt(c, (b.author || '?').trim().charAt(0).toUpperCase(), pad + 32 * U, 71 * U);
+  c.fillStyle = C.ink; c.font = font(30 * U, 800); c.textAlign = 'left'; txt(c, b.author || 'Author', pad + 80 * U, 56 * U);
+  c.fillStyle = C.mute; c.font = font(24 * U, 500); txt(c, [b.handle, b.date].filter(Boolean).join(' · '), pad + 80 * U, 90 * U);
   c.fillStyle = net.fill; c.font = font(34 * U, 800); c.textAlign = 'right'; txt(c, (b.platform || 'x').toLowerCase() === 'linkedin' ? 'in' : '𝕏', cw - pad, 64 * U);
   const k = eOut(prog(t, b.start + .2, .5)); c.globalAlpha = k; c.textAlign = 'left'; c.font = font(f.size, 500); c.fillStyle = C.ink;
   f.lines.forEach((ln, i) => txt(c, ln, pad, 150 * U + i * lh));
