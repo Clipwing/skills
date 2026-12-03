@@ -232,7 +232,7 @@ def find_face(frames_dir, n_frames):
     except ImportError:
         print("[prepare] no opencv: face box guessed (centre, upper third); pip install opencv-python-headless")
         return None
-    try:
+    try:   # OpenCV 5 builds may lack cv2.data or even CascadeClassifier (it moved to contrib)
         casc = cv2.CascadeClassifier(os.path.join(cv2.data.haarcascades, "haarcascade_frontalface_default.xml"))
     except AttributeError:
         casc = None
@@ -245,7 +245,7 @@ def find_face(frames_dir, n_frames):
                 urllib.request.urlretrieve(HAAR_URL, xml)
             except Exception as e:
                 print(f"[prepare] no Haar cascade ({e})")
-        casc = cv2.CascadeClassifier(str(xml)) if xml.is_file() else None
+        casc = cv2.CascadeClassifier(str(xml)) if xml.is_file() and hasattr(cv2, "CascadeClassifier") else None
     if casc is None or casc.empty():
         print("[prepare] no face detector: the head is found from the matte instead (matte.py); --face CX,CY to set it")
         return None
@@ -355,7 +355,12 @@ def main():
         cx, cy = (float(x) for x in a.face.split(","))
         face = {"cx": cx, "cy": cy, "w": 0.12, "h": 0.2, "found": "given"}
     else:
-        face = find_face(frames, n_frames) or {"cx": 0.5, "cy": 0.38, "w": 0.18, "h": 0.32, "found": 0}
+        try:   # the face is a nicety: matte.py finds the head when it is missing, so nothing here may stop the edit
+            face = find_face(frames, n_frames)
+        except Exception as e:
+            print(f"[prepare] face detection failed ({type(e).__name__}: {e}): the head comes from the matte")
+            face = None
+        face = face or {"cx": 0.5, "cy": 0.38, "w": 0.18, "h": 0.32, "found": 0}
     lap("face")
     (out / "face.json").write_text(json.dumps(face, indent=1))
     (out / "info.json").write_text(json.dumps({"width": info["width"], "height": info["height"], "fps": fps,
