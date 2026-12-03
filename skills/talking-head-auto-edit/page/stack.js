@@ -17,8 +17,15 @@ const ST = (() => {
   return { h1: H * .093, h2: H * .143, top: H * .185, bottom: H * .545, cap: H * .574, win: { x: (W - ww) / 2, y: wy, w: ww, h: wh, r: 26 * U } };
 })();
 let STACKING = false;
+// the UI cards are laid out on a 1080-wide card frame in both aspects (in 16:9, W-wide cards were thin strips with small print)
+const CW = 1080 * U;
+// 16:9 (03.12): the same UI cards go into a split: the presenter in a window on the left, the header and the card on
+// the right. The classic 16:9 scenes (list, compare, roadmap...) keep their full-screen look. `PLAN.wide: false` or
+// `stack: false` on a beat keeps a UI card full-screen in 16:9.
+const WIDE_TYPES = new Set(['code', 'notify', 'cards', 'meter', 'apps', 'tweet', 'chat', 'flow', 'timer', 'browser', 'calendar', 'big', 'beforeafter', 'logos', 'swap']);
+const WS = { win: { x: W * .045, y: H * .12, w: W * .40, h: H * .76, r: 28 * U }, cx: W * .725, hw: W * .44, h1: H * .14, h2: H * .215, top: H * .29, bottom: H * .93, zw: W * .44 };
 L.st = layer();          // scenes draw on a transparent stage while the stack draws them
-const isStack = b => !!b && V && PLAN.stack !== false && b.stack !== false && STACK_TYPES.has(b.type);
+const isStack = b => !!b && b.stack !== false && (V ? PLAN.stack !== false && STACK_TYPES.has(b.type) : PLAN.wide !== false && WIDE_TYPES.has(b.type));
 const touching = (a, b) => a && b && Math.abs(a.end - b.start) < .05;
 
 // where a scene's content sits in its full frame: measured once per beat, on a late frame (the card fully built)
@@ -47,26 +54,27 @@ function headOf(b) {
   const parts = String(h).split('|').map(s => s.trim()).filter(Boolean);
   return b._head = parts.length > 1 ? [parts[0], parts.slice(1).join(' ')] : ['', parts[0] || ''];
 }
-function drawHead(g, head, t, from, keep) {
+function drawHead(g, head, t, from, keep, geo) {
+  const GX = geo || { cx: W / 2, hw: W, h1: ST.h1, h2: ST.h2 };
   const [l1, l2] = head, k1 = keep ? 1 : eOut(prog(t, from, .35)), k2 = keep ? 1 : eOut5(prog(t, from + .12, .45));
   g.save(); g.textAlign = 'center'; g.textBaseline = 'middle';
   if (l1) {
-    const s = fitFont(g, l1, W * .84, 54 * U, 600); g.font = font(s, 600); g.fillStyle = C.ink;
-    withReveal(g, k1, () => txt(g, l1, W / 2, ST.h1 + (1 - k1) * 10 * U), 8 * U);
+    const s = fitFont(g, l1, GX.hw * .84, 54 * U, 600); g.font = font(s, 600); g.fillStyle = C.ink;
+    withReveal(g, k1, () => txt(g, l1, GX.cx, GX.h1 + (1 - k1) * 10 * U), 8 * U);
   }
   if (l2) {
-    const s = fitFont(g, l2, W * .8, 62 * U, 800); g.font = font(s, 800);
-    const tw = g.measureText(l2).width, px = s * .3, bh = s * 1.3, bx = W / 2 - tw / 2 - px, by = (l1 ? ST.h2 : (ST.h1 + ST.h2) / 2) - bh / 2;
+    const s = fitFont(g, l2, GX.hw * .8, 62 * U, 800); g.font = font(s, 800);
+    const tw = g.measureText(l2).width, px = s * .3, bh = s * 1.3, bx = GX.cx - tw / 2 - px, by = (l1 ? GX.h2 : (GX.h1 + GX.h2) / 2) - bh / 2;
     g.save(); g.fillStyle = C.ink; g.beginPath(); g.rect(bx, by, (tw + px * 2) * k2, bh); g.fill(); g.restore();
     g.save(); g.beginPath(); g.rect(bx, by, (tw + px * 2) * k2, bh); g.clip();
-    g.fillStyle = '#fff'; txt(g, l2, W / 2, by + bh / 2 + s * .03); g.restore();
+    g.fillStyle = '#fff'; txt(g, l2, GX.cx, by + bh / 2 + s * .03); g.restore();
   }
   g.restore();
 }
 
 // the presenter in the bottom window: the take framed 16:9 around the head, a slow push, soft shadow, rounded corners
-async function drawWindow(g, t) {
-  const img = await frame(t * FPS + 1), sw = INFO.width, sh = INFO.height, w = ST.win, asp = w.w / w.h;
+async function drawWindow(g, t, win) {
+  const img = await frame(t * FPS + 1), sw = INFO.width, sh = INFO.height, w = win || ST.win, asp = w.w / w.h;
   const aim = aimAt(t), cam = talkAt(t), zoom = 1.02 + .05 * clamp((cam.zoom - 1) / .22) + .012 * eIO(clamp(cam.since / 6));
   let cw = Math.min(sw, sh * asp) / zoom, ch = cw / asp;
   const cx = clamp(aim.x * sw, cw / 2, sw - cw / 2), cy = clamp(aim.y * sh + ch * .12, ch / 2, sh - ch / 2);
@@ -94,6 +102,7 @@ function pillCaption(g, t) {
 
 // one stacked frame: stage, header, the card in the middle tier, the presenter window, the pill captions
 async function drawStack(g, t, b) {
+  if (!V) return drawWide(g, t, b);
   const prev = BEATS.filter(x => x._full && x !== b && touching(x, b)).pop(), next = BEATS.find(x => x._full && x !== b && touching(b, x));
   g.fillStyle = C.stage || '#EEEEEC'; g.fillRect(0, 0, W, H);
   // the card: drawn on a transparent stage, cut to its content, fitted into the middle tier
@@ -113,6 +122,24 @@ async function drawStack(g, t, b) {
   drawHead(g, head, t, b.start - .05, same);
   await drawWindow(g, t);
   pillCaption(g, t);
+}
+
+// 16:9 split: stage, the presenter window on the left, header + card on the right; the same hand-overs as the stack
+async function drawWide(g, t, b) {
+  const prev = BEATS.filter(x => x._full && x !== b && touching(x, b)).pop(), next = BEATS.find(x => x._full && x !== b && touching(b, x));
+  g.fillStyle = C.stage || '#EEEEEC'; g.fillRect(0, 0, W, H);
+  const tz = b.toast ? 130 * U : 0, box = await stackBox(b), sv = clear(L.st), zh = WS.bottom - WS.top - tz;
+  STACKING = true;
+  try { await SCENES[b.type](sv, t, b); } finally { STACKING = false; }
+  const s = Math.min(WS.zw / box.w, zh / box.h, b.scale || 1.1), dw = box.w * s, dh = box.h * s, cy = (WS.top + WS.bottom - tz) / 2;
+  const out = next && isStack(next) ? eIn(prog(t, b.end - .22, .22)) : 0;
+  g.save(); g.globalAlpha = 1 - out; if (out > .02) g.filter = `blur(${(out * 10 * U).toFixed(1)}px)`;
+  blit(g, L.st, box.x, box.y, box.w, box.h, WS.cx - dw / 2, cy - dh / 2, dw, dh);
+  if (b.toast) { g.save(); g.translate(WS.cx - W / 2, 0); drawToast(g, t, b.toast, Math.min(cy + dh / 2 + 70 * U, WS.bottom - 40 * U), b); g.restore(); }
+  g.restore();
+  const head = headOf(b), same = prev && isStack(prev) && headOf(prev).join('|') === head.join('|');
+  drawHead(g, head, t, b.start - .05, same, WS);
+  await drawWindow(g, t, WS.win);
 }
 
 // a toast under a stacked card (Lera's "Claude Code setup imported"): a white pill, a green tick or the app's logo,
@@ -137,7 +164,7 @@ function drawToast(g, t, ts, y, b) {
 // code: a dark editor typing its lines, then a run bar and a result toast
 SCENES.code = function (g, t, b) {
   stage(g, t, b);
-  const lines = b.lines || [], cw = W * .88, fs = 33 * U, lh = fs * 1.55, head = 64 * U, pad = 34 * U;
+  const lines = b.lines || [], cw = CW * .88, fs = 33 * U, lh = fs * 1.55, head = 64 * U, pad = 34 * U;
   const ch = head + pad + Math.max(4, lines.length) * lh + (b.run ? 90 * U : 30 * U), c = clear(L.card);
   cardBase(c, cw, ch, { fill: '#16171B', r: 24 * U });
   ['#FF5F57', '#FEBC2E', '#28C840'].forEach((col, i) => { c.fillStyle = col; c.beginPath(); c.arc(pad + i * 30 * U, head / 2, 9 * U, 0, Math.PI * 2); c.fill(); });
@@ -167,7 +194,7 @@ SCENES.code = function (g, t, b) {
   gl3d(g, G => {
     drawCard(G, L.card, cw, ch, p);
     if (b.result && t >= (b.result.at ?? b.end - .8) - .1) {   // a small toast under the editor
-      const r = clear(L.card2), rw = W * .5, rh = 76 * U, k = eOut5(prog(t, (b.result.at ?? b.end - .8) - .1, .4));
+      const r = clear(L.card2), rw = CW * .5, rh = 76 * U, k = eOut5(prog(t, (b.result.at ?? b.end - .8) - .1, .4));
       cardBase(r, rw, rh, { r: rh / 2 }); r.fillStyle = C.green; r.beginPath(); r.arc(rh / 2, rh / 2, 18 * U, 0, Math.PI * 2); r.fill(); drawTick(r, rh / 2, rh / 2, 9 * U, 1, '#fff');
       r.font = font(26 * U, 700); r.fillStyle = C.ink; r.textBaseline = 'middle'; r.textAlign = 'left'; const f = fitFont(r, b.result.text || 'Done', rw - rh - 30 * U, 26 * U, 700); r.font = font(f, 700); txt(r, b.result.text || 'Done', rh, rh / 2 + 1);
       drawCard(G, L.card2, rw, rh, { ...p, y: p.y + ch / 2 + 80 * U, z: p.z - 30, alpha: p.alpha * k, ry: 0, rx: 0 });
@@ -178,7 +205,7 @@ SCENES.code = function (g, t, b) {
 // notify: notifications landing one by one, the newest on top (an app's own colour on its icon)
 SCENES.notify = function (g, t, b) {
   stage(g, t, b);
-  const items = b.items || [], rw = W * .8, rh = 118 * U, gap = 20 * U, at = (it, i) => it.at ?? (b.start + .3 + i * .7);
+  const items = b.items || [], rw = CW * .8, rh = 118 * U, gap = 20 * U, at = (it, i) => it.at ?? (b.start + .3 + i * .7);
   const shown = items.map((it, i) => ({ it, a: at(it, i) })).filter(x => t >= x.a - .15);
   const p = pose(t, b, { flat: true });
   gl3d(g, G => {
@@ -203,7 +230,7 @@ SCENES.notify = function (g, t, b) {
 // cards: a deck of coloured cards ("1/3 Be useful"), each new one lands on top of the last with a tick
 SCENES.cards = function (g, t, b) {
   stage(g, t, b);
-  const items = b.items || [], cw = W * .76, ch = cw * .52, at = (it, i) => it.at ?? (b.start + .2 + i * 1.2);
+  const items = b.items || [], cw = CW * .76, ch = cw * .52, at = (it, i) => it.at ?? (b.start + .2 + i * 1.2);
   const cols = ['#FFD84D', '#9ED2FF', '#FF9ED2', '#B6F09C', '#C9B6FF'];
   const p = pose(t, b, { flat: true });
   gl3d(g, G => {
@@ -226,7 +253,7 @@ SCENES.cards = function (g, t, b) {
 // meter: labelled bars that fill (memory, budget, progress); a bar past 90 % turns red
 SCENES.meter = function (g, t, b) {
   stage(g, t, b);
-  const bars = b.bars || [], cw = W * .84, pad = 48 * U, rowH = 150 * U, head = b.title ? 104 * U : 34 * U, ch = head + bars.length * rowH + pad;
+  const bars = b.bars || [], cw = CW * .84, pad = 48 * U, rowH = 150 * U, head = b.title ? 104 * U : 34 * U, ch = head + bars.length * rowH + pad;
   const c = clear(L.card); cardBase(c, cw, ch);
   if (b.title) { c.font = font(40 * U, 800); c.fillStyle = C.ink; c.textBaseline = 'middle'; c.textAlign = 'left'; txt(c, b.title, pad, head / 2 + 14 * U); }
   bars.forEach((x, i) => {
@@ -244,7 +271,7 @@ SCENES.meter = function (g, t, b) {
 // apps: a hub ("AI agent") wired to the apps it uses; each app pops in on its word in its own colour
 SCENES.apps = function (g, t, b) {
   stage(g, t, b);
-  const nodes = b.nodes || [], cw = W * .86, ch = 660 * U, c = clear(L.card), at = (n, i) => n.at ?? (b.start + .4 + i * .6);
+  const nodes = b.nodes || [], cw = CW * .86, ch = 660 * U, c = clear(L.card), at = (n, i) => n.at ?? (b.start + .4 + i * .6);
   c.clearRect(0, 0, cw, ch);
   const hx = cw / 2, hy = 90 * U, mid = b.via ? 240 * U : null, ny = 480 * U;
   const pill = (x, y, text, fill, ink, k, size = 30 * U) => {
@@ -306,7 +333,7 @@ function tweetCard(key, p, cw) {
 }
 SCENES.tweet = function (g, t, b) {
   stage(g, t, b);
-  const posts = b.posts && b.posts.length ? b.posts : [b], cw = W * .86;
+  const posts = b.posts && b.posts.length ? b.posts : [b], cw = CW * .86;
   const cards = posts.map((p, i) => ({ ...tweetCard(i, p, cw), at: p.at ?? (i ? b.start + .2 + i * 1.1 : b.start) }));
   gl3d(g, G => cards.forEach((cd, i) => {
     if (t < cd.at - .12) return;
@@ -358,7 +385,7 @@ OVER.punch = function (g, t, b) {
 // chat: a chat with an AI: the user's prompt lands, the answer streams in (logo of the assistant on its bubble)
 SCENES.chat = function (g, t, b) {
   stage(g, t, b);
-  const msgs = b.messages || [], cw = W * .86, pad = 36 * U, fs = 32 * U, c = clear(L.card), tmp = scratch('chatMeasure', 8, 8).getContext('2d');
+  const msgs = b.messages || [], cw = CW * .86, pad = 36 * U, fs = 32 * U, c = clear(L.card), tmp = scratch('chatMeasure', 8, 8).getContext('2d');
   const asst = logoOf(b.assistant || 'chatgpt');
   const laid = msgs.map((m, i) => { const me = (m.from || (i % 2 ? 'ai' : 'me')) === 'me'; tmp.font = font(fs, me ? 600 : 500); return { m, me, at: m.at ?? (b.start + .3 + i * 1.2), lines: wrap(tmp, m.text || '', cw * .66) }; });
   const lh = fs * 1.36, hh = 76 * U, heights = laid.map(x => x.lines.length * lh + pad), ch = hh + pad + heights.reduce((a, h) => a + h + 22 * U, 0) + (b.input !== false ? 100 * U : 20 * U);
@@ -386,7 +413,7 @@ SCENES.chat = function (g, t, b) {
 // flow: steps in a chain, arrows drawing from one to the next as each is said (logos when a step is an app)
 SCENES.flow = function (g, t, b) {
   stage(g, t, b);
-  const steps = b.steps || [], n = steps.length, cw = W * .9, c = clear(L.card), at = (s, i) => s.at ?? (b.start + .3 + i * .8);
+  const steps = b.steps || [], n = steps.length, cw = CW * .9, c = clear(L.card), at = (s, i) => s.at ?? (b.start + .3 + i * .8);
   // a long chain is tighter, so the stack does not shrink it into small print
   const vertical = n > 3 || b.vertical, long = vertical && n > 4, bh = (long ? 92 : 120) * U, gap = vertical ? (long ? 36 : 70) * U : 60 * U;
   const bw = vertical ? cw * (long ? .9 : .8) : (cw - gap * (n - 1)) / n, ch = vertical ? n * bh + (n - 1) * gap + 40 * U : bh + 120 * U;
@@ -413,7 +440,7 @@ SCENES.flow = function (g, t, b) {
 SCENES.timer = function (g, t, b) {
   stage(g, t, b);
   const rows = b.rows || [{ label: b.label || 'Working…', from: b.from ?? 0, to: b.to ?? 24, at: b.start, color: b.color }];
-  const cw = W * .84, rh = 150 * U, pad = 40 * U, ch = rows.length * rh + pad, c = clear(L.card); cardBase(c, cw, ch);
+  const cw = CW * .84, rh = 150 * U, pad = 40 * U, ch = rows.length * rh + pad, c = clear(L.card); cardBase(c, cw, ch);
   rows.forEach((r, i) => {
     const a = r.at ?? b.start, run = clamp((t - a) / Math.max(.5, (r.dur ?? (b.end - a - .4)))), sec = lerp(r.from ?? 0, r.to ?? 24, eIO(run)), y = pad / 2 + i * rh + rh / 2;
     const done = run >= 1 && r.done, col = r.color || (done ? C.green : C.ink);
@@ -432,7 +459,7 @@ SCENES.timer = function (g, t, b) {
 // browser: a browser window, the address typed, then the page: a headline and a few blocks
 SCENES.browser = function (g, t, b) {
   stage(g, t, b);
-  const cw = W * .88, ch = cw * .78, c = clear(L.card), pad = 30 * U; cardBase(c, cw, ch, { r: 22 * U });
+  const cw = CW * .88, ch = cw * .78, c = clear(L.card), pad = 30 * U; cardBase(c, cw, ch, { r: 22 * U });
   c.fillStyle = '#F2F2F0'; roundRect(c, 0, 0, cw, 74 * U, [22 * U, 22 * U, 0, 0]); c.fill();
   ['#FF5F57', '#FEBC2E', '#28C840'].forEach((col, i) => { c.fillStyle = col; c.beginPath(); c.arc(pad + i * 28 * U, 37 * U, 8 * U, 0, Math.PI * 2); c.fill(); });
   c.fillStyle = '#fff'; roundRect(c, pad + 100 * U, 16 * U, cw - pad * 2 - 100 * U, 42 * U, 21 * U); c.fill();
@@ -453,7 +480,7 @@ SCENES.browser = function (g, t, b) {
 // calendar: a week (or month) grid; marks land on days as they are said (a post every week, a habit, a deadline)
 SCENES.calendar = function (g, t, b) {
   stage(g, t, b);
-  const days = b.days || ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], weeks = b.weeks || 4, cw = W * .86, pad = 36 * U, head = b.title ? 90 * U : 40 * U;
+  const days = b.days || ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], weeks = b.weeks || 4, cw = CW * .86, pad = 36 * U, head = b.title ? 90 * U : 40 * U;
   const cell = (cw - pad * 2) / days.length, ch = head + 50 * U + weeks * cell + pad, c = clear(L.card); cardBase(c, cw, ch);
   if (b.title) { c.font = font(36 * U, 800); c.fillStyle = C.ink; c.textBaseline = 'middle'; c.textAlign = 'left'; txt(c, b.title, pad, head / 2 + 8 * U); }
   c.font = font(22 * U, 700); c.fillStyle = C.mute; c.textAlign = 'center'; days.forEach((d, i) => txt(c, d, pad + cell * (i + .5), head + 20 * U));
@@ -472,7 +499,7 @@ SCENES.calendar = function (g, t, b) {
 // big: one huge number or word that counts up or lands (a price, a count, "10x"), a label under it
 SCENES.big = function (g, t, b) {
   stage(g, t, b);
-  const cw = W * .84, ch = 420 * U, c = clear(L.card); cardBase(c, cw, ch);
+  const cw = CW * .84, ch = 420 * U, c = clear(L.card); cardBase(c, cw, ch);
   const k = eOut(prog(t, b.start + .15, b.count ?? 1.1)), v = b.value != null ? (b.prefix || '') + fmtNum((b.from ?? 0) + (b.value - (b.from ?? 0)) * k, b.decimals || 0) + (b.suffix || '') : (b.text || '');
   const s = fitFont(c, v, cw - 80 * U, 170 * U, 800); c.font = font(s, 800); c.fillStyle = b.color || C.ink; c.textAlign = 'center'; c.textBaseline = 'middle'; txt(c, v, cw / 2, ch * .45);
   if (b.label) { c.font = font(34 * U, 600); c.fillStyle = C.mute; txt(c, b.label, cw / 2, ch * .8); }
@@ -483,7 +510,7 @@ SCENES.big = function (g, t, b) {
 // beforeafter: the same thing twice, "before" greyed and crossed, "after" lands green beside or under it
 SCENES.beforeafter = function (g, t, b) {
   stage(g, t, b);
-  const sides = [b.before || {}, b.after || {}], cw = W * .88, half = (cw - 30 * U) / 2, ch = 420 * U, c = clear(L.card);
+  const sides = [b.before || {}, b.after || {}], cw = CW * .88, half = (cw - 30 * U) / 2, ch = 420 * U, c = clear(L.card);
   c.clearRect(0, 0, cw, ch);
   sides.forEach((sd, i) => {
     const a = sd.at ?? (b.start + .2 + i * 1.4), k = eOut5(prog(t, a - .1, .45)); if (k <= 0) return;
@@ -561,7 +588,7 @@ OVER.tiles = function (g, t, b) {
 // "@Build"). app? (logo: "Slack"), channel?, before?, old, new, after?, at (the swap), badge? (a date pill at the swap)
 SCENES.swap = function (g, t, b) {
   stage(g, t, b);
-  const cw = W * .86, ch = 300 * U, pad = 44 * U, c = clear(L.card), at = b.at ?? (b.start + 1.2);
+  const cw = CW * .86, ch = 300 * U, pad = 44 * U, c = clear(L.card), at = b.at ?? (b.start + 1.2);
   cardBase(c, cw, ch, { r: 28 * U });
   const lg = logoOf(b.app || 'slack');
   if (lg) drawLogoTile(c, lg, pad + 24 * U, 66 * U, 48 * U, { flat: true });
