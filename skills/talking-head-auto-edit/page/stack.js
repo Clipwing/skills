@@ -224,10 +224,10 @@ SCENES.notify = function (g, t, b) {
       c.textAlign = 'right'; txt(c, x.it.when || 'now', rw - 28 * U, rh * .34);
       c.textAlign = 'left'; const f = fitWrap(c, x.it.text || '', rw - 140 * U, 30 * U, 700, SANS, 1); c.font = font(f.size, 700); c.fillStyle = C.ink; txt(c, f.lines[0], 108 * U, rh * .66);
       const y0 = p.y - ((Math.min(shown.length, 4) - 1) * (rh + gap)) / 2;
-      G.plane(c, { ...p, w: rw, h: rh, y: y0 + j * (rh + gap) - (1 - k) * 40 * U, alpha: p.alpha * k * (j > 3 ? 0 : 1 - j * .12), s: 1 - j * .015 });
+      G.plane(c.canvas || c, { ...p, w: rw, h: rh, y: y0 + j * (rh + gap) - (1 - k) * 40 * U, alpha: p.alpha * k * (j > 3 ? 0 : 1 - j * .12), s: 1 - j * .015 });
     });
     if (b.badge && shown.length) { const c = clear(L.card3), bw = 96 * U; c.fillStyle = C.red; roundRect(c, 0, 0, bw, 56 * U, 28 * U); c.fill(); c.fillStyle = '#fff'; c.font = font(30 * U, 800); c.textAlign = 'center'; c.textBaseline = 'middle'; txt(c, String(b.badge), bw / 2, 30 * U);
-      G.plane(c, { ...p, w: bw, h: 56 * U, src: [0, 0, bw / c.canvas.width, 56 * U / c.canvas.height], x: W / 2 + rw / 2 - 20 * U, y: p.y - ((Math.min(shown.length, 4) - 1) * (rh + gap)) / 2 - rh / 2, z: p.z - 20 }); }
+      G.plane(c.canvas || c, { ...p, w: bw, h: 56 * U, src: [0, 0, bw / c.canvas.width, 56 * U / c.canvas.height], x: W / 2 + rw / 2 - 20 * U, y: p.y - ((Math.min(shown.length, 4) - 1) * (rh + gap)) / 2 - rh / 2, z: p.z - 20 }); }
   });
 };
 
@@ -249,7 +249,7 @@ SCENES.cards = function (g, t, b) {
       c.textAlign = 'left'; c.textBaseline = 'alphabetic'; const f = fitWrap(c, it.title || it.text || '', cw - pad * 2, 64 * U, 800, SANS, 2); c.font = font(f.size, 800); c.fillStyle = C.ink;
       f.lines.forEach((ln, li) => txt(c, ln, pad, ch * .58 + li * f.size * 1.05));
       if (it.sub) { c.font = font(28 * U, 600); c.fillStyle = 'rgba(18,18,18,.6)'; txt(c, it.sub, pad, ch - pad); }
-      G.plane(c, { ...p, w: cw, h: ch, x: p.x + newer * 26 * U, y: p.y - newer * 30 * U - (1 - k) * 60 * U, z: p.z + newer * 40, rz: (i % 2 ? 2 : -2) * (1 - k) + (newer ? (i % 2 ? 3 : -3) : 0), alpha: p.alpha * k * (newer > 2 ? 0 : 1) });
+      G.plane(c.canvas || c, { ...p, w: cw, h: ch, x: p.x + newer * 26 * U, y: p.y - newer * 30 * U - (1 - k) * 60 * U, z: p.z + newer * 40, rz: (i % 2 ? 2 : -2) * (1 - k) + (newer ? (i % 2 ? 3 : -3) : 0), alpha: p.alpha * k * (newer > 2 ? 0 : 1) });
     });
   });
 };
