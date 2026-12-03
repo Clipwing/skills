@@ -79,17 +79,30 @@ def words_from_vtt(path):
     return words
 
 
+def words_from_sherpa(path, why):
+    """English fallback with models from GitHub releases (scripts/words_sherpa.py)."""
+    print(f"[prepare] {why}: word timings from sherpa-onnx instead (English; check brand names in transcript.txt)")
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parent)); from words_sherpa import transcribe
+    except ImportError:
+        sys.exit("no word timings: pass --vtt/--words, or `pip install faster-whisper` (or `sherpa-onnx`) for transcription")
+    return transcribe(path)
+
+
 def words_from_whisper(path, model_name):
     try:
         from faster_whisper import WhisperModel
     except ImportError:
-        sys.exit("no word timings: pass --vtt/--words, or `pip install faster-whisper` for transcription")
+        return words_from_sherpa(path, "faster-whisper is not installed")
     import numpy as np
     # decode with ffmpeg ourselves: faster-whisper's own decoder (PyAV) breaks between versions
     pcm = subprocess.run(["ffmpeg", "-v", "error", "-i", str(path), "-vn", "-ac", "1", "-ar", "16000", "-f", "f32le", "-"],
                          capture_output=True, check=True).stdout
     audio = np.frombuffer(pcm, dtype=np.float32)
-    model = WhisperModel(model_name, device="cpu", compute_type="int8")
+    try:
+        model = WhisperModel(model_name, device="cpu", compute_type="int8")
+    except Exception as e:   # the model lives on Hugging Face: blocked in some sandboxes
+        return words_from_sherpa(path, f"faster-whisper could not load {model_name} ({type(e).__name__})")
     segments, info = model.transcribe(audio, word_timestamps=True, vad_filter=True, beam_size=5)
     words = []
     for seg in segments:
@@ -190,6 +203,8 @@ def find_face(frames_dir, n_frames):
     try:
         casc = cv2.CascadeClassifier(os.path.join(cv2.data.haarcascades, "haarcascade_frontalface_default.xml"))
     except AttributeError:
+        casc = None
+    if casc is None or casc.empty():   # OpenCV 5 wheels ship the module but not the cascade files
         print("[prepare] this OpenCV has no Haar cascades (OpenCV 5): face box guessed; pass --face CX,CY if it is off")
         return None
     boxes = []

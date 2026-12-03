@@ -10,7 +10,7 @@
 'use strict';
 
 const STACK_TYPES = new Set(['list', 'compare', 'search', 'stat', 'bars', 'donut', 'table', 'roadmap', 'mindmap', 'post',
-  'image', 'phone', 'code', 'notify', 'cards', 'meter', 'apps', 'tweet', 'chat', 'flow', 'timer', 'browser', 'calendar', 'big', 'beforeafter', 'logos']);
+  'image', 'phone', 'code', 'notify', 'cards', 'meter', 'apps', 'tweet', 'chat', 'flow', 'timer', 'browser', 'calendar', 'big', 'beforeafter', 'logos', 'swap']);
 // the tiers, in pixels of the 1080 x 1920 frame (measured off Lera's reels)
 const ST = (() => {
   const ww = W * .89, wh = ww * 9 / 16, wy = H * .606;
@@ -97,19 +97,40 @@ async function drawStack(g, t, b) {
   const prev = BEATS.filter(x => x._full && x !== b && touching(x, b)).pop(), next = BEATS.find(x => x._full && x !== b && touching(b, x));
   g.fillStyle = C.stage || '#EEEEEC'; g.fillRect(0, 0, W, H);
   // the card: drawn on a transparent stage, cut to its content, fitted into the middle tier
-  const box = await stackBox(b), sv = clear(L.st), zw = W * .92, zh = ST.bottom - ST.top;
+  const tz = b.toast ? 130 * U : 0;   // a toast under the card takes the bottom of the middle tier
+  const box = await stackBox(b), sv = clear(L.st), zw = W * .92, zh = ST.bottom - ST.top - tz;
   STACKING = true;
   try { await SCENES[b.type](sv, t, b); } finally { STACKING = false; }
   const s = Math.min(zw / box.w, zh / box.h, b.scale || 1.15), dw = box.w * s, dh = box.h * s;
   const out = next && isStack(next) ? eIn(prog(t, b.end - .22, .22)) : 0;
   g.save(); g.globalAlpha = 1 - out; if (out > .02) g.filter = `blur(${(out * 10 * U).toFixed(1)}px)`;
-  blit(g, L.st, box.x, box.y, box.w, box.h, W / 2 - dw / 2, (ST.top + ST.bottom) / 2 - dh / 2, dw, dh);
+  const cy = (ST.top + ST.bottom - tz) / 2;
+  blit(g, L.st, box.x, box.y, box.w, box.h, W / 2 - dw / 2, cy - dh / 2, dw, dh);
+  if (b.toast) drawToast(g, t, b.toast, Math.min(cy + dh / 2 + 70 * U, ST.bottom - 50 * U), b);
   g.restore();
   // the header: stays when the card before had the same one
   const head = headOf(b), same = prev && isStack(prev) && headOf(prev).join('|') === head.join('|');
   drawHead(g, head, t, b.start - .05, same);
   await drawWindow(g, t);
   pillCaption(g, t);
+}
+
+// a toast under a stacked card (Lera's "Claude Code setup imported"): a white pill, a green tick or the app's logo,
+// a small label over the text. toast: {text, sub?, logo?, at}
+function drawToast(g, t, ts, y, b) {
+  const at = ts.at ?? (b.start + 1.2), k = prog(t, at - .05, .4); if (k <= 0) return;
+  const s = eBack(clamp(k)), lg = ts.logo ? logoOf(ts.logo) : null, fs = 32 * U, sub = ts.sub ? 22 * U : 0;
+  g.save(); g.font = font(fs, 700); const tw = Math.max(g.measureText(ts.text || '').width, sub ? (g.font = font(sub, 600), g.measureText(ts.sub).width) : 0);
+  const h = 92 * U, w = tw + 150 * U, x = W / 2 - w / 2;
+  g.translate(W / 2, y); g.scale(s, s); g.translate(-W / 2, -y); g.globalAlpha = clamp(k * 2);
+  shadow(g, 30 * U, 10 * U, .14); g.fillStyle = '#fff'; roundRect(g, x, y - h / 2, w, h, h / 2); g.fill(); noShadow(g);
+  const ix = x + 52 * U;
+  if (lg) drawLogoTile(g, lg, ix, y, 56 * U, { flat: true });
+  else { g.fillStyle = C.green; g.beginPath(); g.arc(ix, y, 24 * U, 0, Math.PI * 2); g.fill(); drawTick(g, ix, y, 12 * U, prog(t, at + .1, .3), '#fff'); }
+  g.textAlign = 'left'; g.textBaseline = 'middle';
+  if (sub) { g.font = font(sub, 600); g.fillStyle = C.mute; txt(g, ts.sub, ix + 46 * U, y - 18 * U); }
+  g.font = font(fs, 700); g.fillStyle = C.ink; txt(g, ts.text || '', ix + 46 * U, y + (sub ? 14 * U : 2 * U));
+  g.restore();
 }
 
 // ------------------------------------------------------------------ the cards Lera's reels use (small UI pieces)
@@ -211,10 +232,10 @@ SCENES.meter = function (g, t, b) {
   bars.forEach((x, i) => {
     const a = x.at ?? (b.start + .3 + i * .8), k = eIO(prog(t, a - .1, x.dur || 1.1)), v = clamp(x.value ?? 1) * k, y = head + i * rowH + rowH * .3;
     c.font = font(34 * U, 700); c.fillStyle = C.ink2; c.textAlign = 'left'; c.textBaseline = 'middle'; txt(c, x.label || '', pad, y);
-    c.textAlign = 'right'; c.fillStyle = v > .9 ? C.red : C.mute; txt(c, x.display && k >= 1 ? x.display : `${Math.round(v * 100)}%`, cw - pad, y);
+    c.textAlign = 'right'; c.fillStyle = v > .9 ? C.red : C.mute; if (b.values !== false) txt(c, x.display && k >= 1 ? x.display : `${Math.round(v * 100)}%`, cw - pad, y);   // values: false = bars only (an illustration, no real numbers)
     const by = y + 38 * U, bw = cw - pad * 2, bh = 30 * U;
     c.fillStyle = '#EFEEEB'; roundRect(c, pad, by, bw, bh, bh / 2); c.fill();
-    c.fillStyle = x.color || (v > .9 ? C.red : C.green); roundRect(c, pad, by, Math.max(bh, bw * v), bh, bh / 2); c.fill();
+    if (k > 0) { c.fillStyle = x.color || (v > .9 ? C.red : C.green); roundRect(c, pad, by, Math.max(bh, bw * v), bh, bh / 2); c.fill(); }
     if (x.note && k >= 1) { c.font = font(28 * U, 700); c.fillStyle = v > .9 ? C.red : C.mute; c.textAlign = 'left'; txt(c, x.note, pad, by + bh + 24 * U); }
   });
   gl3d(g, G => drawCard(G, L.card, cw, ch, pose(t, b)));
@@ -252,31 +273,62 @@ SCENES.apps = function (g, t, b) {
   gl3d(g, G => G.plane(L.card, pose(t, b, { w: cw, h: ch, src: [0, 0, cw / L.card.width, ch / L.card.height], flat: true })));
 };
 
-// tweet: a real post as it looks in the feed (author, handle · date, text, a quiet action row). The fields come from
-// scripts/find_tweets.py (verified through X's oEmbed), never written by the planner.
+// tweet: a real post as it looks in the feed (author, handle · date, text with @mentions in blue, a quiet action row).
+// The fields come from scripts/find_tweets.py (verified through X's oEmbed) or from the user's own material, never
+// written by the planner. `logo` (a brand account: "Cursor", "SpaceX") puts the brand's mark in the avatar, else the
+// initial. `posts: [{author, handle, text, date, logo?, at}]` piles several posts up, each landing on the one before
+// slightly turned ("Tech Twitter is talking"). The beat's own fields are the first post when `posts` is not given.
+function tweetCard(key, p, cw) {
+  const pad = 40 * U, tmp = scratch('tweetMeasure', 8, 8).getContext('2d'), maxW = cw - pad * 2;
+  let fs = 36 * U, lines;
+  for (;;) { tmp.font = font(fs, 500); lines = wrap(tmp, String(p.text || '').replace(/\n{3,}/g, '\n\n'), maxW); if (lines.length <= 8 || fs <= 25 * U) break; fs *= .94; }
+  const lh = fs * 1.34, gapL = lh * .45, body = lines.reduce((a, l) => a + (l ? lh : gapL), 0);
+  const ch = 120 * U + body + (p.date ? 66 * U : 30 * U) + 40 * U, c = scratch('tweet:' + key, cw, ch), g = c.getContext('2d');
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height);
+  cardBase(g, cw, ch, { r: 26 * U });
+  const lg = p.logo ? logoOf(p.logo) : null, ax = pad + 34 * U, ay = 72 * U;
+  if (lg) { g.save(); g.beginPath(); g.arc(ax, ay, 34 * U, 0, Math.PI * 2); g.clip(); g.fillStyle = lg.hex === '#000000' || lg.hex === '#191919' ? '#111' : '#fff'; g.fillRect(ax - 34 * U, ay - 34 * U, 68 * U, 68 * U);
+    drawLogoMark(g, lg, ax - 21 * U, ay - 21 * U, 42 * U, lg.hex === '#000000' || lg.hex === '#191919' ? '#fff' : undefined); g.restore(); }
+  else { g.fillStyle = p.avatarColor || '#C9CED6'; g.beginPath(); g.arc(ax, ay, 34 * U, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#fff'; g.font = font(32 * U, 800); g.textAlign = 'center'; g.textBaseline = 'middle'; txt(g, String(p.author || '?').trim().charAt(0).toUpperCase(), ax, ay + 1 * U); }
+  g.textAlign = 'left'; g.textBaseline = 'middle';
+  g.fillStyle = C.ink; g.font = font(31 * U, 800); txt(g, p.author || '', ax + 50 * U, 56 * U);
+  g.fillStyle = C.mute; g.font = font(26 * U, 500); txt(g, p.handle || '', ax + 50 * U, 92 * U);
+  g.fillStyle = C.ink; g.font = font(40 * U, 800); g.textAlign = 'right'; txt(g, '𝕏', cw - pad, 64 * U);
+  g.textAlign = 'left'; g.font = font(fs, 500); let y = 132 * U + lh / 2;
+  lines.forEach(ln => {
+    if (!ln) { y += gapL; return; }
+    let x = pad; ln.split(/(\s+)/).forEach(w => { if (!w) return; g.fillStyle = /^@\w/.test(w) ? '#1D9BF0' : C.ink; txt(g, w, x, y); x += g.measureText(w).width; });
+    y += lh;
+  });
+  if (p.date) { g.fillStyle = C.mute; g.font = font(25 * U, 500); txt(g, p.date, pad, ch - 52 * U); }
+  return { c, ch };
+}
 SCENES.tweet = function (g, t, b) {
   stage(g, t, b);
-  const cw = W * .86, pad = 40 * U, c = clear(L.card), tmp = scratch('tweetMeasure', 8, 8).getContext('2d');
-  const f = fitWrap(tmp, b.text || '', cw - pad * 2, 34 * U, 500, SANS, 7, 24 * U), lh = f.size * 1.35, ch = 130 * U + f.lines.length * lh + 90 * U;
-  cardBase(c, cw, ch, { r: 24 * U });
-  const net = networkOf(b.platform || 'x') || NETWORKS.x;
-  // no profile photo (not in oEmbed, and a real person's face is not ours to paste): the initial on a quiet disc
-  c.fillStyle = b.avatarColor || '#D0D4DA'; c.beginPath(); c.arc(pad + 32 * U, 70 * U, 32 * U, 0, Math.PI * 2); c.fill();
-  c.fillStyle = '#fff'; c.font = font(30 * U, 800); c.textAlign = 'center'; c.textBaseline = 'middle'; txt(c, (b.author || '?').trim().charAt(0).toUpperCase(), pad + 32 * U, 71 * U);
-  c.fillStyle = C.ink; c.font = font(30 * U, 800); c.textAlign = 'left'; txt(c, b.author || 'Author', pad + 80 * U, 56 * U);
-  c.fillStyle = C.mute; c.font = font(24 * U, 500); txt(c, [b.handle, b.date].filter(Boolean).join(' · '), pad + 80 * U, 90 * U);
-  c.fillStyle = net.fill; c.font = font(34 * U, 800); c.textAlign = 'right'; txt(c, (b.platform || 'x').toLowerCase() === 'linkedin' ? 'in' : '𝕏', cw - pad, 64 * U);
-  const k = eOut(prog(t, b.start + .2, .5)); c.globalAlpha = k; c.textAlign = 'left'; c.font = font(f.size, 500); c.fillStyle = C.ink;
-  f.lines.forEach((ln, i) => txt(c, ln, pad, 150 * U + i * lh));
-  c.globalAlpha = 1; c.fillStyle = C.mute; c.font = font(22 * U, 600);
-  const m = b.metrics || {}; [['♡', m.likes], ['↻', m.reposts], ['💬', m.comments]].forEach(([s, v], i) => { if (v != null) txt(c, `${s} ${v}`, pad + i * 150 * U, ch - 40 * U); });
-  gl3d(g, G => drawCard(G, L.card, cw, ch, pose(t, b)));
+  const posts = b.posts && b.posts.length ? b.posts : [b], cw = W * .86;
+  const cards = posts.map((p, i) => ({ ...tweetCard(i, p, cw), at: p.at ?? (i ? b.start + .2 + i * 1.1 : b.start) }));
+  gl3d(g, G => cards.forEach((cd, i) => {
+    if (t < cd.at - .12) return;
+    // a pile: each post lands lower and over the one before, which stays readable above it (Lera's "Tech Twitter")
+    // top-aligned: each post's top sits just above the bottom of the one before (its date row is what gets covered)
+    const n = cards.length, turn = n > 1 ? (i % 2 ? 1.8 : -1.6) : 0, step = k => Math.max(160 * U, cards[k].ch - 50 * U);
+    let top = 0; for (let k = 0; k < i; k++) top += step(k);
+    let total = cards[n - 1].ch; for (let k = 0; k < n - 1; k++) total += step(k);
+    drawCard(G, cd.c, cw, cd.ch, pose(t, { ...b, start: cd.at, i }, { y: H / 2 - total / 2 + top + cd.ch / 2, z: -i * 30, rz: turn }));
+  }));
 };
 
 // punch: the hook or the last line over the full-frame presenter, big. One line at a time: each new one takes the
 // place of the one before (Nerd 02.12: no dimmed line hanging above). `mark` (a word or a phrase) sits on a lime block
 // and never breaks across lines. items: [{text, at, mark?}] or text / mark on the beat. Captions hide under it.
 OVER.punch = function (g, t, b) {
+  if (b.blur) {   // Lera: the line over a soft, slightly dimmed presenter ("They wanted the harness.")
+    const bk = eOut(prog(t, b.start - .1, .3)) * (1 - eIn(prog(t, b.end - .25, .25)));
+    if (bk > .01) { const tmp = scratch('punchBlur', W, H), tg = tmp.getContext('2d'); tg.setTransform(1, 0, 0, 1, 0, 0); tg.clearRect(0, 0, W, H); tg.drawImage(g.canvas, 0, 0);
+      g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.filter = `blur(${(bk * 34 * U).toFixed(1)}px)`; g.drawImage(tmp, -W * .04, -H * .04, W * 1.08, H * 1.08); g.filter = 'none';
+      g.fillStyle = `rgba(0,0,0,${(.16 * bk).toFixed(3)})`; g.fillRect(0, 0, W, H); g.restore(); }
+  }
   const items = (b.items || [{ text: b.text, at: b.start, mark: b.mark }]).map((it, i) => ({ ...it, a: it.at ?? (b.start + i * 1.2) }));
   const cur = items.filter(x => t >= x.a - .1).pop(); if (!cur) return;
   const next = items[items.indexOf(cur) + 1], env = (1 - eIn(prog(t, b.end - .25, .25))) * (next ? 1 - eIn(prog(t, next.a - .22, .12)) : 1);
@@ -455,13 +507,81 @@ SCENES.beforeafter = function (g, t, b) {
 SCENES.logos = function (g, t, b) {
   stage(g, t, b);
   const items = (b.items || []).filter(it => logoOf(it.logo || it.text)), n = items.length, cols = n <= 3 ? n : n === 4 ? 2 : 3, rows = Math.ceil(n / cols);
-  const ts = (n <= 3 ? 200 : 170) * U, gap = 70 * U, cw = cols * ts + (cols - 1) * gap + 60 * U, ch = rows * (ts + 70 * U) + (rows - 1) * 30 * U + 40 * U, c = clear(L.card);
+  const ts = (n <= 3 ? 200 : 170) * U, gap = 70 * U, gh = b.group ? 130 * U : 0;
+  const cw = cols * ts + (cols - 1) * gap + 60 * U + (b.group ? 60 * U : 0), ch = rows * (ts + 70 * U) + (rows - 1) * 30 * U + 40 * U + gh + (b.group ? 40 * U : 0), c = clear(L.card);
   c.clearRect(0, 0, cw, ch);
+  // group: {at, label}: the tiles draw together into one frame and a label lands under it ("the harness" around the models)
+  const gk = b.group ? eIO(prog(t, b.group.at ?? (b.end - 1.6), .5)) : 0, ox = b.group ? 30 * U : 0, oy = b.group ? 20 * U : 0;
+  if (gk > 0) {
+    const fh = ch - gh - 10 * U; c.save(); c.globalAlpha = gk; shadow(c, 30 * U, 10 * U, .1); c.fillStyle = '#fff'; roundRect(c, 6 * U, 6 * U, cw - 12 * U, fh, 34 * U); c.fill(); noShadow(c);
+    c.strokeStyle = C.line; c.lineWidth = 3 * U; c.stroke(); c.restore();
+    if (b.group.label) { const lk = eBack(prog(t, (b.group.at ?? (b.end - 1.6)) + .3, .4)); if (lk > 0) { c.save(); c.font = font(38 * U, 800); const lw = c.measureText(b.group.label).width + 60 * U;
+      c.translate(cw / 2, fh + 70 * U); c.scale(lk, lk); c.fillStyle = '#D9F45B'; roundRect(c, -lw / 2, -36 * U, lw, 72 * U, 36 * U); c.fill();
+      c.fillStyle = C.ink; c.textAlign = 'center'; c.textBaseline = 'middle'; txt(c, b.group.label, 0, 2 * U); c.restore(); } }
+  }
   items.forEach((it, i) => {
     const a = it.at ?? (b.start + .3 + i * .4), k = prog(t, a - .1, .45); if (k <= 0) return;
-    const x = 30 * U + (i % cols) * (ts + gap) + ts / 2, y = 20 * U + Math.floor(i / cols) * (ts + 100 * U) + ts / 2, s = eBack(clamp(k));
+    let x = 30 * U + ox + (i % cols) * (ts + gap) + ts / 2, y = 20 * U + oy + Math.floor(i / cols) * (ts + 100 * U) + ts / 2; const s = eBack(clamp(k)) * (1 - .1 * gk);
+    if (gk) { const mx = cw / 2, my = (ch - gh) / 2; x = mx + (x - mx) * (1 - .14 * gk); y = my + (y - my) * (1 - .14 * gk); }
     c.save(); c.globalAlpha = clamp(k * 2); c.translate(x, y); c.scale(s, s); drawLogoTile(c, logoOf(it.logo || it.text), 0, 0, ts);
     c.font = font(30 * U, 700); c.fillStyle = C.ink2; c.textAlign = 'center'; c.textBaseline = 'middle'; txt(c, it.text || logoOf(it.logo).title, 0, ts / 2 + 38 * U); c.restore();
   });
   gl3d(g, G => G.plane(L.card, pose(t, b, { w: cw, h: ch, src: [0, 0, cw / L.card.width, ch / L.card.height], flat: true })));
+};
+
+// tiles: app badges over the full-frame presenter, above the head (the hook "Cursor", the choice "Cursor or Grok Build").
+// items: [{text, at, logo?, dark?}], join? (a small word between two, "or"), y? (0.17 of the height). Captions stay on.
+OVER.tiles = function (g, t, b) {
+  const items = b.items || [], env = 1 - eIn(prog(t, b.end - .25, .25)); if (!items.length || env <= 0) return;
+  const sz = b.size || 1.3, fs = 52 * U * sz, h = 116 * U * sz, ls = 70 * U * sz, gapw = 34 * U;
+  g.save(); g.font = font(fs, 800);
+  const ws = items.map(it => (logoOf(it.logo || it.text) ? ls + 26 * U : 0) + g.measureText(it.text || '').width + 64 * U * sz);
+  g.font = font(40 * U, 700); const jw = b.join ? g.measureText(b.join).width + gapw * 2 : gapw;
+  const total = ws.reduce((a, w) => a + w, 0) + jw * (items.length - 1), sc = Math.min(1, W * .92 / total), y = H * (b.y || .17);
+  g.translate(W / 2, y); g.scale(sc, sc); let x = -total / 2;
+  items.forEach((it, i) => {
+    const a = it.at ?? (b.start + i * .5), k = prog(t, a - .08, .4);
+    if (i && b.join && k > 0) { g.save(); g.globalAlpha = env * clamp(k * 2); g.font = font(40 * U, 700); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 16 * U; txt(g, b.join, x - jw / 2, 2 * U); g.restore(); }
+    if (k > 0) {
+      const s = eBack(clamp(k)), w = ws[i], lg = logoOf(it.logo || it.text), dark = !!it.dark;
+      g.save(); g.globalAlpha = env * clamp(k * 2); g.translate(x + w / 2, 0); g.scale(s, s);
+      shadow(g, 36 * U, 12 * U, .22); g.fillStyle = dark ? '#151515' : '#fff'; roundRect(g, -w / 2, -h / 2, w, h, 30 * U); g.fill(); noShadow(g);
+      let lx = -w / 2 + 32 * U * sz;
+      if (lg) { if (dark && !lg.draw) drawLogoMark(g, lg, lx, -ls / 2, ls, '#fff'); else drawLogoMark(g, lg, lx, -ls / 2, ls); lx += ls + 26 * U; }
+      g.font = font(fs, 800); g.fillStyle = dark ? '#fff' : C.ink; g.textAlign = 'left'; g.textBaseline = 'middle'; txt(g, it.text || '', lx, 3 * U);
+      g.restore();
+    }
+    x += ws[i] + jw;
+  });
+  g.restore();
+};
+
+// swap: a team chat message where a mention is crossed out and a new one takes its place (a rename: "@Cursor" ->
+// "@Build"). app? (logo: "Slack"), channel?, before?, old, new, after?, at (the swap), badge? (a date pill at the swap)
+SCENES.swap = function (g, t, b) {
+  stage(g, t, b);
+  const cw = W * .86, ch = 300 * U, pad = 44 * U, c = clear(L.card), at = b.at ?? (b.start + 1.2);
+  cardBase(c, cw, ch, { r: 28 * U });
+  const lg = logoOf(b.app || 'slack');
+  if (lg) drawLogoTile(c, lg, pad + 24 * U, 66 * U, 48 * U, { flat: true });
+  c.font = font(30 * U, 800); c.fillStyle = C.ink; c.textAlign = 'left'; c.textBaseline = 'middle'; txt(c, b.channel ? '# ' + b.channel : (lg ? lg.title : ''), pad + 66 * U, 66 * U);
+  if (b.badge) { const bk = eBack(prog(t, at, .4)); if (bk > 0) { c.save(); c.font = font(24 * U, 800); const bw = c.measureText(b.badge).width + 36 * U; c.translate(cw - pad - bw / 2, 66 * U); c.scale(bk, bk);
+    c.fillStyle = C.ink; roundRect(c, -bw / 2, -22 * U, bw, 44 * U, 22 * U); c.fill(); c.fillStyle = '#fff'; c.textAlign = 'center'; txt(c, b.badge, 0, 1 * U); c.restore(); } }
+  c.fillStyle = C.line; c.fillRect(0, 118 * U, cw, 2 * U);
+  const fs = 50 * U, y = 205 * U, sk = eIO(prog(t, at, .35)), nk = eOut5(prog(t, at + .3, .45));
+  c.font = font(fs, 700);
+  const before = b.before ? b.before + ' ' : '', after = b.after ? ' ' + b.after.trim() : '', oldW = c.measureText(b.old || '').width, newW = c.measureText(b.new || '').width, sp = c.measureText(' ').width;
+  const full = c.measureText(before).width + oldW + sp + newW + c.measureText(after).width, sc = Math.min(1, (cw - pad * 2) / full);
+  c.save(); c.translate(pad, y); c.scale(sc, sc); let x = 0;
+  c.fillStyle = C.ink; txt(c, before, x, 0); x += c.measureText(before).width;
+  const mention = (text, w, k, dim) => { c.save(); c.globalAlpha = k; c.fillStyle = dim ? '#F1F1EF' : 'rgba(29,155,240,.14)'; roundRect(c, x - 8 * U, -fs * .62, w + 16 * U, fs * 1.24, 10 * U); c.fill();
+    c.fillStyle = dim ? C.mute : '#1D9BF0'; txt(c, text, x, 0); c.restore(); };
+  mention(b.old || '', oldW, 1, sk > .5);
+  if (sk > 0) { c.strokeStyle = C.red; c.lineWidth = 7 * U; c.lineCap = 'round'; c.beginPath(); c.moveTo(x - 4 * U, -2 * U); c.lineTo(x - 4 * U + (oldW + 8 * U) * sk, -2 * U); c.stroke(); }
+  x += oldW;
+  if (nk > 0) { x += sp * nk; c.save(); c.translate(0, (1 - nk) * 16 * U); mention(b.new || '', newW, nk, false); c.restore(); x += newW * nk; }
+  c.fillStyle = C.ink; txt(c, after, x, 0);
+  c.restore();
+  gl3d(g, G => drawCard(G, L.card, cw, ch, pose(t, b)));
 };

@@ -62,6 +62,10 @@ python scripts/prepare.py TAKE.mp4 --out work                      # faster-whis
 python scripts/prepare.py TAKE.mp4 --out work --model large-v3     # not English
 python scripts/prepare.py TAKE.mp4 --out work --vtt captions.vtt   # timings you already have
 ```
+Without faster-whisper (or when its model cannot be downloaded: Hugging Face is blocked in some sandboxes) prepare.py
+falls back to `scripts/words_sherpa.py` (sherpa-onnx, models from GitHub releases, English; `pip install sherpa-onnx`).
+Read `transcript.txt` for misheard brand names and fix them in `words.json` (or run words_sherpa.py with `--fix`, then
+prepare.py `--words`) before planning.
 It cuts pauses longer than 0.35 s (`--max-pause`, `--no-cut` to keep the take whole), and writes `words.json`,
 `transcript.txt`, `voice.wav`, every frame as JPEG (no colour grade), `face.json`, `info.json` (`--base` adds a watchable `base.mp4`). HeyGen takes have clean
 audio and few fillers; a long take may still have long breaths between paragraphs: they go.
@@ -87,7 +91,8 @@ Read `work/transcript.txt` (sentences with times) and `references/plan-format.md
   then `python scripts/find_tweets.py --moments work/moments.json` when any candidate is a `tweet` (a named person or
   company said something, a launch, a public reaction), then `python scripts/pick_visuals.py work/moments.json --out
   work/picks.json` and build each beat from its pick (`data` carries a verified post as is). A `tweet` card only ever
-  shows a real post that X confirms; with no key or no match the idea gets another card.
+  shows a real post: one X confirms, or one from the user's own material (a screenshot, a reference edit) marked
+  `verified: "user"` with its `source`; with no key or no match the idea gets another card.
 - **stock**: give `photo` / `video` beats a `query` (or `queries`), run `python scripts/fetch_stock.py --plan
   work/edit.json`, look at each `work/stock/<beat>/sheet.jpg` as one image and set `src` / `srcs`. Skip anything odd, off-topic,
   generated-looking ("AI slop") or weak: no picture is better than a strange one; a designed card often says it better. `--credits` writes the attribution lines.

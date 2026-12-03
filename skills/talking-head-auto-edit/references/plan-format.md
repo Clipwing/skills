@@ -61,7 +61,17 @@ Choose each card by the idea it shows: `references/visuals.md` (intents, signals
 
 Plan a 9:16 reel like Lera's: the hook (first 2-4 s) on the full-frame presenter, then stacked cards almost all the
 way, one card per idea with the same header kept over the cards of one idea, and the last line as a `punch` over the
-full-frame presenter. Full-frame captions: bold white, words still to come dim, key words from `captions.marks`
+full-frame presenter. Between stacked cards the presenter may come back full frame for a beat (a `punch` or `tiles` keeps that gap, even a
+short one). Any stacked card takes `toast: {text, sub?, logo?, at}`: a pill landing under it ("Claude Code setup
+imported"). From Lera's reels (03.12): the hook with the product's badge over the presenter (`tiles`), real posts
+(`tweet`, a pile for "people are talking"), a rename (`swap`), a punchline over the blurred presenter (`punch` +
+`blur`), models gathering into one frame (`logos` + `group`), the closing choice as badges (`tiles` + `join: "or"`).
+
+| overlay | fields | looks like |
+|---|---|---|
+| `tiles` | `items: [{text, at, logo?, dark?}]`, `join?` ("or"), `y?` (0.17), `size?` (1.3) | app badges (real logo + name) over the full-frame presenter, above the head; captions stay on |
+
+Full-frame captions: bold white, words still to come dim, key words from `captions.marks`
 (`["slower"]` or `[{"w": "slower", "t": 1.78}]`) on a lime block.
 
 | type | fields | looks like |
@@ -69,9 +79,10 @@ full-frame presenter. Full-frame captions: bold white, words still to come dim, 
 | `code` | `title?`, `lines: [{text, at}]`, `run?: {at, dur?, label?}`, `result?: {text, at}` | a dark editor typing its lines, a run bar, a result toast |
 | `notify` | `items: [{app, text, at, when?}]`, `badge?` | notifications landing one by one, newest on top, the app's own colour |
 | `cards` | `items: [{title, sub?, at, color?}]` | a deck of coloured cards "1 / 3", each new one on top with a tick |
-| `meter` | `title?`, `bars: [{label, value 0..1, at, dur?, display?, note?, color?}]` | labelled bars that fill; past 90 % red (memory, budget, progress) |
+| `meter` | `title?`, `bars: [{label, value 0..1, at, dur?, display?, note?, color?}]`, `values?: false` (bars only: an illustration with no real numbers) | labelled bars that fill; past 90 % red (memory, budget, progress) |
 | `apps` | `center`, `via?` (+ `viaAt`), `nodes: [{text, at, logo?, color?}]` | a hub wired to the apps it uses, each popping in on its word as its real logo tile |
-| `tweet` | `find: {query, from?, about?, since?}` or `url`; then `author`, `handle`, `text`, `date`, `url`, `verified` filled by `scripts/find_tweets.py` | a real post as it looks in the feed; never invented text (check_plan refuses an unverified one) |
+| `tweet` | `find: {query, from?, about?, since?}` or `url`; then `author`, `handle`, `text`, `date`, `url`, `verified` filled by `scripts/find_tweets.py` | `logo?` (brand account: its mark in the avatar), `posts: [{…same fields, at}]` (a pile), `toast?` | a real post as it looks in the feed; never invented text (check_plan refuses an unverified one) |
+| `swap` | `app?` (logo, "Slack"), `channel?`, `before?`, `old`, `new`, `after?`, `at`, `badge?` | a team chat message: the old mention is crossed out and the new one slides in (a rename: "@Cursor" → "@Build"), a date badge lands at the swap |
 | `chat` | `assistant?` (brand: "ChatGPT", "Claude"), `title?`, `messages: [{from: me/ai, text, at, dur?}]`, `input?` | an AI chat: the prompt lands, the answer streams in word by word |
 | `flow` | `steps: [{text, at, logo?, color?}]`, `vertical?` | steps in a chain, arrows drawing to each as it is said; >3 steps stack vertically; app steps show logos |
 | `timer` | `label`, `from?`, `to?` (seconds), or `rows: [{label, from, to, at, dur?, done?, unit?}]` | a clock running ("Agent is working… 0:24"), or two racing (slow vs fast) |
@@ -79,8 +90,8 @@ full-frame presenter. Full-frame captions: bold white, words still to come dim, 
 | `calendar` | `title?`, `days?`, `weeks?`, `marks: [{day, week, at, logo?, text?, color?}]` | a week grid; marks (or app logos) land on days |
 | `big` | `value` (+ `prefix`, `suffix`, `from`, `decimals`, `count`) or `text`, `label?`, `strike?` (time) | one huge number or word, counting up; `strike` crosses it out |
 | `beforeafter` | `before` / `after`: `{text, label?, value?, logo?, at}` | the same thing twice: before greyed, after lands green beside it |
-| `logos` | `items: [{text, at, logo?}]` | app tiles with their real logos popping in on their names |
-| `punch` (overlay) | `items: [{text, at, mark?}]` or `text` + `mark` | big lines over the full-frame presenter, one at a time (each replaces the one before), the `mark` word or phrase on lime; captions hide |
+| `logos` | `items: [{text, at, logo?}]`, `group?: {at, label}` | app tiles with their real logos popping in on their names; `group`: they draw together into one frame and a lime label lands under it ("the harness" around the models) |
+| `punch` (overlay) | `items: [{text, at, mark?}]` or `text` + `mark`, `blur?` (the presenter goes soft behind the line) | big lines over the full-frame presenter, one at a time (each replaces the one before), the `mark` word or phrase on lime; captions hide |
 
 ## `talk`: framing of the presenter
 

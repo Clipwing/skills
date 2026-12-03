@@ -152,7 +152,7 @@ def run_moments(path, work, pick):
 def run_plan(path, work, pick):
     plan = json.loads(path.read_text())
     for i, b in enumerate(plan.get("beats", [])):
-        if b.get("type") != "tweet" or b.get("verified"): continue
+        if b.get("type") != "tweet" or b.get("verified") or b.get("posts"): continue   # a pile is filled post by post by hand
         if b.get("url") and not b.get("find"):
             tw = verify(b["url"]); cands = [tw] if tw else []
         elif b.get("find"):

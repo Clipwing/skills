@@ -39,7 +39,7 @@ function buildBeats() {
   });
   // close short gaps and overlaps between full-screen beats
   // (a gap that holds words beside the presenter is meant to be on the presenter: it stays)
-  const holdsWords = (a, n) => beats.some(w => !FULL.has(w.type) && w.type === 'words' && w.end > a.end + .3 && w.start < n.start - .3);
+  const holdsWords = (a, n) => beats.some(w => !FULL.has(w.type) && ['words', 'punch', 'tiles'].includes(w.type) && w.end > a.end + .3 && w.start < n.start - .3);   // a punchline or badges on the presenter keep the gap (Lera's "Here's the real story.")
   for (let i = 0; i + 1 < full.length; i++) { const a = full[i], n = full[i + 1]; if (n.start - a.end < (holdsWords(a, n) ? MIN_SHOT : GAP_CLOSE)) a.end = n.start; }
   if (full[0] && full[0].start < 1) full[0].start = 0;
   // the end screen: only when the plan asks for it ("endscreen": {...}); by default the film ends on the last line

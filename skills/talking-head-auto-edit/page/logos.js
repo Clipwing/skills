@@ -20,6 +20,7 @@ const LOGO_ALIASES = {
   'search console': 'googlesearchconsole', 'lemon squeezy': 'lemonsqueezy', 'digital ocean': 'digitalocean', 'github actions': 'githubactions',
   'intellij': 'intellijidea', 'ruby on rails': 'rubyonrails', rails: 'rubyonrails', 'post hog': 'posthog', 'mac': 'macos', 'mac os': 'macos',
   slack: '@slack', linkedin: '@linkedin', microsoft: '@microsoft', openai: '@openai', chatgpt: '@openai', 'chat gpt': '@openai', gpt: '@openai',
+  grok: '@grok', xai: '@grok', 'x.ai': '@grok', 'grok build': 'cursor', 'cursor ide': 'cursor',   // Grok Build keeps the Cursor mark
   teams: '@teams', 'microsoft teams': '@teams', outlook: '@outlook', excel: '@excel', word: '@word', canva: '@canva', capcut: '@capcut',
 };
 async function loadLogos() {
@@ -55,6 +56,13 @@ const DRAWN = {
     g.save(); g.translate(s / 2, s / 2); g.strokeStyle = '#111'; g.lineWidth = s * .09; g.lineCap = 'round';
     for (let i = 0; i < 6; i++) { g.rotate(Math.PI / 3); g.beginPath(); g.ellipse(0, -s * .2, s * .13, s * .26, 0, 0, Math.PI * 2); g.stroke(); }
     g.restore();
+  } },
+  grok: { slug: 'grok', title: 'Grok', hex: '#000000', draw(g, s) {
+    // simplified: a ring cut by a diagonal stroke, white on black
+    g.fillStyle = '#000'; roundRect(g, 0, 0, s, s, s * .2); g.fill();
+    g.strokeStyle = '#fff'; g.lineCap = 'round'; g.lineWidth = s * .075;
+    g.beginPath(); g.arc(s / 2, s / 2, s * .24, Math.PI * .95, Math.PI * 2.55); g.stroke();
+    g.beginPath(); g.moveTo(s * .3, s * .74); g.lineTo(s * .74, s * .26); g.stroke();
   } },
   teams: { slug: 'teams', title: 'Microsoft Teams', hex: '#5059C9', draw: (g, s) => letterMark(g, s, 'T', '#5059C9') },
   outlook: { slug: 'outlook', title: 'Outlook', hex: '#0078D4', draw: (g, s) => letterMark(g, s, 'O', '#0078D4') },

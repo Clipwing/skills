@@ -9,8 +9,8 @@ summary: how often something changes on screen. Exit code 1 when there is an ERR
 import argparse, json, sys
 from pathlib import Path
 
-FULL = {"title", "list", "compare", "search", "stat", "mindmap", "quote", "image", "bars", "donut", "table", "roadmap", "photo", "video", "split", "post", "phone", "endscreen", "code", "notify", "cards", "meter", "apps", "tweet", "chat", "flow", "timer", "browser", "calendar", "big", "beforeafter", "logos"}
-OVER = {"words", "callout", "subscribe", "punch"}
+FULL = {"title", "list", "compare", "search", "stat", "mindmap", "quote", "image", "bars", "donut", "table", "roadmap", "photo", "video", "split", "post", "phone", "endscreen", "code", "notify", "cards", "meter", "apps", "tweet", "chat", "flow", "timer", "browser", "calendar", "big", "beforeafter", "logos", "swap"}
+OVER = {"words", "callout", "subscribe", "punch", "tiles"}
 TRANS = {"cut", "blur", "zoom", "leak", "flash", "fade", "whip", "slide", "push3d"}   # whip/slide/push3d play as blur
 
 
@@ -44,8 +44,10 @@ def main():
             if b["type"] in ("image", "photo") and src and not (plan_path.parent / src).is_file(): E(f"{tag}: image {src} not next to the plan")
             if b["type"] == "video" and src and not (plan_path.parent / src / "seq.json").is_file(): E(f"{tag}: clip {src}/seq.json not next to the plan (fetch_stock.py)")
         if b["type"] in ("photo", "video") and not (b.get("src") or b.get("srcs")): E(f"{tag}: no src yet: run fetch_stock.py and pick a candidate")
-        if b["type"] == "tweet" and not (b.get("url") and b.get("verified")):
-            E(f"{tag}: a tweet card shows only a real, verified post: run find_tweets.py (or drop the beat)")
+        for post in (b.get("posts") or [b]) if b["type"] == "tweet" else []:
+            # a real post: verified by find_tweets.py (oEmbed), or taken from the user's own material (verified "user")
+            if not (post.get("verified") == "user" or (post.get("url") and post.get("verified"))):
+                E(f"{tag}: a tweet card shows only a real post: run find_tweets.py, or mark one the user supplied verified: \"user\" (or drop the beat)")
         if b["type"] == "words":
             if b.get("style") == "headline":
                 if not (b.get("text") or b.get("items")): E(f"{tag}: a headline needs text")
@@ -61,7 +63,7 @@ def main():
             if at is not None and not (b["start"] - .05 <= at <= b["end"]): Wn(f"{tag}: item '{it.get('text')}' at {at} outside the beat")
             if len(str(it.get("text", "")).split()) > 7: Wn(f"{tag}: item '{it.get('text')}' is long (> 7 words)")
         for f in ("title", "text"):
-            if b["type"] != "quote" and len(str(b.get(f, "")).split()) > 9: Wn(f"{tag}: {f} is long (> 9 words)")
+            if b["type"] not in ("quote", "tweet") and len(str(b.get(f, "")).split()) > 9: Wn(f"{tag}: {f} is long (> 9 words)")
     fulls = [b for b in beats if b.get("type") in FULL]
     for x, y in zip(fulls, fulls[1:]):
         if y["start"] < x["end"] - .01: E(f"full-screen beats overlap: {x['type']}@{x['start']} and {y['type']}@{y['start']}")
