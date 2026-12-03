@@ -12,8 +12,10 @@ What to look for is written by the planner on the candidate (moments) or the bea
 
 Search, in order of what is available (keys come from the environment, never from the plan):
   1. X API v2 recent search (`X_BEARER_TOKEN`): `from:` handles and the query, last 7 days, newest first.
-  2. Web search through OpenRouter (`OPENROUTER_API_KEY`, model `TWEET_SEARCH_MODEL`, default
-     `openai/gpt-4.1-mini` with the `web` plugin): it only proposes x.com status links, it never supplies the text.
+  2. Web search through OpenRouter (`OPENROUTER_API_KEY`, or the content factory's server proxy with
+     CF_SERVICES_URL / CF_SERVICES_TOKEN; model `TWEET_SEARCH_MODEL`, default `openai/gpt-4.1-mini`, `web` plugin).
+  3. When those found nothing: the Claude Code CLI with WebSearch (a worker's own sign-in; TWEET_SEARCH_CLAUDE=off
+     turns it off). Every search only proposes x.com status links; it never supplies the text.
 Every proposed link is then *verified* with X's public oEmbed (publish.twitter.com, no key): author, handle, text and
 date come from there and nowhere else. A link that does not resolve is dropped. The user's own links (`url` on a beat)
 go through the same check.
@@ -23,7 +25,7 @@ Candidates land in work/tweets/<key>/candidates.json (key: the moment's start, o
 are stripped) is written into the beat / the tweet candidate as author, handle, text, date, url. In --moments mode a
 tweet candidate with no verified post is removed, so pick_visuals.py chooses another card for the idea.
 """
-import argparse, html, json, os, re, sys, time, urllib.parse, urllib.request
+import argparse, html, json, os, re, shutil, subprocess, sys, time, urllib.parse, urllib.request
 from pathlib import Path
 
 UA = {"User-Agent": "talking-head-auto-edit/1.0 (video editing skill)"}
@@ -63,19 +65,43 @@ def search_x_api(find, n):
     return [f"https://x.com/{users.get(t.get('author_id'), 'i')}/status/{t['id']}" for t in r.get("data") or []][:n * 2]
 
 
-def search_web(find, n):
-    key = os.environ.get("OPENROUTER_API_KEY")
-    if not key: return []
+def search_prompt(find, n):
     who = f" Prefer posts by: {', '.join('@' + h.lstrip('@') for h in find['from'])}." if find.get("from") else ""
     since = f" Posted after {find['since']}." if find.get("since") else ""
-    prompt = (f"Find up to {n} real posts on X (Twitter) about: {find.get('about') or find.get('query')}. "
-              f"Search terms: {find.get('query', '')}.{who}{since} Only original posts by the person or company "
-              "themselves, not news articles, not replies. Answer with the x.com status URLs only, one per line, "
-              "nothing else. If you find none, answer NONE.")
+    return (f"Find up to {n} real posts on X (Twitter) about: {find.get('about') or find.get('query')}. "
+            f"Search terms: {find.get('query', '')}.{who}{since} Only original posts by the person or company "
+            "themselves, not news articles, not replies. Answer with the x.com status URLs you actually found, one per "
+            "line, nothing else. Never make a URL up: if you find none, answer NONE.")
+
+
+def search_claude(find, n):
+    """The Claude Code CLI with its web search (a worker's own sign-in: no extra key). It only proposes links."""
+    exe = os.environ.get("TWEET_SEARCH_CLAUDE") or shutil.which("claude")
+    if not exe or os.environ.get("TWEET_SEARCH_CLAUDE") == "off": return []
+    cmd = [exe, "-p", "--output-format", "json", "--model", os.environ.get("TWEET_SEARCH_CLAUDE_MODEL", "sonnet"),
+           "--tools", "WebSearch,WebFetch", "--allowedTools", "WebSearch,WebFetch", "--strict-mcp-config", "--disable-slash-commands"]
+    try:
+        r = subprocess.run(cmd, input=search_prompt(find, n), capture_output=True, text=True, timeout=600)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        print(f"[tweets] claude search: {e}", file=sys.stderr); return []
+    out = r.stdout
+    try: out = json.loads(out).get("result", "")
+    except ValueError: pass
+    if r.returncode != 0: print(f"[tweets] claude search exited {r.returncode}: {r.stderr[-300:]}", file=sys.stderr)
+    return [m.group(0) for m in STATUS.finditer(out or "")]
+
+
+def search_web(find, n):
+    """Web search through OpenRouter: its own key, or the factory's server proxy (CF_SERVICES_URL / _TOKEN)."""
+    key, url = os.environ.get("OPENROUTER_API_KEY"), "https://openrouter.ai/api/v1/chat/completions"
+    if not key and os.environ.get("CF_SERVICES_URL") and os.environ.get("CF_SERVICES_TOKEN"):
+        key, url = os.environ["CF_SERVICES_TOKEN"], os.environ["CF_SERVICES_URL"].rstrip("/") + "/openrouter/chat/completions"
+    if not key: return []
+    prompt = search_prompt(find, n)
     body = {"model": os.environ.get("TWEET_SEARCH_MODEL", "openai/gpt-4.1-mini"), "plugins": [{"id": "web", "max_results": 8}],
             "messages": [{"role": "user", "content": prompt}], "temperature": 0}
     try:
-        r = http_json("https://openrouter.ai/api/v1/chat/completions", body, {"Authorization": f"Bearer {key}"}, timeout=90)
+        r = http_json(url, body, {"Authorization": f"Bearer {key}"}, timeout=120)
     except Exception as e:
         print(f"[tweets] web search: {e}", file=sys.stderr); return []
     msg = (r.get("choices") or [{}])[0].get("message") or {}
@@ -113,7 +139,9 @@ def fits(tw, find):
 
 
 def find_posts(find, out_dir, n=5):
-    links = list(dict.fromkeys(search_x_api(find, n) + search_web(find, n)))
+    links = search_x_api(find, n) + search_web(find, n)
+    if not links: links = search_claude(find, n)   # the last resort costs a CLI run: only when the others found nothing
+    links = list(dict.fromkeys(links))
     seen, cands = set(), []
     for u in links:
         tw = verify(u)
@@ -149,7 +177,7 @@ def run_moments(path, work, pick):
     path.write_text(json.dumps(moments, ensure_ascii=False, indent=1))
 
 
-def run_plan(path, work, pick):
+def run_plan(path, work, pick, drop=False):
     plan = json.loads(path.read_text())
     for i, b in enumerate(plan.get("beats", [])):
         if b.get("type") != "tweet" or b.get("verified") or b.get("posts"): continue   # a pile is filled post by post by hand
@@ -164,6 +192,10 @@ def run_plan(path, work, pick):
             b.update(card_fields(good[0])); print(f"[tweets] beat {i}: {good[0]['handle']} {good[0]['url']}")
         else:
             print(f"[tweets] beat {i}: no verified post ({len(cands)} found, none fits): choose another card")
+    if drop:   # an unattended run: a tweet card nobody could back goes; the presenter carries that moment
+        keep = [b for b in plan.get("beats", []) if b.get("type") != "tweet" or (b.get("url") and b.get("verified") == "oembed")]
+        if len(keep) < len(plan.get("beats", [])): print(f"[tweets] dropped {len(plan['beats']) - len(keep)} tweet card(s) with no verified post")
+        plan["beats"] = keep
     path.write_text(json.dumps(plan, ensure_ascii=False, indent=1))
 
 
@@ -182,12 +214,14 @@ def main():
     g = ap.add_mutually_exclusive_group(required=True); g.add_argument("--moments"); g.add_argument("--plan")
     ap.add_argument("--work"); ap.add_argument("--credits", action="store_true")
     ap.add_argument("--no-pick", action="store_true", help="only write candidates; choose by hand")
+    ap.add_argument("--drop", action="store_true", help="--plan: remove tweet beats with no verified post")
     a = ap.parse_args()
     path = Path(a.moments or a.plan); work = Path(a.work) if a.work else path.parent
-    if not (os.environ.get("X_BEARER_TOKEN") or os.environ.get("OPENROUTER_API_KEY")):
-        print("[tweets] no X_BEARER_TOKEN or OPENROUTER_API_KEY: only links already in the plan are checked", file=sys.stderr)
+    if not (os.environ.get("X_BEARER_TOKEN") or os.environ.get("OPENROUTER_API_KEY") or os.environ.get("CF_SERVICES_TOKEN") or shutil.which("claude")):
+        print("[tweets] no X_BEARER_TOKEN, OPENROUTER_API_KEY, factory service token or claude CLI: only links already in the plan are checked", file=sys.stderr)
     if a.credits: return write_credits(path, work)
-    (run_moments if a.moments else run_plan)(path, work, not a.no_pick)
+    if a.moments: run_moments(path, work, not a.no_pick)
+    else: run_plan(path, work, not a.no_pick, a.drop)
 
 
 if __name__ == "__main__":
