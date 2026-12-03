@@ -21,8 +21,8 @@ date come from there and nowhere else. A link that does not resolve is dropped. 
 go through the same check.
 
 Candidates land in work/tweets/<key>/candidates.json (key: the moment's start, or the beat's index). With --pick
-(default) the first verified post that matches `from` (when given) and fits the card (<= 280 characters after links
-are stripped) is written into the beat / the tweet candidate as author, handle, text, date, url. In --moments mode a
+(default) the first verified post that fits the card (<= 280 characters after links are stripped), those by a `from`
+account first, is written into the beat / the tweet candidate as author, handle, text, date, url. In --moments mode a
 tweet candidate with no verified post is removed, so pick_visuals.py chooses another card for the idea.
 """
 import argparse, html, json, os, re, shutil, subprocess, sys, time, urllib.parse, urllib.request
@@ -67,7 +67,7 @@ def search_x_api(find, n):
 
 def search_prompt(find, n):
     who = f" Prefer posts by: {', '.join('@' + h.lstrip('@') for h in find['from'])}." if find.get("from") else ""
-    since = f" Posted after {find['since']}." if find.get("since") else ""
+    since = f" Recent, around {find['since']} or later (a day or two either way)." if find.get("since") else ""
     return (f"Find up to {n} real posts on X (Twitter) about: {find.get('about') or find.get('query')}. "
             f"Search terms: {find.get('query', '')}.{who}{since} Only original posts by the person or company "
             "themselves, not news articles, not replies. Answer with the x.com status URLs you actually found, one per "
@@ -133,9 +133,15 @@ def verify(url):
 
 
 def fits(tw, find):
-    if len(tw["text"]) > MAX_CHARS or tw["text"].count("\n") > 5: return False
+    return len(tw["text"]) <= MAX_CHARS and tw["text"].count("\n") <= 5
+
+
+def ranked(cands, find):
+    """The posts that fit a card, those by a `from` account first: `from` is the planner's guess of who said it (03.12:
+    it guessed @xai, the post was @build's), so it orders the posts and never throws a confirmed one away."""
     want = {h.lstrip("@").lower() for h in find.get("from") or []}
-    return not want or tw["handle"].lstrip("@").lower() in want
+    good = [t for t in cands if fits(t, find)]
+    return sorted(good, key=lambda t: t["handle"].lstrip("@").lower() not in want)
 
 
 def find_posts(find, out_dir, n=5):
@@ -169,7 +175,7 @@ def run_moments(path, work, pick):
                 cands = find_posts(c["find"], work / "tweets" / f"m{m.get('start', 0):07.2f}")
             else:
                 cands = []
-            good = [t for t in cands if fits(t, c.get("find") or {})]
+            good = ranked(cands, c.get("find") or {})
             if pick and good:
                 c.update(card_fields(good[0])); print(f"[tweets] {m.get('start')}: {good[0]['handle']} {good[0]['url']}")
             elif not good:
@@ -187,7 +193,7 @@ def run_plan(path, work, pick, drop=False):
             cands = find_posts(b["find"], work / "tweets" / f"b{i:02d}")
         else:
             print(f"[tweets] beat {i}: no `find` and no `url`: a tweet card needs a real post (or drop the beat)"); continue
-        good = [t for t in cands if fits(t, b.get("find") or {})]
+        good = ranked(cands, b.get("find") or {})
         if pick and good:
             b.update(card_fields(good[0])); print(f"[tweets] beat {i}: {good[0]['handle']} {good[0]['url']}")
         else:
