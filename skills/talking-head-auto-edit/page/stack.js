@@ -114,11 +114,19 @@ async function drawStack(g, t, b) {
   const box = await stackBox(b), sv = clear(L.st), zw = W * .92, zh = ST.bottom - ST.top - tz;
   STACKING = true;
   try { await SCENES[b.type](sv, t, b); } finally { STACKING = false; }
-  const s = Math.min(zw / box.w, zh / box.h, b.scale || 1.15), dw = box.w * s, dh = box.h * s;
+  // a real post is read, so it fills the width (Nerd 03.12: too small to read); taller than the tier, it scrolls down
+  // through the post while it is up, with a soft fade at the tier's bottom edge
+  const tall = b.type === 'tweet', s = tall ? Math.min(W * .96 / box.w, 1.4) : Math.min(zw / box.w, zh / box.h, b.scale || 1.15), dw = box.w * s, dh = box.h * s;
   const out = next && isStack(next) ? eIn(prog(t, b.end - .22, .22)) : 0;
   g.save(); g.globalAlpha = 1 - out; if (out > .02) g.filter = `blur(${(out * 10 * U).toFixed(1)}px)`;
   const cy = (ST.top + ST.bottom - tz) / 2;
-  blit(g, L.st, box.x, box.y, box.w, box.h, W / 2 - dw / 2, cy - dh / 2, dw, dh);
+  if (tall && dh > zh) {
+    const shown = zh / s, run = box.h - shown, k = eIO(prog(t, b.start + 1.4, Math.max(.8, b.end - b.start - 2.4)));
+    blit(g, L.st, box.x, box.y + run * k, box.w, shown, W / 2 - dw / 2, ST.top, dw, zh);
+    const fade = 120 * U, stc = C.stage || '#EEEEEC';
+    if (k < .995) { const gr = g.createLinearGradient(0, ST.top + zh - fade, 0, ST.top + zh); gr.addColorStop(0, hexA(stc, 0)); gr.addColorStop(1, stc); g.fillStyle = gr; g.fillRect(0, ST.top + zh - fade, W, fade); }
+    if (k > .005) { const gr = g.createLinearGradient(0, ST.top, 0, ST.top + fade * .6); gr.addColorStop(0, stc); gr.addColorStop(1, hexA(stc, 0)); g.fillStyle = gr; g.fillRect(0, ST.top, W, fade * .6); }
+  } else blit(g, L.st, box.x, box.y, box.w, box.h, W / 2 - dw / 2, cy - dh / 2, dw, dh);
   if (b.toast) drawToast(g, t, b.toast, Math.min(cy + dh / 2 + 70 * U, ST.bottom - 50 * U), b);
   g.restore();
   // the header: stays when the card before had the same one
@@ -347,7 +355,8 @@ OVER.punch = function (g, t, b) {
   let text = String(cur.text || ''); if (mark) text = text.replace(new RegExp(mark.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'), m => m.replace(/ /g, NB));
   const tmp = scratch('punchMeasure', 8, 8).getContext('2d'), f = fitWrap(tmp, text, maxW, size, 800, SANS, 3, 40 * U);
   const markKey = mark.toLowerCase().replace(/[^a-z0-9' ]/g, '');
-  let y = H * (b.y || .72) - (f.lines.length - 1) * lh / 2;
+  // the block starts under the chin (capY) and never runs off the bottom
+  let y = Math.min(typeof capY === 'function' ? capY(t, size * 1.2, b.y || .72) : H * (b.y || .72), H * .92 - (f.lines.length - 1) * lh);
   g.save(); g.textBaseline = 'middle'; g.textAlign = 'left';
   f.lines.forEach(ln => {
     g.font = font(f.size, 800); const sp = g.measureText(' ').width, ws = ln.split(' '), wd = ws.map(w => g.measureText(w).width);

@@ -146,8 +146,9 @@ const SCENES = {
       c.save(); c.beginPath(); c.arc(bx, y, br, 0, Math.PI * 2);
       if (k > 0) { c.fillStyle = it.bad ? C.red : C.green; c.globalAlpha = eOut(k); c.fill(); c.globalAlpha = 1; drawTick(c, bx, y, br * .5, prog(t, a - .05, .3), '#fff', it.bad); }
       else { c.strokeStyle = '#D3D1CC'; c.lineWidth = 3 * U; c.stroke(); c.fillStyle = C.mute; c.font = font(iSize * .5, 800); glyph(c, String(i + 1), bx, y); }
+      // in the small 9:16 stack a blurred line still to come reads as a grey smudge: it waits unseen (Nerd 03.12: dirty)
       c.restore();
-      c.save(); c.globalAlpha = lerp(.3, 1, eOut(k)); const bl = (1 - eOut(k)) * 16 * U; if (bl > .3) c.filter = `blur(${bl.toFixed(1)}px)`;
+      c.save(); c.globalAlpha = lerp(STK() ? 0 : .3, 1, eOut(k)); const bl = (1 - eOut(k)) * 16 * U; if (bl > .3) c.filter = `blur(${bl.toFixed(1)}px)`;
       const lg = it.logo ? logoOf(it.logo) : null, lx = lg ? iSize * 1.25 : 0;   // an app's real mark before the row
       if (lg) drawLogoTile(c, lg, pad + iSize * 1.6 + iSize * .5, y, iSize * 1.0, { flat: true });
       const f = fitWrap(c, it.text, cw - pad * 2 - iSize * 1.9 - lx, iSize, 700, SANS, 1); c.font = font(f.size, 700); c.fillStyle = C.ink; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
@@ -187,7 +188,7 @@ const SCENES = {
       if (cc.mock) { const mk = eOut(prog(t, (cc.at ?? b.start + ci * .45) + .2, .6)); c.save(); c.globalAlpha = mk; mock(c, cc.mock, pad, y - 10 * U, cw - pad * 2, mockH - 30 * U, col(ci), t, mk); c.restore(); y += mockH; }
       (cc.items || []).forEach((it, i) => {
         const at = it.at ?? (b.start + .8 + i * .7 + ci * 1.6), k = prog(t, at - .1, .4), yy = y + i * rowH + rowH / 2;
-        c.save(); c.globalAlpha = lerp(.3, 1, eOut(k)); const bl = (1 - eOut(k)) * 14 * U; if (bl > .3) c.filter = `blur(${bl.toFixed(1)}px)`;
+        c.save(); c.globalAlpha = lerp(STK() ? 0 : .3, 1, eOut(k)); const bl = (1 - eOut(k)) * 14 * U; if (bl > .3) c.filter = `blur(${bl.toFixed(1)}px)`;
         c.fillStyle = col(ci); c.beginPath(); c.arc(pad + 8 * U, yy, 8 * U, 0, Math.PI * 2); c.fill();
         const f = fitWrap(c, it.text, cw - pad * 2 - 34 * U, iSize, 600, SANS, 1); c.font = font(f.size, 600); c.fillStyle = C.ink2; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; txt(c, f.lines[0], pad + 34 * U, midBase(c, yy)); c.restore();
       });
@@ -419,7 +420,7 @@ const SCENES = {
       if (active) { const pl = ((t - at[i]) % 1.4) / 1.4; c.strokeStyle = hexA(col, .35 * (1 - pl)); c.lineWidth = 5 * U; c.beginPath(); c.arc(x, y, r * (1 + pl * .6), 0, Math.PI * 2); c.stroke(); }
       c.restore();
       // the name (and its small label) beside the stop: same distances above and below, measured on capital heights
-      c.save(); const ke = eOut(prog(t, at[i] - .1, .4)); c.globalAlpha = lerp(.35, 1, ke); const bl = (1 - ke) * 12 * U; if (bl > .3) c.filter = `blur(${bl.toFixed(1)}px)`;
+      c.save(); const ke = eOut(prog(t, at[i] - .1, .4)); c.globalAlpha = lerp(STK() ? 0 : .35, 1, ke); const bl = (1 - ke) * 12 * U; if (bl > .3) c.filter = `blur(${bl.toFixed(1)}px)`;
       const up = i % 2 === 0, f = fitWrap(c, s2.text, Math.min(sp * 1.6, 2 * Math.min(xs[i], W - xs[i]) - 40 * U), 50 * U, 800, SANS, 2);
       const capN = f.size * .72, capL = 30 * U * .72, lh = f.size * 1.12, gapToStop = R * 1.08 + 34 * U, gapLabel = 16 * U;
       const centres = f.lines.map((l, li) => up ? y - gapToStop - capN / 2 - (f.lines.length - 1 - li) * lh : y + gapToStop + capN / 2 + li * lh);

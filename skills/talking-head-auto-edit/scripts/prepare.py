@@ -223,6 +223,9 @@ def cut_take(src, ranges, out, fps, info, jpeg_q, base=False):
 
 # ---------------------------------------------------------------- face
 
+HAAR_URL = "https://raw.githubusercontent.com/opencv/opencv/4.x/data/haarcascades/haarcascade_frontalface_default.xml"
+
+
 def find_face(frames_dir, n_frames):
     try:
         import cv2
@@ -233,8 +236,18 @@ def find_face(frames_dir, n_frames):
         casc = cv2.CascadeClassifier(os.path.join(cv2.data.haarcascades, "haarcascade_frontalface_default.xml"))
     except AttributeError:
         casc = None
-    if casc is None or casc.empty():   # OpenCV 5 wheels ship the module but not the cascade files
-        print("[prepare] this OpenCV has no Haar cascades (OpenCV 5): face box guessed; pass --face CX,CY if it is off")
+    if casc is None or casc.empty():   # OpenCV 5 wheels ship the module but not the cascade files: fetch it once
+        xml = Path.home() / ".cache" / "talking-head-auto-edit" / "haarcascade_frontalface_default.xml"
+        if not xml.is_file():
+            try:
+                import urllib.request
+                xml.parent.mkdir(parents=True, exist_ok=True)
+                urllib.request.urlretrieve(HAAR_URL, xml)
+            except Exception as e:
+                print(f"[prepare] no Haar cascade ({e})")
+        casc = cv2.CascadeClassifier(str(xml)) if xml.is_file() else None
+    if casc is None or casc.empty():
+        print("[prepare] no face detector: the head is found from the matte instead (matte.py); --face CX,CY to set it")
         return None
     boxes = []
     for k in range(12):
@@ -279,7 +292,7 @@ def main():
     ap.add_argument("--no-cut", action="store_true", help="keep the take whole (only trim the head and tail)")
     ap.add_argument("--from", dest="t0", type=float, default=0.0); ap.add_argument("--to", dest="t1", type=float)
     ap.add_argument("--fps", type=float, help="output frame rate (default: the take's, at most 30)")
-    ap.add_argument("--jpeg-q", type=int, default=3, help="ffmpeg -q:v for frames (2 best .. 5 smaller)")
+    ap.add_argument("--jpeg-q", type=int, default=2, help="ffmpeg -q:v for frames (2 best .. 5 smaller)")
     ap.add_argument("--face", help="CX,CY of the face in the take (0..1), when detection is off or unavailable")
     ap.add_argument("--base", action="store_true", help="also write base.mp4, the take with the pauses cut")
     a = ap.parse_args()

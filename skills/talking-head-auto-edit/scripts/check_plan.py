@@ -65,6 +65,23 @@ def main():
             if len(str(it.get("text", "")).split()) > 7: Wn(f"{tag}: item '{it.get('text')}' is long (> 7 words)")
         for f in ("title", "text"):
             if b["type"] not in ("quote", "tweet") and len(str(b.get(f, "")).split()) > 9: Wn(f"{tag}: {f} is long (> 9 words)")
+    # a card that says nothing is worse than none (Nerd 03.12: "some visualizations are not informative at all")
+    need = {"list": ("items", 2), "mindmap": ("nodes", 3), "bars": ("bars", 2), "donut": ("parts", 2), "table": ("rows", 2),
+            "roadmap": ("steps", 3), "flow": ("steps", 2), "apps": ("nodes", 2), "logos": ("items", 2), "meter": ("bars", 2),
+            "cards": ("items", 2), "notify": ("items", 2), "chat": ("messages", 2), "calendar": ("marks", 2), "code": ("lines", 2)}
+    for b in beats:
+        tag = f"beat {b.get('type')} {b.get('start')}"
+        if b.get("type") in need:
+            k, n = need[b["type"]]
+            got = [x for x in b.get(k) or [] if str((x.get("text") or x.get("label") or x.get("title") or x.get("app") or x.get("logo") or "")
+                                                   if isinstance(x, dict) else x).strip() or (isinstance(x, dict) and x.get("cells"))]
+            if len(got) < n: E(f"{tag}: {len(got)} {k} with content, it needs at least {n}: a card with little on it says nothing (or pick another card)")
+        if b.get("type") == "compare" and any(len((b.get(side) or {}).get("items") or []) < 2 for side in ("left", "right")):
+            E(f"{tag}: each side of a compare needs at least 2 items")
+        if b.get("type") == "big" and not (b.get("label") or b.get("text")):
+            E(f"{tag}: a big number needs a label that says what it counts")
+        if b.get("type") == "beforeafter" and not all(((b.get(k) or {}).get("text") or "").strip() for k in ("before", "after")):
+            E(f"{tag}: before and after both need their text")
     fulls = [b for b in beats if b.get("type") in FULL]
     for x, y in zip(fulls, fulls[1:]):
         if y["start"] < x["end"] - .01: E(f"full-screen beats overlap: {x['type']}@{x['start']} and {y['type']}@{y['start']}")

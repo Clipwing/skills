@@ -75,7 +75,7 @@ async function open() {
   const film = await page.evaluate(() => ({ duration: window.DURATION, fps: window.FPS, cues: window.CUES }));
   // the canvas encodes its own JPEG: cheaper than a page screenshot (no compositor round trip)
   const grab = async t => Buffer.from(await page.evaluate(async t => { await window.seek(t);
-    return document.getElementById('c').toDataURL('image/jpeg', 0.93).slice(23); }, t), 'base64');
+    return document.getElementById('c').toDataURL('image/jpeg', 0.97).slice(23); }, t), 'base64');
   return { br, page, grab, film };
 }
 
@@ -120,7 +120,7 @@ async function work(k) {
   const f0 = Math.floor(FRAMES * k / N), f1 = Math.floor(FRAMES * (k + 1) / N), file = join(tmp, `p${k}.mp4`); parts[k] = file;
   const P = k === 0 ? probe : await open();
   const ff = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'mjpeg', '-i', '-',
-    '-c:v', 'libx264', '-preset', A.preset || 'medium', '-crf', String(A.crf || 19), '-pix_fmt', 'yuv420p', '-r', String(FPS), file], { stdio: ['pipe', 'inherit', 'inherit'] });
+    '-c:v', 'libx264', '-preset', A.preset || 'medium', '-crf', String(A.crf || 17), '-pix_fmt', 'yuv420p', '-r', String(FPS), file], { stdio: ['pipe', 'inherit', 'inherit'] });
   const closed = new Promise((res, rej) => ff.on('close', c => c ? rej(new Error('ffmpeg exit ' + c)) : res()));
   for (let f = f0; f < f1; f++) {
     const buf = await P.grab((F0 + f) / FPS);

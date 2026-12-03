@@ -164,11 +164,19 @@ function textOnScreen(t, active) {
   const over = V ? ['callout', 'subscribe', 'punch'] : ['words', 'callout', 'subscribe', 'punch'];
   return BEATS.some(b => !b._full && over.includes(b.type) && t >= b.start - .15 && t < b.end + .1);
 }
+// the captions' line in 9:16: at captions.y (0.7) unless the face reaches it; then under the chin, at most 0.88
+// (Nerd 03.12: captions over Lera's mouth and chin)
+function capY(t, size, want) {
+  const y0 = H * want;
+  if (!V || typeof presenterXf !== 'function') return y0;
+  const xf = presenterXf(t), a = aimAt(t), chin = xf.y + (a.y + (FACE.h || .3) * .62) * xf.sh * xf.s;
+  return clamp(Math.max(y0, chin + size * .75), y0, H * .88);
+}
 const clean = w => (PLAN.captions?.upper ? w.toUpperCase() : w).replace(/[.,;:!?]+$/, m => m.includes('?') || m.includes('!') ? m : '');
 function captions(g, t, hide) {
   const c = CHUNKS.find(c => t >= c.s - .02 && t < c.until); if (!c || hide) return;
   if (PLAN.captions?.look === 'soft') return softCaptions(g, t, c);
-  const size = (PLAN.captions?.size || 84) * U, y = H * (PLAN.captions?.y || .7), pop = 1 + .07 * (1 - eOut(prog(t, c.s, .14)));
+  const size = (PLAN.captions?.size || 84) * U, y = capY(t, size, PLAN.captions?.y || .7), pop = 1 + .07 * (1 - eOut(prog(t, c.s, .14)));
   g.save(); g.translate(W / 2, y); g.scale(pop, pop); g.font = font(size, 800); g.textAlign = 'left'; g.textBaseline = 'middle'; g.lineJoin = 'round';
   const text = c.words.map(w => clean(w.w)), sp = g.measureText(' ').width, widths = text.map(x => g.measureText(x).width);
   const total = widths.reduce((a, b) => a + b, 0) + sp * (text.length - 1), scale = Math.min(1, W * .88 / total); g.scale(scale, scale);
@@ -189,7 +197,7 @@ function markedWord(w) {
     : String(m.w || '').toLowerCase().split(/\s+/).includes(k) && (m.t == null || Math.abs(m.t - w.s) < .6));
 }
 function softCaptions(g, t, c) {
-  const size = (PLAN.captions?.size || 76) * U, y = H * (PLAN.captions?.y || .7), pop = 1 + .05 * (1 - eOut(prog(t, c.s, .14)));
+  const size = (PLAN.captions?.size || 76) * U, y = capY(t, size, PLAN.captions?.y || .7), pop = 1 + .05 * (1 - eOut(prog(t, c.s, .14)));
   g.save(); g.translate(W / 2, y); g.scale(pop, pop); g.font = font(size, 800); g.textAlign = 'left'; g.textBaseline = 'middle';
   const text = c.words.map(w => clean(w.w)), sp = g.measureText(' ').width, widths = text.map(x => g.measureText(x).width);
   const total = widths.reduce((a, b) => a + b, 0) + sp * (text.length - 1), scale = Math.min(1, W * .86 / total); g.scale(scale, scale);

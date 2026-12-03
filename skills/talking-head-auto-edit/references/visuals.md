@@ -28,6 +28,14 @@ new types preferred.
 | **a structure, parts of a whole** | "made of", "around", "parts", layers | `mindmap`, `apps` (hub and parts), `donut` | — |
 | **the takeaway, a punchline** | the last line, a short strong claim | `punch` over the full-frame presenter (no card) | a card |
 
+Every card must inform (Nerd 03.12)
+- It shows something the viewer did not just hear as words: the names, the numbers, the steps, the parts, a before
+  and after, the apps by their logos. 2+ concrete items (3+ parts on a mind map, 3+ stops on a roadmap); a compare has
+  2+ points a side; a big number has a label that says what it counts.
+- No generic placeholders ("Step 1", "Option A", "Harness A/B" with no real difference, an empty calendar with one mark).
+  When an idea has nothing concrete to show, the presenter carries it (no card) or a `punch` takes its strongest line.
+- `calendar` only for a schedule with what happens on the days; `meter`/`bars` only with real quantities.
+
 Rules of thumb
 - One card per idea; the header (`head`) states the idea in 2-6 words ("Tool lists eat|the memory"), the card shows it.
   Keep the same header over the cards of one idea.

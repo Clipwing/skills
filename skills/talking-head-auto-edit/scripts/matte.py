@@ -92,9 +92,13 @@ def main():
         if p: last = p
         else: pts[i] = last
     hx = smooth([p[0] for p in pts], 3); hy = smooth([p[1] for p in pts], 3)
-    face = json.loads((work / "face.json").read_text()) if (work / "face.json").exists() else {"cx": .5, "cy": .38}
+    face = json.loads((work / "face.json").read_text()) if (work / "face.json").exists() else {"cx": .5, "cy": .38, "found": 0}
     # face.json is the face in a typical frame; the track moves it with the head
     mx, my = float(np.median(hx)), float(np.median(hy))
+    if not face.get("found"):   # no face was detected: the head from the matte is the face (03.12: a guessed centre
+        # put the camera beside the presenter); its middle sits ~22 % of the height under the top of the head (measured on a 1080p take)
+        face = {**face, "cx": mx, "cy": min(.9, my + .22)}
+        (work / "face.json").write_text(json.dumps({**face, "from": "matte"}))
     track = {"fps": info["fps"], "x": [round(face["cx"] + x - mx, 4) for x in hx], "y": [round(face["cy"] + y - my, 4) for y in hy],
              "top": [round(float(y), 4) for y in hy], "matte": {"w": w, "h": h}}
     (work / "track.json").write_text(json.dumps(track, separators=(",", ":")))
