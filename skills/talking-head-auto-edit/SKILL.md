@@ -91,8 +91,8 @@ Read `work/transcript.txt` (sentences with times) and `references/plan-format.md
   then `python scripts/find_tweets.py --moments work/moments.json` when any candidate is a `tweet` (a named person or
   company said something, a launch, a public reaction), then `python scripts/pick_visuals.py work/moments.json --out
   work/picks.json` and build each beat from its pick (`data` carries a verified post as is). A `tweet` card only ever
-  shows a real post: one X confirms, or one from the user's own material (a screenshot, a reference edit) marked
-  `verified: "user"` with its `source`; with no key or no match the idea gets another card.
+  shows a post X itself confirms by its link (find_tweets.py; a link from the user goes through the same check). Never
+  copy a post off a screenshot or someone else's edit: it may not exist. No key, no match: the idea gets another card.
 - **stock**: give `photo` / `video` beats a `query` (or `queries`), run `python scripts/fetch_stock.py --plan
   work/edit.json`, look at each `work/stock/<beat>/sheet.jpg` as one image and set `src` / `srcs`. Skip anything odd, off-topic,
   generated-looking ("AI slop") or weak: no picture is better than a strange one; a designed card often says it better. `--credits` writes the attribution lines.

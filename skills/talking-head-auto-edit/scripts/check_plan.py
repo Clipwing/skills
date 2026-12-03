@@ -45,9 +45,10 @@ def main():
             if b["type"] == "video" and src and not (plan_path.parent / src / "seq.json").is_file(): E(f"{tag}: clip {src}/seq.json not next to the plan (fetch_stock.py)")
         if b["type"] in ("photo", "video") and not (b.get("src") or b.get("srcs")): E(f"{tag}: no src yet: run fetch_stock.py and pick a candidate")
         for post in (b.get("posts") or [b]) if b["type"] == "tweet" else []:
-            # a real post: verified by find_tweets.py (oEmbed), or taken from the user's own material (verified "user")
-            if not (post.get("verified") == "user" or (post.get("url") and post.get("verified"))):
-                E(f"{tag}: a tweet card shows only a real post: run find_tweets.py, or mark one the user supplied verified: \"user\" (or drop the beat)")
+            # only a post X itself confirmed through its link (find_tweets.py, oEmbed). Not a post copied off a screenshot
+            # or another edit: those can be made up (03.12: posts read off a reference reel turned out not to exist)
+            if not (post.get("url") and post.get("verified") == "oembed"):
+                E(f"{tag}: a tweet card shows only a post X confirmed by its link: run find_tweets.py (a link the user gives goes through it too), or drop the beat")
         if b["type"] == "words":
             if b.get("style") == "headline":
                 if not (b.get("text") or b.get("items")): E(f"{tag}: a headline needs text")

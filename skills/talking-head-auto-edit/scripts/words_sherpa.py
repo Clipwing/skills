@@ -73,11 +73,11 @@ def transcribe(take, fixes=None, max_chunk=25):
                 s0 = words[-1]["s"] + .25 if words else 0; s1 = zw[j1]["s"] if j1 < len(zw) else s0 + .3 * (i2 - i1)
             n = i2 - i1; words += [{"w": ww[i1 + k], "s": s0 + (s1 - s0) * k / n} for k in range(n)]
     # ends: the voice stops (-38 dB) before the next word starts
-    env = np.sqrt(np.convolve(x ** 2, np.ones(400) / 400, "same"))[::160]; thr = 10 ** (-38 / 20)
+    env = np.sqrt(np.convolve(x ** 2, np.ones(400) / 400, "same"))[::160]; thr = 10 ** (-32 / 20)   # above room tone: -38 dB ran every word into the next and left no pauses to cut
     for i, w in enumerate(words):
         nxt = words[i + 1]["s"] - .02 if i + 1 < len(words) else w["s"] + 1.0
         k = int((w["s"] + .1) * 100)
-        while k < int(nxt * 100) and k < len(env) and env[k] > thr: k += 1
+        while k < int(nxt * 100) and k < len(env) and env[k:k + 6].max() > thr: k += 1   # 60 ms below = the word ended
         w["e"] = round(max(w["s"] + .1, min(nxt, k / 100)), 3); w["s"] = round(w["s"], 3)
     for w in words:   # brand names the models mishear
         m = re.match(r"^([\w'@.]+?)('s)?([^\w']*)$", w["w"])

@@ -301,8 +301,8 @@ SCENES.apps = function (g, t, b) {
 };
 
 // tweet: a real post as it looks in the feed (author, handle · date, text with @mentions in blue, a quiet action row).
-// The fields come from scripts/find_tweets.py (verified through X's oEmbed) or from the user's own material, never
-// written by the planner. `logo` (a brand account: "Cursor", "SpaceX") puts the brand's mark in the avatar, else the
+// The fields come only from scripts/find_tweets.py (verified through X's oEmbed by the post's link), never written by
+// the planner or copied off a screenshot. `logo` (a brand account: "Cursor", "SpaceX") puts the brand's mark in the avatar, else the
 // initial. `posts: [{author, handle, text, date, logo?, at}]` piles several posts up, each landing on the one before
 // slightly turned ("Tech Twitter is talking"). The beat's own fields are the first post when `posts` is not given.
 function tweetCard(key, p, cw) {

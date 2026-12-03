@@ -114,6 +114,35 @@ def words_from_whisper(path, model_name):
 
 # ---------------------------------------------------------------- pauses
 
+def audio_pauses(src, t0, t1, max_pause, pad, words, db=-35):
+    """Pauses heard in the sound track (Nerd 11.11: check by the audio, word timings run early or late): silences
+    longer than max_pause at `db`, minus `pad` of air on each side, never over the middle of a word."""
+    r = subprocess.run(["ffmpeg", "-hide_banner", "-ss", f"{t0:.3f}", "-to", f"{t1:.3f}", "-i", str(src), "-vn",
+                        "-af", f"silencedetect=n={db}dB:d={max_pause:.2f}", "-f", "null", "-"], capture_output=True, text=True)
+    st = [float(x) + t0 for x in re.findall(r"silence_start: (-?[\d.]+)", r.stderr)]
+    en = [float(x) + t0 for x in re.findall(r"silence_end: ([\d.]+)", r.stderr)]
+    mids = [(w["s"] + w["e"]) / 2 for w in words]
+    out = []
+    for a_, b in zip(st, en):
+        a_, b = a_ + pad, b - pad
+        if b - a_ > .05 and not any(a_ < m < b for m in mids):
+            out.append((a_, b))
+    return out
+
+
+def minus(ranges, cuts):
+    """ranges with the cut intervals taken out"""
+    out = []
+    for a_, b in ranges:
+        cur = a_
+        for c0, c1 in sorted(cuts):
+            if c1 <= cur or c0 >= b: continue
+            if c0 > cur: out.append([round(cur, 3), round(c0, 3)])
+            cur = max(cur, c1)
+        if b - cur > .04: out.append([round(cur, 3), round(b, 3)])
+    return out
+
+
 def keep_ranges(words, duration, max_pause, pad):
     """Speech islands: words closer than max_pause stay together; each island gets `pad` of air on both sides."""
     if not words:
@@ -286,6 +315,9 @@ def main():
     else:
         ranges = keep_ranges(words, t1, a.max_pause, a.pad)
         ranges = [[max(r[0], a.t0), min(r[1], t1)] for r in ranges if r[1] > a.t0 and r[0] < t1]
+        if info["audio"]:   # and the pauses the sound track has, whatever the word timings say
+            cuts = audio_pauses(src, max(a.t0, ranges[0][0]), ranges[-1][1], a.max_pause, a.pad, words)
+            ranges = minus(ranges, cuts)
     # the film starts on the first sound, not on whisper's guess of it (a dead pause at the top loses viewers)
     if info["audio"]:
         on = speech_onset(src, ranges[0][0], words[0]["e"])
