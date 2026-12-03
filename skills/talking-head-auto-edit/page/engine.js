@@ -266,6 +266,17 @@ function buildCues() {
     if (b.type === 'apps') (b.nodes || []).forEach((x, i) => add(at(x, i, .4, .6), 'pop', { g: .7 }));
     if (b.type === 'punch') (b.items || [b]).forEach((x, i) => add(at(x, i, 0, 1), 'whoosh', { len: .35, g: .4 }));
     if (b.type === 'endscreen') { add(b.start + .8, 'pop'); add(b.start + 1.7, 'click'); }
+    // the stack's cards (Lera's reels) and the overlays from her refs (03.12)
+    if (b.type === 'tweet') (b.posts && b.posts.length ? b.posts : [b]).forEach((x, i) => add(x.at ?? (i ? b.start + .2 + i * 1.1 : b.start), 'pop', { g: i ? .7 : .55 }));
+    if (b.type === 'swap') { const s0 = b.at ?? (b.start + 1.2); add(b.start + .2, 'pop', { g: .5 }); add(s0, 'tick', { g: .6 }); add(s0 + .3, 'pop', { g: .7 }); }
+    if (b.type === 'tiles') (b.items || []).forEach((x, i) => add(at(x, i, 0, .5), 'pop', { g: .75 }));
+    if (b.type === 'logos') { (b.items || []).forEach((x, i) => add(at(x, i, .3, .4), 'pop', { g: .6 })); if (b.group) add(b.group.at ?? (b.end - 1.6), 'whoosh', { len: .5, g: .45 }), add((b.group.at ?? (b.end - 1.6)) + .3, 'pop', { g: .7 }); }
+    if (b.type === 'big') { add(b.start + .2, 'tick', { g: .5 }); add(b.start + .2 + (b.count ?? 1.4), 'chime', { g: .55 }); }
+    if (b.type === 'chat') (b.messages || []).forEach((x, i) => add(at(x, i, .3, 1.2), 'pop', { g: .6 }));
+    if (b.type === 'flow' || b.type === 'calendar') (b.steps || b.marks || []).forEach((x, i) => add(at(x, i, .3, .8), 'pop', { g: .6 }));
+    if (b.type === 'beforeafter') { add(b.before?.at ?? (b.start + .3), 'pop', { g: .6 }); add(b.after?.at ?? (b.start + 1.6), 'pop', { g: .75 }); }
+    if (b.type === 'browser') { const u = b.url || ''; add(b.start + .3, 'key', { len: u.length / (b.cps || 22), n: u.length, g: .5 }); }
+    if (b.toast) add(b.toast.at ?? (b.start + 1.2), 'chime', { g: .55 });
   }
   for (const k of TALK) if (k.snap) add(k.t, 'whoosh', { len: .25, g: .3 });
   for (const a of PLAN.accents || []) add(a.t, a.type === 'flash' ? 'hit' : 'whoosh', { len: a.d || .6, g: .5 });

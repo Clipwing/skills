@@ -103,6 +103,7 @@ if (A.check) {
 if (A.stills) {
   const P = await open(); const dir = join(WORK, `stills-${ASPECT.replace(':', 'x')}`); mkdirSync(dir, { recursive: true });
   for (const t of String(A.stills).split(',').map(Number)) writeFileSync(join(dir, `t${t.toFixed(2).padStart(7, '0')}.jpg`), await P.grab(t));
+  if (A.cues) writeFileSync(resolve(A.cues), JSON.stringify(P.film.cues, null, 1));   // the cue list without a render (after a plan change)
   await P.br.close(); srv.close(); log('stills in', dir); process.exit(0);
 }
 
