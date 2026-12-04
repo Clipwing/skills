@@ -39,6 +39,9 @@ DOMAINS = {
     "hubspot": "hubspot.com", "salesforce": "salesforce.com", "buffer": "buffer.com", "substack": "substack.com", "medium": "medium.com",
     "spotify": "spotify.com", "netflix": "netflix.com", "uber": "uber.com", "airbnb": "airbnb.com", "duolingo": "duolingo.com",
 }
+# official marks (gilbarbara/logos, CC0, rendered to 256 px PNG) for brands whose sites ship only a small favicon,
+# so Google has nothing bigger (Slack: 32 px everywhere, Nerd 04.12)
+BRAND = Path(__file__).resolve().parent.parent / "page" / "brand"
 FIELDS_LIST = {"logos": "items", "apps": "nodes", "tiles": "items", "flow": "steps", "notify": "items", "calendar": "marks", "cards": "items"}
 
 
@@ -189,6 +192,8 @@ def main():
         tried = []
         data = dest.read_bytes() if dest.exists() else fetch(domain, a.size, tried)
         w, h = png_size(data)
+        if min(w, h) < 64 and (BRAND / f"{domain}.png").exists():   # the official mark kept with the skill
+            data = (BRAND / f"{domain}.png").read_bytes(); w, h = png_size(data); tried.append("page/brand")
         if min(w, h) < 64:
             missed.append(f"{name} ({domain}): only {w}x{h} [{', '.join(tried)}]"); continue
         dest.write_bytes(data)
