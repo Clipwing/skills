@@ -65,6 +65,18 @@ card, writes them onto the candidate, and drops a `tweet` candidate it could not
 the next card. The post's words go on screen exactly as posted (links and media stripped); the header (`head`)
 carries the idea. At most two posts a minute; put the URLs in the description (`--credits`).
 
+## Real articles (`article`) and posts on their own screen (from Lera's skill, 04.12)
+
+- **`article`**: when the words cite a report, a study, a company's blog post or a news story (not a post on X): a
+  candidate with `"find": {"query", "about", "said"}`. `scripts/find_articles.py --moments` asks the Claude CLI for the
+  article and one sentence copied from it, then `shoot_page.mjs` shoots the site's headline and the paragraph with the
+  sentence highlighted; no page shot, no card.
+- **`tweet` with `screen: true`**: a post that carries the line on its own goes on its own screen, big, no presenter.
+- **`tweet` with `montage: true`**: "everyone is talking about it": 3-6 real posts, a new one about every 0.55 s on their
+  own screen, a click on each. The finder collects them (one per account first).
+- Show the person saying it, not their logo: a bare logo next to "the guy who ran it says…" is a pointless insert.
+- A post or an article stays at least 2.5 s; hold it over the next sentence rather than letting it fly away.
+
 ## The picker
 
 `scripts/pick_visuals.py moments.json > picks.json` reads the ideas with up to three scored candidates each:

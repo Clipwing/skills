@@ -12,7 +12,7 @@ import argparse, json, sys
 
 KNOWN = {"list", "compare", "search", "stat", "bars", "donut", "table", "roadmap", "mindmap", "post", "phone", "code",
          "notify", "cards", "meter", "apps", "tweet", "chat", "flow", "timer", "browser", "calendar", "big",
-         "beforeafter", "logos", "punch", "quote", "title", "swap"}
+         "beforeafter", "logos", "punch", "quote", "title", "swap", "article"}
 SAME_AS_LAST, RECENT, RECENT_S, OVERUSED, NEW = .6, .3, 25.0, .4, .08
 
 

@@ -170,7 +170,7 @@ function capY(t, size, want) {
   const y0 = H * want;
   if (!V || typeof presenterXf !== 'function') return y0;
   const xf = presenterXf(t), a = aimAt(t), chin = xf.y + (a.y + (FACE.h || .3) * .62) * xf.sh * xf.s;
-  return clamp(Math.max(y0, chin + size * .75), y0, H * .88);
+  return clamp(Math.max(y0, chin + size * .75), y0, H - 400 * U);   // never into the bottom 400 px (platform captions and buttons)
 }
 const clean = w => (PLAN.captions?.upper ? w.toUpperCase() : w).replace(/[.,;:!?]+$/, m => m.includes('?') || m.includes('!') ? m : '');
 function captions(g, t, hide) {
@@ -275,7 +275,9 @@ function buildCues() {
     if (b.type === 'punch') (b.items || [b]).forEach((x, i) => add(at(x, i, 0, 1), 'whoosh', { len: .35, g: .4 }));
     if (b.type === 'endscreen') { add(b.start + .8, 'pop'); add(b.start + 1.7, 'click'); }
     // the stack's cards (Lera's reels) and the overlays from her refs (03.12)
-    if (b.type === 'tweet') (b.posts && b.posts.length ? b.posts : [b]).forEach((x, i) => add(x.at ?? (i ? b.start + .2 + i * 1.1 : b.start), 'pop', { g: i ? .7 : .55 }));
+    if (b.type === 'tweet' && b.montage) (b.posts || []).forEach((x, i) => add(x.at ?? (b.start + i * .55), 'click', { g: .7 }));   // a shutter-like click per post
+    else if (b.type === 'tweet') (b.posts && b.posts.length ? b.posts : [b]).forEach((x, i) => add(x.at ?? (i ? b.start + .2 + i * 1.1 : b.start), 'pop', { g: i ? .7 : .55 }));
+    if (b.type === 'article') add(b.start, 'pop', { g: .55 });
     if (b.type === 'swap') { const s0 = b.at ?? (b.start + 1.2); add(b.start + .2, 'pop', { g: .5 }); add(s0, 'tick', { g: .6 }); add(s0 + .3, 'pop', { g: .7 }); }
     if (b.type === 'tiles') (b.items || []).forEach((x, i) => add(at(x, i, 0, .5), 'pop', { g: .75 }));
     if (b.type === 'logos') { (b.items || []).forEach((x, i) => add(at(x, i, .3, .4), 'pop', { g: .6 })); if (b.group) add(b.group.at ?? (b.end - 1.6), 'whoosh', { len: .5, g: .45 }), add((b.group.at ?? (b.end - 1.6)) + .3, 'pop', { g: .7 }); }
@@ -327,6 +329,8 @@ async function loadBrand() {
   try {
     if (!GL) throw new Error('WebGL2 is not available in this browser');
     [PLAN, WORDS, FACE, INFO, TRACK] = await Promise.all([loadJSON('/data/plan.json', {}), loadJSON('/data/words.json', []), loadJSON('/data/face.json', { cx: .5, cy: .38, w: .16, h: .3 }), loadJSON('/data/info.json', null), loadJSON('/data/track.json', null)]);
+    { const cut = await loadJSON('/data/cut.json', null);   // the pause cuts, in output seconds (jumpZoom)
+      if (cut && cut.ranges && cut.ranges.length > 1) { let acc = 0; CUT_T = cut.ranges.slice(0, -1).map(([a, b]) => (acc += b - a)); } }
     if (!INFO) throw new Error('no /data/info.json: run prepare.py first');
     FPS = INFO.fps; SPEECH_END = WORDS.length ? WORDS[WORDS.length - 1].e : INFO.duration; DUR = INFO.duration;
     await loadStyle();
@@ -335,6 +339,7 @@ async function loadBrand() {
     for (const b of PLAN.beats || []) {
       for (const s of [b.src, ...(b.srcs || [])]) if (s && ['image', 'photo'].includes(b.type) && !IMG[s]) IMG[s] = await loadImage('/assets/' + s);
       if (b.type === 'video' && b.src && !SEQ[b.src]) SEQ[b.src] = await loadJSON(`/assets/${b.src}/seq.json`, null);
+      if (b.type === 'article') for (const s2 of [b.head_img, b.quote_img]) if (s2 && !IMG[s2]) { try { IMG[s2] = await loadImage('/assets/' + s2); } catch { /* no card */ } }
       if (b.type === 'tweet') for (const q of (b.posts && b.posts.length ? b.posts : [b])) for (const s2 of [q.shot]) if (s2 && !IMG[s2]) { try { IMG[s2] = await loadImage('/assets/' + s2); } catch { /* drawn without it */ } }
     }
     for (const [w, fam] of [[800, SANS], [700, SANS], [600, SANS], [500, SANS], [700, SERIF]]) await document.fonts.load(font(40, w, fam));

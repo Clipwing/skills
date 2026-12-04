@@ -9,7 +9,7 @@ summary: how often something changes on screen. Exit code 1 when there is an ERR
 import argparse, json, sys
 from pathlib import Path
 
-FULL = {"title", "list", "compare", "search", "stat", "mindmap", "quote", "image", "bars", "donut", "table", "roadmap", "photo", "video", "split", "post", "phone", "endscreen", "code", "notify", "cards", "meter", "apps", "tweet", "chat", "flow", "timer", "browser", "calendar", "big", "beforeafter", "logos", "swap"}
+FULL = {"title", "list", "compare", "search", "stat", "mindmap", "quote", "image", "bars", "donut", "table", "roadmap", "photo", "video", "split", "post", "phone", "endscreen", "code", "notify", "cards", "meter", "apps", "tweet", "chat", "flow", "timer", "browser", "calendar", "big", "beforeafter", "logos", "swap", "article"}
 OVER = {"words", "callout", "subscribe", "punch", "tiles"}
 TRANS = {"cut", "blur", "zoom", "leak", "flash", "fade", "whip", "slide", "push3d"}   # whip/slide/push3d play as blur
 
@@ -78,6 +78,16 @@ def main():
             if len(got) < n: E(f"{tag}: {len(got)} {k} with content, it needs at least {n}: a card with little on it says nothing (or pick another card)")
         if b.get("type") == "compare" and any(len((b.get(side) or {}).get("items") or []) < 2 for side in ("left", "right")):
             E(f"{tag}: each side of a compare needs at least 2 items")
+        if b.get("type") == "article" and not (b.get("url") and b.get("verified") == "page" and b.get("quote_img")):
+            E(f"{tag}: an article card shows only a real page shot with its quote found (find_articles.py), or drop the beat")
+        if b.get("type") == "tweet" and b.get("montage") and len(b.get("posts") or []) < 3:
+            E(f"{tag}: a montage needs 3+ real posts")
+        # Lera: a source is there long enough to read it; the card that starts empty says nothing
+        if b.get("type") in ("tweet", "article") and b.get("end", 0) - b.get("start", 0) < 2.5 and not b.get("montage"):
+            E(f"{tag}: a post or an article stays at least 2.5 s (hold it over the next sentence)")
+        ats = [x.get("at") for k in ("items", "nodes", "steps", "bars", "parts", "messages", "marks", "lines") for x in (b.get(k) or []) if isinstance(x, dict) and isinstance(x.get("at"), (int, float))]
+        if ats and min(ats) - b.get("start", 0) > 1.5:
+            E(f"{tag}: its first item comes {min(ats) - b['start']:.1f} s in: nothing may sit empty more than 1.5 s (bring the first item to the card's start)")
         if b.get("type") == "big" and not (b.get("label") or b.get("text")):
             E(f"{tag}: a big number needs a label that says what it counts")
         if b.get("type") == "beforeafter" and not all(((b.get(k) or {}).get("text") or "").strip() for k in ("before", "after")):

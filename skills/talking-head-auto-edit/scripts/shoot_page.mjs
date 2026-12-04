@@ -1,0 +1,85 @@
+#!/usr/bin/env node
+// shoot_page.mjs: the real article, as the site shows it. It opens the page in headless Chrome, hides cookie banners,
+// ads and newsletter boxes, then screenshots the headline (h1) and the paragraph that holds the quote, the quoted
+// words highlighted in yellow. The quote must be found on the page word for word; if it is not, nothing is written
+// and the card goes (Lera's capture_page.py, 04.12: only real sources, quotes verbatim).
+//
+//   node scripts/shoot_page.mjs URL OUTDIR --quote "exact words from the page" [--find "words that locate the paragraph"]
+//
+// Writes OUTDIR/head.png and OUTDIR/quote.png and prints a JSON line {head, quote, title, site}. Exit 1 when the page
+// can't be opened or the quote is not on it.
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, existsSync, statSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { createRequire } from 'node:module';
+import { pathToFileURL, fileURLToPath } from 'node:url';
+import os from 'node:os';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const args = process.argv.slice(2), opt = k => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
+const [url, outDir] = args;
+const quote = opt('--quote'), find = opt('--find') || quote;
+if (!url || !outDir || !quote) { console.error('usage: shoot_page.mjs URL OUTDIR --quote "..." [--find "..."]'); process.exit(2); }
+
+async function playwright() {
+  let groot = ''; try { groot = execFileSync('npm', ['root', '-g'], { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); } catch {}
+  for (const base of [process.env.PLAYWRIGHT_DIR, HERE, join(os.homedir(), '.cache', 'talking-head-auto-edit'), groot].filter(Boolean)) for (const name of ['playwright', 'playwright-core']) {
+    try { const p = createRequire(join(base, 'noop.js')).resolve(name); const m = await import(pathToFileURL(p).href); return m.default ?? m; } catch {} }
+  const cache = join(os.homedir(), '.cache', 'talking-head-auto-edit'); mkdirSync(cache, { recursive: true });
+  execFileSync('npm', ['i', '--prefix', cache, 'playwright-core@1.56.1'], { stdio: 'inherit' });
+  const m = await import(pathToFileURL(createRequire(join(cache, 'noop.js')).resolve('playwright-core')).href); return m.default ?? m;
+}
+function findChrome() {
+  for (const p of [process.env.CHROME_PATH, '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/Applications/Chromium.app/Contents/MacOS/Chromium',
+    '/usr/bin/chromium', '/usr/bin/google-chrome']) if (p && existsSync(p)) return p;
+  return null;
+}
+const HIDE = `iframe,[class*="ad-"],[id*="ad-"],[class*="cookie"],[id*="cookie"],[class*="consent"],[id*="consent"],#onetrust-banner-sdk,
+  .piano,[class*="newsletter"],[class*="paywall"],[class*="subscribe"],[aria-modal="true"]{display:none!important}
+  mark.cw-hl{background:#E9FF4F;color:inherit;padding:0 2px;border-radius:3px}`;
+
+const pw = await playwright();
+const br = await pw.chromium.launch({ executablePath: findChrome() || undefined, headless: true });
+let result = null;
+try {
+  // a narrow window (the site's phone layout): its type is big next to the card's width, so the quote reads in the 9:16 stack
+  const page = await br.newPage({ viewport: { width: 430, height: 1400 }, deviceScaleFactor: 3, locale: 'en-US', isMobile: true });
+  await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await page.waitForTimeout(3500);
+  await page.addStyleTag({ content: HIDE });
+  mkdirSync(outDir, { recursive: true });
+  // the paragraph with the quote, the words found as written (spaces and curly quotes evened out)
+  const found = await page.evaluate(([find, quote]) => {
+    const norm = s => s.replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, ' ').trim().toLowerCase();
+    const ps = [...document.querySelectorAll('p, li, blockquote')];
+    const p = ps.find(x => norm(x.textContent).includes(norm(find)));
+    if (!p) return null;
+    const words = norm(quote);
+    if (!norm(p.textContent).includes(words)) return null;
+    // highlight: walk the text nodes and wrap the quote where it sits in one node; else highlight the whole paragraph
+    const walker = document.createTreeWalker(p, NodeFilter.SHOW_TEXT); let n, done = false;
+    while ((n = walker.nextNode())) {
+      const i = norm(n.textContent).indexOf(words);
+      if (i >= 0) { const raw = n.textContent, start = raw.toLowerCase().indexOf(quote.toLowerCase().slice(0, 12));
+        if (start >= 0) { const r = document.createRange(); r.setStart(n, start); r.setEnd(n, Math.min(raw.length, start + quote.length));
+          const m = document.createElement('mark'); m.className = 'cw-hl'; r.surroundContents(m); done = true; break; } }
+    }
+    if (!done) { const m = document.createElement('mark'); m.className = 'cw-hl'; while (p.firstChild) m.appendChild(p.firstChild); p.appendChild(m); }
+    p.id = 'cw-quote'; p.scrollIntoView({ block: 'center' });
+    const h = document.querySelector('h1'); if (h) h.id = 'cw-head';
+    const site = (document.querySelector('meta[property="og:site_name"]') || {}).content || location.hostname.replace(/^www\./, '');
+    return { title: h ? h.textContent.trim() : document.title, site };
+  }, [find, quote]);
+  if (found) {
+    const q = join(outDir, 'quote.png'), hd = join(outDir, 'head.png');
+    await page.locator('#cw-quote').screenshot({ path: q });
+    if (await page.locator('#cw-head').count()) { await page.locator('#cw-head').scrollIntoViewIfNeeded(); await page.locator('#cw-head').screenshot({ path: hd }); }
+    if (existsSync(q) && statSync(q).size > 2000) result = { quote: q, head: existsSync(hd) ? hd : null, ...found };
+  } else console.error(`[page] the quote is not on ${url}`);
+} catch (e) {
+  console.error(`[page] ${url}: ${e.message.split('\n')[0]}`);
+} finally {
+  await br.close();
+}
+if (result) console.log(JSON.stringify(result));
+process.exit(result ? 0 : 1);

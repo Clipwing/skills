@@ -5,7 +5,10 @@
 // Nothing on it is drawn by us: the tweet card puts this picture on screen as it is (Nerd 03.12: real posts, not
 // posts that look like them).
 //
-//   node scripts/shoot_post.mjs URL OUT.png [--width 550] [--scale 2]
+//   node scripts/shoot_post.mjs URL OUT.png [--width 360] [--scale 3]
+//
+// 360 px wide is the embed's narrowest layout: its type is big next to the card's width, so the post stays readable in
+// the 9:16 stack (Lera's capture, 04.12; at 550 the text came out too small to read). 470 for a post on its own screen.
 //
 // Exit 0 with OUT.png when X drew the post; exit 1 otherwise (deleted or protected post, no network): then there is
 // no tweet card.
@@ -21,7 +24,7 @@ const args = process.argv.slice(2), opt = k => { const i = args.indexOf(k); retu
 const [url, out] = args.filter((a, i) => !a.startsWith('--') && !(i > 0 && args[i - 1].startsWith('--')));
 const id = (String(url || '').match(/status(?:es)?\/(\d+)/) || [])[1];
 if (!id || !out) { console.error('usage: shoot_post.mjs https://x.com/<handle>/status/<id> OUT.png'); process.exit(2); }
-const width = Number(opt('--width') || 550), scale = Number(opt('--scale') || 2);
+const width = Number(opt('--width') || 360), scale = Number(opt('--scale') || 3);
 
 async function playwright() {
   let groot = ''; try { groot = execFileSync('npm', ['root', '-g'], { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); } catch {}

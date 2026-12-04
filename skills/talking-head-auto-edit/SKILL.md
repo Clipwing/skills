@@ -88,7 +88,8 @@ Read `work/transcript.txt` (sentences with times) and `references/plan-format.md
   prefer the scenes above); a user screenshot -> `image`.
   Write a small script that finds phrases in `words.json` for every `at`; never guess times.
 - **cards by idea** (`references/visuals.md`): write `work/moments.json` (one idea per entry, 2–3 scored candidates),
-  then `python scripts/find_tweets.py --moments work/moments.json` when any candidate is a `tweet` (a named person or
+  then `python scripts/find_tweets.py --moments work/moments.json` when any candidate is a `tweet` (and
+  `python scripts/find_articles.py --moments work/moments.json` when one is an `article`: the real page, shot) (a named person or
   company said something, a launch, a public reaction), then `python scripts/pick_visuals.py work/moments.json --out
   work/picks.json` and build each beat from its pick (`data` carries a verified post as is). A `tweet` card only ever
   shows a post X itself confirms by its link, as X's own embed draws it (find_tweets.py shoots it with

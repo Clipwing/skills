@@ -23,13 +23,24 @@ function autoTalk() {
   WORDS.forEach((w, i) => { const prev = WORDS[i - 1]; if (prev && /[.!?]$/.test(prev.w) && w.s - last > 2.5) { close = !close; out.push({ t: w.s - .05, zoom: close ? 1.18 : 1 }); last = w.s; } });
   return out;
 }
+// Lera's jump cuts (04.12): on every other piece between pause cuts the full-frame crop is a little tighter, so a
+// cut reads as a change of shot instead of a jerk. PLAN.jumpzoom: 0 turns it off (1.08 by default).
+let CUT_T = null;
+function jumpZoom(t) {
+  const k = PLAN.jumpzoom ?? 1.08;
+  if (!CUT_T || !k || k === 1) return 1;
+  let i = 0; while (i < CUT_T.length && CUT_T[i] <= t) i++;
+  return i % 2 ? k : 1;
+}
 function talkAt(t) {
   let i = 0; while (i + 1 < TALK.length && TALK[i + 1].t <= t) i++;
   const k = TALK[i], next = TALK[i + 1], end = next ? next.t : DUR;
   const span = Math.max(.5, end - k.t), p = clamp((t - k.t) / span);
-  let zoom = (k.zoom || 1) * (1 + (k.push ?? .03) * eIO(p));
+  // no slow push-in by default (Lera 04.12); a jump cut alternates the framing so the cut does not jerk
+  let zoom = (k.zoom || 1) * (1 + (k.push ?? 0) * eIO(p)) * jumpZoom(t);
   if (k.snap) zoom *= 1 + .035 * (1 - eOut(prog(t, k.t, .3)));
   if (k.ease && i > 0) zoom = lerp(TALK[i - 1].zoom || 1, zoom, eIO(prog(t, k.t, k.ease)));
+  zoom = Math.min(zoom, Math.max(1.22, k.zoom || 1));   // never closer than 1.22 because of the jump framing (Nerd 09.11)
   return { zoom, fx: k.x, fy: k.y, side: k.side, idx: i, since: t - k.t };
 }
 function aimAt(t) {

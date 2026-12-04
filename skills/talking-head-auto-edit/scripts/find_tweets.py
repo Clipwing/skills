@@ -135,16 +135,16 @@ def verify(url):
             "text": body, "date": dates[-1] if dates else "", "verified": "oembed"}
 
 
-def shoot(tw, work):
+def shoot(tw, work, width=360):
     """The real post as a picture: X's own embed of it, screenshotted (scripts/shoot_post.mjs). The card shows this
     picture and nothing drawn by us; a post X won't draw (deleted, protected, no network) gets no card."""
     tid = tw["url"].rsplit("/", 1)[-1]
-    out = Path(work) / "tweets" / tid / "post.png"
+    out = Path(work) / "tweets" / tid / f"post{'' if width == 360 else '-' + str(width)}.png"
     node = shutil.which("node")
     if not node:
         print("[tweets] no node: the post can't be shot, no tweet card", file=sys.stderr); return None
     try:
-        r = subprocess.run([node, str(Path(__file__).resolve().parent / "shoot_post.mjs"), tw["url"], str(out)],
+        r = subprocess.run([node, str(Path(__file__).resolve().parent / "shoot_post.mjs"), tw["url"], str(out), "--width", str(width)],
                            capture_output=True, text=True, timeout=180)
     except (OSError, subprocess.TimeoutExpired) as e:
         print(f"[tweets] shot of {tw['url']} failed: {e}", file=sys.stderr); return None
@@ -154,10 +154,23 @@ def shoot(tw, work):
     return tw
 
 
-def first_shot(good, work):
+def first_shot(good, work, width=360):
     for tw in good:
-        if shoot(tw, work): return tw
+        if shoot(tw, work, width): return tw
     return None
+
+
+def montage(good, work, n=5):
+    """A fast run of real posts ("Tech Twitter is talking"): up to n posts X draws, different accounts first."""
+    out, seen = [], set()
+    for second in (False, True):   # one post per account first, then the rest
+        for tw in good:
+            if len(out) >= n: return out
+            h = tw["handle"].lower()
+            if (h in seen) != second or any(o["url"] == tw["url"] for o in out): continue
+            if shoot(tw, work, 470):
+                out.append(card_fields(tw)); seen.add(h)
+    return out
 
 
 def fits(tw, find):
@@ -172,7 +185,7 @@ def ranked(cands, find):
     return sorted(good, key=lambda t: t["handle"].lstrip("@").lower() not in want)
 
 
-def find_posts(find, out_dir, n=5):
+def find_posts(find, out_dir, n=6):
     links = search_x_api(find, n) + search_web(find, n)
     if not links: links = search_claude(find, n)   # the last resort costs a CLI run: only when the others found nothing
     links = list(dict.fromkeys(links))
@@ -207,7 +220,13 @@ def run_moments(path, work, pick):
             else:
                 cands = []
             good = ranked(cands, c.get("find") or {})
-            got = first_shot(good, work) if pick else (good[0] if good else None)
+            if c.get("montage") and pick:   # 3+ real posts in a row, each on its own screen
+                posts = montage(good, work)
+                if len(posts) >= 3:
+                    c["posts"] = posts; c.update({k: posts[0][k] for k in posts[0]})
+                    print(f"[tweets] {m.get('start')}: montage of {len(posts)} posts"); continue
+                print(f"[tweets] {m.get('start')}: {len(posts)} posts for a montage, too few: one post instead")
+            got = first_shot(good, work, 470 if c.get("screen") else 360) if pick else (good[0] if good else None)
             if pick and got:
                 c.update(card_fields(got)); print(f"[tweets] {m.get('start')}: {got['handle']} {got['url']}")
             elif not got:

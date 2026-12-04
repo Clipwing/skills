@@ -10,7 +10,7 @@
 'use strict';
 
 const STACK_TYPES = new Set(['list', 'compare', 'search', 'stat', 'bars', 'donut', 'table', 'roadmap', 'mindmap', 'post',
-  'image', 'phone', 'code', 'notify', 'cards', 'meter', 'apps', 'tweet', 'chat', 'flow', 'timer', 'browser', 'calendar', 'big', 'beforeafter', 'logos', 'swap']);
+  'image', 'phone', 'code', 'notify', 'cards', 'meter', 'apps', 'tweet', 'chat', 'flow', 'timer', 'browser', 'calendar', 'big', 'beforeafter', 'logos', 'swap', 'article']);
 // the tiers, in pixels of the 1080 x 1920 frame (measured off Lera's reels)
 const ST = (() => {
   const ww = W * .89, wh = ww * 9 / 16, wy = H * .606;
@@ -22,10 +22,10 @@ const CW = 1080 * U;
 // 16:9 (03.12): the same UI cards go into a split: the presenter in a window on the left, the header and the card on
 // the right. The classic 16:9 scenes (list, compare, roadmap...) keep their full-screen look. `PLAN.wide: false` or
 // `stack: false` on a beat keeps a UI card full-screen in 16:9.
-const WIDE_TYPES = new Set(['code', 'notify', 'cards', 'meter', 'apps', 'tweet', 'chat', 'flow', 'timer', 'browser', 'calendar', 'big', 'beforeafter', 'logos', 'swap']);
+const WIDE_TYPES = new Set(['code', 'notify', 'cards', 'meter', 'apps', 'tweet', 'article', 'chat', 'flow', 'timer', 'browser', 'calendar', 'big', 'beforeafter', 'logos', 'swap']);
 const WS = { win: { x: W * .045, y: H * .12, w: W * .40, h: H * .76, r: 28 * U }, cx: W * .725, hw: W * .44, h1: H * .14, h2: H * .215, top: H * .29, bottom: H * .93, zw: W * .44 };
 L.st = layer();          // scenes draw on a transparent stage while the stack draws them
-const isStack = b => !!b && b.stack !== false && (V ? PLAN.stack !== false && STACK_TYPES.has(b.type) : PLAN.wide !== false && WIDE_TYPES.has(b.type));
+const isStack = b => !!b && b.stack !== false && !(b.type === 'tweet' && (b.screen || b.montage)) && (V ? PLAN.stack !== false && STACK_TYPES.has(b.type) : PLAN.wide !== false && WIDE_TYPES.has(b.type));
 const touching = (a, b) => a && b && Math.abs(a.end - b.start) < .05;
 
 // where a scene's content sits in its full frame: measured once per beat, on a late frame (the card fully built)
@@ -79,7 +79,7 @@ async function drawWindow(g, t, win) {
   // the face sits in the middle of the window: zoom in just enough that the crop can be centred on it (03.12: at
   // ~1.02 the crop was the whole width and the face stayed where it was in the take, off to the right)
   const fx = aim.x * sw, base = Math.min(sw, sh * asp), room = Math.min(fx, sw - fx), need = room > 0 ? base / (2 * room) : 1;
-  const zoom = Math.min(1.45, Math.max(need * 1.01, 1.02 + .05 * clamp((cam.zoom - 1) / .22))) + .012 * eIO(clamp(cam.since / 6));
+  const zoom = Math.min(1.45, Math.max(need * 1.01, 1.02 + .05 * clamp((cam.zoom - 1) / .22)));   // no creeping push-in (Lera 04.12)
   let cw = base / zoom, ch = cw / asp;
   const cx = clamp(aim.x * sw, cw / 2, sw - cw / 2), cy = clamp(aim.y * sh + ch * .12, ch / 2, sh - ch / 2);
   g.save();
@@ -120,8 +120,11 @@ async function drawStack(g, t, b) {
   const out = next && isStack(next) ? eIn(prog(t, b.end - .22, .22)) : 0;
   g.save(); g.globalAlpha = 1 - out; if (out > .02) g.filter = `blur(${(out * 10 * U).toFixed(1)}px)`;
   const cy = (ST.top + ST.bottom - tz) / 2;
+  const cardTop = tall && dh > zh ? ST.top : cy - dh / 2;
   if (tall && dh > zh) {
-    const shown = zh / s, run = box.h - shown, k = eIO(prog(t, b.start + 1.4, Math.max(.8, b.end - b.start - 2.4)));
+    // held still from the top (Lera: cards arrive and hold; the post's head and text are what is read), unless
+    // `scroll: true` asks to run down through it
+    const shown = zh / s, run = box.h - shown, k = b.scroll ? eIO(prog(t, b.start + 1.4, Math.max(.8, b.end - b.start - 2.4))) : 0;
     blit(g, L.st, box.x, box.y + run * k, box.w, shown, W / 2 - dw / 2, ST.top, dw, zh);
     const fade = 120 * U, stc = C.stage || '#EEEEEC';
     if (k < .995) { const gr = g.createLinearGradient(0, ST.top + zh - fade, 0, ST.top + zh); gr.addColorStop(0, hexA(stc, 0)); gr.addColorStop(1, stc); g.fillStyle = gr; g.fillRect(0, ST.top + zh - fade, W, fade); }
@@ -130,8 +133,11 @@ async function drawStack(g, t, b) {
   if (b.toast) drawToast(g, t, b.toast, Math.min(cy + dh / 2 + 70 * U, ST.bottom - 50 * U), b);
   g.restore();
   // the header: stays when the card before had the same one
+  // the header sits just above its card (~44 px gap), clear of the platform's top bar (250 px) unless the card is tall
+  // (Lera's safe area, 04.12); a header carried over from the card before stays where it was
   const head = headOf(b), same = prev && isStack(prev) && headOf(prev).join('|') === head.join('|');
-  drawHead(g, head, t, b.start - .05, same);
+  const gap = ST.h2 - ST.h1, h2 = Math.max(150 * U + gap, (await chainTop(b)) - 44 * U - 36 * U), geo = { cx: W / 2, hw: W, h1: h2 - gap, h2 };
+  drawHead(g, head, t, b.start - .05, same, geo);
   await drawWindow(g, t);
   pillCaption(g, t);
 }
@@ -152,6 +158,21 @@ async function drawWide(g, t, b) {
   const head = headOf(b), same = prev && isStack(prev) && headOf(prev).join('|') === head.join('|');
   drawHead(g, head, t, b.start - .05, same, WS);
   await drawWindow(g, t, WS.win);
+}
+
+// where a stacked card's top edge lands (the same sums as drawStack), and the highest top along the run of touching
+// cards that share the header, so a carried-over header never moves and never sits on a taller card
+async function cardTopOf(x) {
+  const tz = x.toast ? 130 * U : 0, box = await stackBox(x), zw = W * .92, zh = ST.bottom - ST.top - tz, tall = x.type === 'tweet';
+  const s = tall ? Math.min(W * .96 / box.w, 1.4) : Math.min(zw / box.w, zh / box.h, x.scale || 1.15), dh = box.h * s;
+  return tall && dh > zh ? ST.top : (ST.top + ST.bottom - tz) / 2 - dh / 2;
+}
+async function chainTop(b) {
+  const key = headOf(b).join('|'), run = [b];
+  for (let x = b; ;) { const p = BEATS.filter(y => y._full && y !== x && touching(y, x)).pop(); if (!p || !isStack(p) || headOf(p).join('|') !== key) break; run.unshift(p); x = p; }
+  for (let x = b; ;) { const n = BEATS.find(y => y._full && y !== x && touching(x, y)); if (!n || !isStack(n) || headOf(n).join('|') !== key) break; run.push(n); x = n; }
+  let top = Infinity; for (const x of run) top = Math.min(top, await cardTopOf(x));
+  return top;
 }
 
 // a toast under a stacked card (Lera's "Claude Code setup imported"): a white pill, a green tick or the app's logo,
@@ -328,6 +349,17 @@ function tweetCard(key, p, cw) {
 }
 SCENES.tweet = function (g, t, b) {
   stage(g, t, b);
+  if (!STACKING && (b.screen || b.montage)) {   // a post on its own screen, no presenter; a montage: one after another
+    const posts = b.posts && b.posts.length ? b.posts : [b], at = (p, i) => p.at ?? (b.start + i * .55);
+    let i = 0; while (i + 1 < posts.length && at(posts[i + 1], i + 1) <= t) i++;
+    const im = posts[i].shot && IMG[posts[i].shot]; if (!im) return;
+    const maxW = W * .9, maxH = H * .62, sc = Math.min(maxW / im.width, maxH / im.height), w = im.width * sc, h = im.height * sc;
+    const k = eOut5(prog(t, at(posts[i], i) - .02, b.montage ? .14 : .3)), pop = .94 + .06 * k;
+    g.save(); g.translate(W / 2, H * .46); g.scale(pop, pop); g.globalAlpha = clamp(k * 3);
+    shadow(g, 40 * U, 14 * U, .16); g.fillStyle = '#fff'; roundRect(g, -w / 2, -h / 2, w, h, 26 * U); g.fill(); noShadow(g);
+    roundRect(g, -w / 2, -h / 2, w, h, 26 * U); g.clip(); g.drawImage(im, -w / 2, -h / 2, w, h); g.restore();
+    return;
+  }
   const posts = b.posts && b.posts.length ? b.posts : [b], cw = CW * .86;
   const cards = posts.map((p, i) => { const tc = tweetCard(i, p, cw); return tc && { ...tc, at: p.at ?? (i ? b.start + .2 + i * 1.1 : b.start) }; }).filter(Boolean);
   if (!cards.length) return;
@@ -603,4 +635,21 @@ SCENES.swap = function (g, t, b) {
   c.fillStyle = C.ink; txt(c, after, x, 0);
   c.restore();
   gl3d(g, G => drawCard(G, L.card, cw, ch, pose(t, b)));
+};
+
+// article: the real article as the site shows it: the site's name, its headline and the quoted paragraph with the
+// quote highlighted, both screenshotted from the page (scripts/find_articles.py + shoot_page.mjs). Nothing redrawn.
+SCENES.article = function (g, t, b) {
+  stage(g, t, b);
+  const hi = b.head_img && IMG[b.head_img], qi = b.quote_img && IMG[b.quote_img]; if (!qi) return;
+  const cw = CW * .9, pad = 36 * U, iw = cw - pad * 2;
+  const hh = hi ? Math.min(iw * hi.height / hi.width, 260 * U) : 0, hw = hi ? hh * hi.width / hi.height : 0, qh = iw * qi.height / qi.width;
+  const ch = pad + 44 * U + (hh ? hh + 22 * U : 0) + qh + pad, c = clear(L.card);
+  cardBase(c, cw, ch, { r: 24 * U });
+  c.fillStyle = C.mute; c.font = font(26 * U, 700); c.textAlign = 'left'; c.textBaseline = 'middle';
+  txt(c, String(b.site || '').toUpperCase(), pad, pad + 16 * U);
+  let y = pad + 44 * U;
+  if (hi) { c.drawImage(hi, pad, y, hw, hh); y += hh + 22 * U; }
+  c.drawImage(qi, pad, y, iw, qh);
+  gl3d(g, G => drawCard(G, L.card, cw, ch, pose(t, b, { flat: true })));
 };

@@ -24,8 +24,10 @@ function foreground() {}
 // how a card stands at time t: in space, turned a little (ry ~4, rx ~2 degrees, alternating sides), with a soft
 // shadow under it. It comes in a bit more turned and settles, then the camera orbits and pushes in slowly. Clean depth:
 // no extruded letters, no dark stage. `flat: true` (titles, quotes) or `vfx.depth: 0` keeps it square to the camera.
+// A card arrives fast (~0.3 s) and then holds still: only its content moves (Lera's rule, 04.12: "no slow zooms,
+// no drift"; the old push-in and turn made every card float). `vfx.drift: true` brings the old drift back.
 function pose(t, b, o = {}) {
-  const ki = eOut5(prog(t, b.start - .12, o.inDur ?? .7)), held = prog(t, b.start, b.end - b.start);
+  const ki = eOut5(prog(t, b.start - .12, o.inDur ?? .32)), held = PLAN.vfx?.drift ? prog(t, b.start, b.end - b.start) : 0;
   const depth = o.flat ? 0 : (PLAN.vfx?.depth ?? 1), side = o.side ?? ((b.i ?? 0) % 2 ? -1 : 1);
   const ry = (o.ry ?? 4 * side) * depth, rx = (o.rx ?? 2) * depth;
   return {
