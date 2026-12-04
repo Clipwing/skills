@@ -82,8 +82,8 @@ def main():
             E(f"{tag}: an article card shows only a real page shot with its quote found (find_articles.py), or drop the beat")
         if b.get("type") == "tweet" and b.get("montage") and len(b.get("posts") or []) < 2:
             E(f"{tag}: a montage needs 2+ real posts")
-        if b.get("type") == "tweet" and b.get("montage") and b.get("end", 0) - b.get("start", 0) < 1.2 * min(3, len(b.get("posts") or [])) + .6:
-            E(f"{tag}: a montage gives each post 1.2 s or more: make it longer or show fewer posts")
+        if b.get("type") == "tweet" and b.get("montage") and b.get("end", 0) - b.get("start", 0) < 1.8 * min(3, len(b.get("posts") or [])) + .3:
+            E(f"{tag}: a montage gives each post 1.8 s or more: make it longer or show fewer posts")
         # Lera: a source is there long enough to read it; the card that starts empty says nothing
         if b.get("type") in ("tweet", "article") and b.get("end", 0) - b.get("start", 0) < 2.5 and not b.get("montage"):
             E(f"{tag}: a post or an article stays at least 2.5 s (hold it over the next sentence)")

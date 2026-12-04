@@ -359,33 +359,30 @@ function tweetCard(key, p, cw) {
 SCENES.tweet = function (g, t, b) {
   stage(g, t, b);
   if (!STACKING && (b.screen || b.montage)) {   // a post on its own screen, no presenter; a montage: one after another
-    // a montage is a pile, not a slideshow (Nerd 04.12: fast switching read as noise): up to 3 posts, each at least
-    // 1.2 s on top; the one before stays under it, a little higher and turned, so it is still recognisable
-    const posts = (b.posts && b.posts.length ? b.posts : [b]).slice(0, 3), gapT = Math.max(1.2, (b.end - b.start - .6) / posts.length);
+    // a montage is one post at a time (Nerd 04.12: fast switching read as noise, and a pile of overlapping posts too):
+    // up to 3 posts, each at least 1.8 s alone on screen; the next swipes in from the right as the last swipes out
+    const posts = (b.posts && b.posts.length ? b.posts : [b]).slice(0, 3), gapT = Math.max(1.8, (b.end - b.start - .3) / posts.length);
     const at = (p, i) => b.montage ? b.start + i * gapT : (p.at ?? b.start);
     let n = 0; while (n + 1 < posts.length && at(posts[n + 1], n + 1) <= t) n++;
-    for (let i = 0; i <= n; i++) {
-      const im = posts[i].shot && IMG[posts[i].shot]; if (!im) continue;
-      const depth = n - i, maxW = W * .9, maxH = H * .6, sc = Math.min(maxW / im.width, maxH / im.height) * (1 - .06 * depth), w = im.width * sc, h = im.height * sc;
-      const k = eOut5(prog(t, at(posts[i], i) - .02, .3)), pop = .94 + .06 * k, rot = depth ? (i % 2 ? 2.2 : -2.2) * Math.PI / 180 : 0;
-      g.save(); g.translate(W / 2, H * .46 - depth * 70 * U); g.rotate(rot); g.scale(pop, pop); g.globalAlpha = clamp(k * 3) * (depth ? .9 : 1);
+    const k = eOut5(prog(t, at(posts[n], n) - .02, .32));
+    const one = (p, x, a, pop) => {
+      const im = p.shot && IMG[p.shot]; if (!im) return;
+      const sc = Math.min(W * .9 / im.width, H * .62 / im.height), w = im.width * sc, h = im.height * sc;
+      g.save(); g.translate(W / 2 + x, H * .46); g.scale(pop, pop); g.globalAlpha = clamp(a);
       shadow(g, 40 * U, 14 * U, .16); g.fillStyle = '#fff'; roundRect(g, -w / 2, -h / 2, w, h, 26 * U); g.fill(); noShadow(g);
       roundRect(g, -w / 2, -h / 2, w, h, 26 * U); g.clip(); g.drawImage(im, -w / 2, -h / 2, w, h); g.restore();
-    }
+    };
+    if (n && k < 1) one(posts[n - 1], -k * W, 1 - k, 1);   // the one before leaves, never stays under the new one
+    one(posts[n], n ? (1 - k) * W : 0, n ? 1 : k * 3, n ? 1 : .94 + .06 * k);
     return;
   }
+  // several posts in the stack: one at a time too, each takes the place of the one before (no overlapping pile)
   const posts = b.posts && b.posts.length ? b.posts : [b], cw = CW * .86;
-  const cards = posts.map((p, i) => { const tc = tweetCard(i, p, cw); return tc && { ...tc, at: p.at ?? (i ? b.start + .2 + i * 1.1 : b.start) }; }).filter(Boolean);
+  const cards = posts.map((p, i) => { const tc = tweetCard(i, p, cw); return tc && { ...tc, at: p.at ?? (i ? b.start + i * Math.max(1.8, (b.end - b.start) / posts.length) : b.start) }; }).filter(Boolean);
   if (!cards.length) return;
-  gl3d(g, G => cards.forEach((cd, i) => {
-    if (t < cd.at - .12) return;
-    // a pile: each post lands lower and over the one before, which stays readable above it (Lera's "Tech Twitter")
-    // top-aligned: each post's top sits just above the bottom of the one before (its date row is what gets covered)
-    const n = cards.length, turn = n > 1 ? (i % 2 ? 1.8 : -1.6) : 0, step = k => Math.max(160 * U, cards[k].ch - 50 * U);
-    let top = 0; for (let k = 0; k < i; k++) top += step(k);
-    let total = cards[n - 1].ch; for (let k = 0; k < n - 1; k++) total += step(k);
-    drawCard(G, cd.c, cw, cd.ch, pose(t, { ...b, start: cd.at, i }, { y: H / 2 - total / 2 + top + cd.ch / 2, z: -i * 30, rz: turn }));
-  }));
+  let n = 0; while (n + 1 < cards.length && cards[n + 1].at <= t) n++;
+  const cd = cards[n], nx = cards[n + 1], out = nx ? eIn(prog(t, nx.at - .18, .18)) : 0;
+  gl3d(g, G => { const p = pose(t, { ...b, start: cd.at, i: 0 }, { y: H / 2, z: 0, rz: 0 }); drawCard(G, cd.c, cw, cd.ch, { ...p, alpha: (p.alpha ?? 1) * (1 - out) }); });
 };
 
 // punch: the hook or the last line over the full-frame presenter, big. One line at a time: each new one takes the

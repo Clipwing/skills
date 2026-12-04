@@ -281,7 +281,7 @@ function buildCues() {
     if (b.type === 'punch') (b.items || [b]).forEach((x, i) => add(at(x, i, 0, 1), 'whoosh', { len: .35, g: .4 }));
     if (b.type === 'endscreen') { add(b.start + .8, 'pop'); add(b.start + 1.7, 'click'); }
     // the stack's cards (Lera's reels) and the overlays from her refs (03.12)
-    if (b.type === 'tweet' && b.montage) { const ps = (b.posts || []).slice(0, 3), gp = Math.max(1.2, (b.end - b.start - .6) / Math.max(1, ps.length)); ps.forEach((x, i) => add(b.start + i * gp, 'pop', { g: .65 })); }   // a pop as each post lands
+    if (b.type === 'tweet' && b.montage) { const ps = (b.posts || []).slice(0, 3), gp = Math.max(1.8, (b.end - b.start - .3) / Math.max(1, ps.length)); ps.forEach((x, i) => add(b.start + i * gp, i ? 'whoosh' : 'pop', { g: .55 })); }   // a swipe as each post takes the screen
     else if (b.type === 'tweet') (b.posts && b.posts.length ? b.posts : [b]).forEach((x, i) => add(x.at ?? (i ? b.start + .2 + i * 1.1 : b.start), 'pop', { g: i ? .7 : .55 }));
     if (b.type === 'article') add(b.start, 'pop', { g: .55 });
     if (b.type === 'swap') { const s0 = b.at ?? (b.start + 1.2); add(b.start + .2, 'pop', { g: .5 }); add(s0, 'tick', { g: .6 }); add(s0 + .3, 'pop', { g: .7 }); }

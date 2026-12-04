@@ -64,7 +64,7 @@ way, one card per idea with the same header kept over the cards of one idea, and
 full-frame presenter. Between stacked cards the presenter may come back full frame for a beat (a `punch` or `tiles` keeps that gap, even a
 short one). Any stacked card takes `toast: {text, sub?, logo?, at}`: a pill landing under it ("Claude Code setup
 imported"). From Lera's reels (03.12): the hook with the product's badge over the presenter (`tiles`), real posts
-(`tweet`, a pile for "people are talking"), a rename (`swap`), a punchline over the presenter (`punch`, never
+(`tweet`, posts one after another for "people are talking"), a rename (`swap`), a punchline over the presenter (`punch`, never
 blurred: she is talking), models gathering into one frame (`logos` + `group`), the closing choice as badges (`tiles` + `join: "or"`).
 
 | overlay | fields | looks like |
@@ -81,7 +81,7 @@ Full-frame captions: bold white, words still to come dim, key words from `captio
 | `cards` | `items: [{title, sub?, at, color?}]` | a deck of coloured cards "1 / 3", each new one on top with a tick |
 | `meter` | `title?`, `bars: [{label, value 0..1, at, dur?, display?, note?, color?}]`, `values?: false` (bars only: an illustration with no real numbers) | labelled bars that fill; past 90 % red (memory, budget, progress) |
 | `apps` | `center`, `via?` (+ `viaAt`), `nodes: [{text, at, logo?, color?}]` | a hub wired to the apps it uses, each popping in on its word as its real logo tile |
-| `tweet` | `screen?: true` (on its own screen, no presenter), `montage?: true` + `posts` (3-6 posts, one every ~0.55 s); `find: {query, from?, about?, since?}` or `url`; then `author`, `handle`, `text`, `date`, `url`, `verified`, `shot` (the picture of the real post from X's own embed) filled by `scripts/find_tweets.py` | `logo?` (brand account: its mark in the avatar), `posts: [{…same fields, at}]` (a pile), `toast?` | a real post as it looks in the feed; never invented text (check_plan refuses an unverified one) |
+| `tweet` | `screen?: true` (on its own screen, no presenter), `montage?: true` + `posts` (2-3 posts, one at a time, 1.8 s+ each, each swipes the last away; never overlapping); `find: {query, from?, about?, since?}` or `url`; then `author`, `handle`, `text`, `date`, `url`, `verified`, `shot` (the picture of the real post from X's own embed) filled by `scripts/find_tweets.py` | `logo?` (brand account: its mark in the avatar), `posts: [{…same fields, at}]` (shown one at a time), `toast?` | a real post as it looks in the feed; never invented text (check_plan refuses an unverified one) |
 | `article` | `url`, `site`, `title`, `quote_text`, `quote_img`, `head_img`, `verified: "page"` filled by `scripts/find_articles.py` | the real article: the site's name, its headline and the quoted paragraph with the quote highlighted, both shot from the page |
 | `swap` | `app?` (logo, "Slack"), `channel?`, `before?`, `old`, `new`, `after?`, `at`, `badge?` | a team chat message: the old mention is crossed out and the new one slides in (a rename: "@Cursor" → "@Build"), a date badge lands at the swap |
 | `chat` | `assistant?` (brand: "ChatGPT", "Claude"), `title?`, `messages: [{from: me/ai, text, at, dur?}]`, `input?` | an AI chat: the prompt lands, the answer streams in word by word |
