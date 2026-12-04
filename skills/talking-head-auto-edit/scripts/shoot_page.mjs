@@ -47,6 +47,15 @@ try {
   await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 });
   await page.waitForTimeout(3500);
   await page.addStyleTag({ content: HIDE });
+  // anything floating over the page (a consent dialog's dimmed backdrop, a sticky bar) would be in the shot: gone,
+  // and the page itself un-dimmed (04.12: a TNW overlay greyed the quote)
+  await page.evaluate(() => {
+    for (const el of document.querySelectorAll('body *')) { const cs = getComputedStyle(el);
+      if ((cs.position === 'fixed' || cs.position === 'sticky') && !el.querySelector('p, h1')) el.style.setProperty('display', 'none', 'important'); }
+    for (const el of [document.documentElement, document.body]) { el.style.setProperty('filter', 'none', 'important'); el.style.setProperty('opacity', '1', 'important');
+      el.style.setProperty('overflow', 'visible', 'important'); }
+    document.body.style.setProperty('background', '#fff', 'important');
+  });
   mkdirSync(outDir, { recursive: true });
   // the paragraph with the quote, the words found as written (spaces and curly quotes evened out)
   const found = await page.evaluate(([find, quote]) => {
@@ -66,7 +75,13 @@ try {
     }
     if (!done) { const m = document.createElement('mark'); m.className = 'cw-hl'; while (p.firstChild) m.appendChild(p.firstChild); p.appendChild(m); }
     p.id = 'cw-quote'; p.scrollIntoView({ block: 'center' });
-    const h = document.querySelector('h1'); if (h) h.id = 'cw-head';
+    // the article's headline: the heading that matches the page's own title (og:title), else the longest visible h1
+    // (some sites keep a section name in their first h1)
+    const og = norm((document.querySelector('meta[property="og:title"]') || {}).content || document.title || '');
+    const heads = [...document.querySelectorAll('h1, h2')].filter(x => x.getBoundingClientRect().height > 24 && x.textContent.trim().length > 15);
+    const h = heads.find(x => og && (og.includes(norm(x.textContent)) || norm(x.textContent).includes(og.slice(0, 40))))
+      || heads.filter(x => x.tagName === 'H1').sort((a, b) => b.textContent.length - a.textContent.length)[0] || null;
+    if (h) h.id = 'cw-head';
     const site = (document.querySelector('meta[property="og:site_name"]') || {}).content || location.hostname.replace(/^www\./, '');
     return { title: h ? h.textContent.trim() : document.title, site };
   }, [find, quote]);
