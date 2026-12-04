@@ -57,10 +57,14 @@ function buildBeats() {
     const touchPrev = prev && Math.abs(prev.end - b.start) < .05, touchNext = next && Math.abs(next.start - b.end) < .05;
     b._full = true;
     if (SELF.has(b.type)) { b.in = touchPrev ? (b.in && b.in !== 'self' ? b.in : 'blur') : 'self'; b.out = touchNext ? 'cut' : 'self'; return; }
-    if (touchPrev) b.in = b.in && b.in !== 'cut' ? b.in : 'blur';                       // card to card: a soft hand-over
-    else b.in = b.in && b.in !== 'cut' ? b.in : (b.type === 'endscreen' ? 'blur' : cyc(['blur', 'zoom'], i));
+    // 9:16: a change of screen is a clean cut with a whoosh (Lera's reels; Nerd 03.12: never blur her while she talks);
+    // the stack's cards still hand over among themselves. 16:9 keeps its soft hand-overs (approved 01.12).
+    const soft = !V || PLAN.transitions === 'soft';
+    if (touchPrev) b.in = b.in && b.in !== 'cut' ? b.in : (soft ? 'blur' : 'cut');                // card to card
+    else b.in = b.in && b.in !== 'cut' ? b.in : (!soft ? 'cut' : b.type === 'endscreen' ? 'blur' : cyc(['blur', 'zoom'], i));
     if (touchNext) b.out = 'cut';                                         // the next beat's entrance takes over
-    else b.out = b.out && b.out !== 'cut' ? b.out : cyc(['blur', 'zoom'], i + 1);
+    else b.out = b.out && b.out !== 'cut' ? b.out : (!soft ? 'cut' : cyc(['blur', 'zoom'], i + 1));
+    b._touchPrev = !!touchPrev; b._touchNext = !!touchNext;
   });
   // 9:16 stack (stack.js): stacked cards that touch hand over inside the middle tier, header and window staying put
   full.forEach((b, i) => { if (!isStack(b)) return; if (isStack(full[i - 1]) && touching(full[i - 1], b)) b.in = 'cut'; if (isStack(full[i + 1]) && touching(b, full[i + 1])) b.out = 'cut'; });
@@ -251,6 +255,8 @@ function buildCues() {
       if (b.in === 'self') add(b.start, 'whoosh', { len: .7, g: .6 });
       if (['blur', 'zoom'].includes(b.out)) add(b.end - TR[b.out] / 2, 'whoosh', { len: TR[b.out] + .15, g: .8 });
       if (b.out === 'self') add(b.end - .7, 'whoosh', { len: .7, g: .55 });
+      if (V && b.in === 'cut' && !b._touchPrev) add(b.start - .08, 'whoosh', { len: .35, g: .6 });     // presenter -> card
+      if (V && b.out === 'cut' && !b._touchNext) add(b.end - .08, 'whoosh', { len: .35, g: .8 });     // card -> presenter: louder into the face
     }
     const at = (x, i, d, s = .6) => x?.at ?? (b.start + d + i * s);
     if (b.type === 'title') add(b.start - .1, 'key', { len: (b.text || '').length / (b.cps || 24), n: (b.text || '').length });
