@@ -16,6 +16,9 @@ import argparse, json, re, struct, sys, urllib.parse, urllib.request
 from pathlib import Path
 
 UA = {"User-Agent": "talking-head-auto-edit/1.0 (video editing skill)"}
+# brand sites answer a plain script with 403 or an empty page: their home page is read as a browser reads it
+BROWSER = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+           "Accept": "text/html,application/xhtml+xml,image/avif,image/webp,image/png,*/*;q=0.8", "Accept-Language": "en-US,en;q=0.9"}
 DOMAINS = {
     "openai": "openai.com", "chatgpt": "chatgpt.com", "gpt": "openai.com", "chat gpt": "chatgpt.com", "claude": "claude.ai",
     "claude code": "claude.ai", "anthropic": "anthropic.com", "gemini": "gemini.google.com", "google gemini": "gemini.google.com",
@@ -106,7 +109,7 @@ def site_icons(domain):
     """The brand's own home-screen icons, from its home page: apple-touch-icon / icon links with the largest sizes
     first, then /apple-touch-icon.png. These are the real marks the site ships (Slack's is 180 px)."""
     try:
-        with urllib.request.urlopen(urllib.request.Request(f"https://{domain}/", headers=UA), timeout=20) as r:
+        with urllib.request.urlopen(urllib.request.Request(f"https://{domain}/", headers=BROWSER), timeout=20) as r:
             base, html = r.geturl(), r.read(400_000).decode("utf-8", "replace")
     except Exception:
         base, html = f"https://{domain}/", ""
@@ -120,6 +123,7 @@ def site_icons(domain):
     for _, url in sorted(links, reverse=True)[:3]:
         yield url
     yield urllib.parse.urljoin(base, "/apple-touch-icon.png")
+    yield f"https://icon.horse/icon/{domain}"   # an open service that returns the site's largest icon
 
 
 def fetch(domain, size, tried=None):
@@ -130,7 +134,8 @@ def fetch(domain, size, tried=None):
     def take(url):
         nonlocal best
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30) as r:
+            hdr = UA if ("google.com" in url or "gstatic.com" in url) else BROWSER
+            with urllib.request.urlopen(urllib.request.Request(url, headers=hdr), timeout=30) as r:
                 data = as_png(r.read())
         except Exception as e:
             tried.append(f"{url.split('?')[0]}: {e}"); return False
@@ -140,6 +145,7 @@ def fetch(domain, size, tried=None):
     for url in google_urls(domain, size):
         if take(url): return best
     if min(png_size(best)) < 64 and domain not in GOOGLE_PRODUCTS:
+        if not any(x.startswith("https://" + domain) for x in tried): tried.append(f"https://{domain}/: home page read")
         for url in site_icons(domain):
             if take(url): break
     return best
