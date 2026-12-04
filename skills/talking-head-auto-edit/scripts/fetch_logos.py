@@ -120,7 +120,25 @@ def site_icons(domain):
         if not href or not ("apple-touch-icon" in rel or rel.split() == ["icon"] or "shortcut" in rel): continue
         sz = max([int(n) for n in re.findall(r"(\d+)x\d+", (re.search(r'sizes=["\']([^"\']+)', tag, re.I) or [None, ""])[1])] or [180 if "apple" in rel else 32])
         links.append((sz, urllib.parse.urljoin(base, href)))
-    for _, url in sorted(links, reverse=True)[:3]:
+    # the bigger square marks a site also ships: its web app manifest, the Windows tile, the share picture (Slack's
+    # favicon is 32 px everywhere, its share picture is the 256 px mark); a picture that is not square is skipped
+    for tag in re.findall(r"<meta\b[^>]*>", html, re.I):
+        name = (re.search(r'(?:property|name)=["\']([^"\']+)', tag, re.I) or [None, ""])[1].lower()
+        content = (re.search(r'content=["\']([^"\']+)', tag, re.I) or [None, ""])[1]
+        if content and name in ("msapplication-tileimage", "og:image", "twitter:image"):
+            links.append((150 if "tile" in name else 100, urllib.parse.urljoin(base, content)))
+    man = re.search(r'<link\b[^>]*rel=["\']manifest["\'][^>]*href=["\']([^"\']+)|<link\b[^>]*href=["\']([^"\']+)["\'][^>]*rel=["\']manifest', html, re.I)
+    if man:
+        try:
+            murl = urllib.parse.urljoin(base, man.group(1) or man.group(2))
+            with urllib.request.urlopen(urllib.request.Request(murl, headers=BROWSER), timeout=20) as r:
+                for ic in json.loads(r.read(200_000)).get("icons", []):
+                    sz = max([int(n) for n in re.findall(r"(\d+)x\d+", ic.get("sizes", ""))] or [0])
+                    if ic.get("src") and not str(ic.get("type", "")).endswith("svg+xml"):
+                        links.append((sz, urllib.parse.urljoin(murl, ic["src"])))
+        except Exception:
+            pass
+    for _, url in sorted(links, reverse=True)[:6]:
         yield url
     yield urllib.parse.urljoin(base, "/apple-touch-icon.png")
     yield f"https://icon.horse/icon/{domain}"   # an open service that returns the site's largest icon
@@ -140,6 +158,8 @@ def fetch(domain, size, tried=None):
         except Exception as e:
             tried.append(f"{url.split('?')[0]}: {e}"); return False
         w, h = png_size(data); tried.append(f"{url.split('?')[0]}: {w}x{h}")
+        if w and abs(w - h) > .1 * max(w, h):   # a banner, not a mark
+            return False
         if min(w, h) > min(png_size(best)): best = data
         return min(png_size(best)) >= min(size, 96 if "gstatic.com/images/branding" in url else 180)
     for url in google_urls(domain, size):
