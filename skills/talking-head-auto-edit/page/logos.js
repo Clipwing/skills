@@ -29,8 +29,20 @@ async function loadLogos() {
 }
 const logoKey = s => String(s || '').toLowerCase().replace(/[’']/g, "'").replace(/\s+/g, ' ').trim();
 // the logo of a whole name, or null: {slug, title, hex, path?, draw?}
+// the real logos fetched for this video (scripts/fetch_logos.py: Google's favicon service), drawn as pictures in place
+// of the built-in marks (Nerd 04.12)
+let LOGO_IMG = {};
+async function loadLogoPictures() {
+  const idx = await loadJSON('/data/logos/index.json', {});
+  for (const [k, path] of Object.entries(idx)) { try { LOGO_IMG[k] = await loadImage('/data/' + path); } catch { /* the built-in mark stays */ } }
+}
+function pictureLogo(k, title) {
+  const im = LOGO_IMG[k]; if (!im) return null;
+  return { slug: k, title, hex: '#000000', img: im, draw(g, s) { g.drawImage(im, 0, 0, s, s); } };
+}
 function logoOf(name) {
   const k = logoKey(name); if (!k) return null;
+  const pic = pictureLogo(k, String(name).trim()); if (pic) return pic;
   const a = LOGO_ALIASES[k] || LOGO_ALIASES[k.replace(/[^a-z0-9 ]/g, '').trim()];
   const slug = a || LOGO_NAMES[k] || LOGO_NAMES[k.replace(/[^a-z0-9]/g, '')];
   if (!slug) return null;

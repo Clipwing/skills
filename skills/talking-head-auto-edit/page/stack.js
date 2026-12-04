@@ -73,9 +73,18 @@ function drawHead(g, head, t, from, keep, geo) {
 }
 
 // the presenter in the bottom window: the take framed 16:9 around the head, a slow push, soft shadow, rounded corners
+let WIN_AIM = null;
+function windowAim() {
+  if (WIN_AIM) return WIN_AIM;
+  if (!AIM || !AIM.x || !AIM.x.length) return (WIN_AIM = { x: FACE.cx, y: FACE.cy });
+  const med = a => { const v = [...a].sort((p, q) => p - q); return v[Math.floor(v.length / 2)]; };
+  return (WIN_AIM = { x: med(AIM.x), y: med(AIM.y) });
+}
 async function drawWindow(g, t, win) {
   const img = await frame(t * FPS + 1), sw = INFO.width, sh = INFO.height, w = win || ST.win, asp = w.w / w.h;
-  const aim = aimAt(t), cam = talkAt(t);
+  // a still camera in the window (Nerd 04.12: following her face made the picture jumpy): one framing for the whole
+  // video, on where her face is most of the time; she moves inside the frame as on a locked-off shot
+  const aim = windowAim(), cam = { zoom: 1 };
   // the face sits in the middle of the window: zoom in just enough that the crop can be centred on it (03.12: at
   // ~1.02 the crop was the whole width and the face stayed where it was in the take, off to the right)
   const fx = aim.x * sw, base = Math.min(sw, sh * asp), room = Math.min(fx, sw - fx), need = room > 0 ? base / (2 * room) : 1;
@@ -350,14 +359,19 @@ function tweetCard(key, p, cw) {
 SCENES.tweet = function (g, t, b) {
   stage(g, t, b);
   if (!STACKING && (b.screen || b.montage)) {   // a post on its own screen, no presenter; a montage: one after another
-    const posts = b.posts && b.posts.length ? b.posts : [b], at = (p, i) => p.at ?? (b.start + i * .55);
-    let i = 0; while (i + 1 < posts.length && at(posts[i + 1], i + 1) <= t) i++;
-    const im = posts[i].shot && IMG[posts[i].shot]; if (!im) return;
-    const maxW = W * .9, maxH = H * .62, sc = Math.min(maxW / im.width, maxH / im.height), w = im.width * sc, h = im.height * sc;
-    const k = eOut5(prog(t, at(posts[i], i) - .02, b.montage ? .14 : .3)), pop = .94 + .06 * k;
-    g.save(); g.translate(W / 2, H * .46); g.scale(pop, pop); g.globalAlpha = clamp(k * 3);
-    shadow(g, 40 * U, 14 * U, .16); g.fillStyle = '#fff'; roundRect(g, -w / 2, -h / 2, w, h, 26 * U); g.fill(); noShadow(g);
-    roundRect(g, -w / 2, -h / 2, w, h, 26 * U); g.clip(); g.drawImage(im, -w / 2, -h / 2, w, h); g.restore();
+    // a montage is a pile, not a slideshow (Nerd 04.12: fast switching read as noise): up to 3 posts, each at least
+    // 1.2 s on top; the one before stays under it, a little higher and turned, so it is still recognisable
+    const posts = (b.posts && b.posts.length ? b.posts : [b]).slice(0, 3), gapT = Math.max(1.2, (b.end - b.start - .6) / posts.length);
+    const at = (p, i) => b.montage ? b.start + i * gapT : (p.at ?? b.start);
+    let n = 0; while (n + 1 < posts.length && at(posts[n + 1], n + 1) <= t) n++;
+    for (let i = 0; i <= n; i++) {
+      const im = posts[i].shot && IMG[posts[i].shot]; if (!im) continue;
+      const depth = n - i, maxW = W * .9, maxH = H * .6, sc = Math.min(maxW / im.width, maxH / im.height) * (1 - .06 * depth), w = im.width * sc, h = im.height * sc;
+      const k = eOut5(prog(t, at(posts[i], i) - .02, .3)), pop = .94 + .06 * k, rot = depth ? (i % 2 ? 2.2 : -2.2) * Math.PI / 180 : 0;
+      g.save(); g.translate(W / 2, H * .46 - depth * 70 * U); g.rotate(rot); g.scale(pop, pop); g.globalAlpha = clamp(k * 3) * (depth ? .9 : 1);
+      shadow(g, 40 * U, 14 * U, .16); g.fillStyle = '#fff'; roundRect(g, -w / 2, -h / 2, w, h, 26 * U); g.fill(); noShadow(g);
+      roundRect(g, -w / 2, -h / 2, w, h, 26 * U); g.clip(); g.drawImage(im, -w / 2, -h / 2, w, h); g.restore();
+    }
     return;
   }
   const posts = b.posts && b.posts.length ? b.posts : [b], cw = CW * .86;

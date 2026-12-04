@@ -160,8 +160,8 @@ def first_shot(good, work, width=360):
     return None
 
 
-def montage(good, work, n=5):
-    """A fast run of real posts ("Tech Twitter is talking"): up to n posts X draws, different accounts first."""
+def montage(good, work, n=3):
+    """A pile of real posts ("Tech Twitter is talking"): up to n posts X draws, different accounts first."""
     out, seen = [], set()
     for second in (False, True):   # one post per account first, then the rest
         for tw in good:
@@ -221,8 +221,8 @@ def run_moments(path, work, pick):
                 cands = []
             good = ranked(cands, c.get("find") or {})
             if c.get("montage") and pick:   # 3+ real posts in a row, each on its own screen
-                posts = montage(good, work)
-                if len(posts) >= 3:
+                posts = montage(good, work, 3)
+                if len(posts) >= 2:
                     c["posts"] = posts; c.update({k: posts[0][k] for k in posts[0]})
                     print(f"[tweets] {m.get('start')}: montage of {len(posts)} posts"); continue
                 print(f"[tweets] {m.get('start')}: {len(posts)} posts for a montage, too few: one post instead")

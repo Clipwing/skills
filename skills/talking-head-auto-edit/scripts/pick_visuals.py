@@ -14,6 +14,7 @@ KNOWN = {"list", "compare", "search", "stat", "bars", "donut", "table", "roadmap
          "notify", "cards", "meter", "apps", "tweet", "chat", "flow", "timer", "browser", "calendar", "big",
          "beforeafter", "logos", "punch", "quote", "title", "swap", "article"}
 SAME_AS_LAST, RECENT, RECENT_S, OVERUSED, NEW = .6, .3, 25.0, .4, .08
+REAL = .35   # a real source found for the idea (a post X confirmed, an article shot from its page) beats a drawn card (Nerd 04.12)
 
 
 def pick(moments):
@@ -33,6 +34,8 @@ def pick(moments):
                 s -= OVERUSED
             if all(u != t for _, u in used):
                 s += NEW
+            if c.get("shot") or c.get("quote_img") or c.get("posts"):
+                s += REAL
             return s
 
         best = max(cands, key=value); score = value(best)   # scored before it counts as used
