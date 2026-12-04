@@ -8,8 +8,8 @@ used to be drawn).
 Names come from the plan's logo fields (`logo`, `app`, a logos/apps/tiles item's `text`, a flow step...). A name's
 domain is the item's own `domain` when the planner gave one, else the table below. Each logo is saved to
 work/logos/<domain>.png and listed in work/logos/index.json ({name: path}); the engine draws these pictures in place of
-its built-in marks. Google answers with a small default globe for a domain it doesn't know: anything under 64 px is
-not used. Then the engine shows the official vector glyph when Simple Icons has one, and otherwise the name alone: it
+its built-in marks. Google answers some brands with a small icon (Slack, Gmail: 32 px), so the brand's own home-screen icon from its
+site comes next; anything under 64 px is not used. Then the engine shows the official vector glyph when Simple Icons has one, and otherwise the name alone: it
 never draws a look-alike mark.
 """
 import argparse, json, re, struct, sys, urllib.parse, urllib.request
@@ -70,30 +70,78 @@ def png_size(data):
     return (0, 0)
 
 
+# Google's own product icons (their sites redirect to a sign-in page, whose icon is the plain "G")
+GOOGLE_PRODUCTS = {"gmail.com": "gmail", "mail.google.com": "gmail", "drive.google.com": "drive", "docs.google.com": "docs",
+                   "sheets.google.com": "sheets", "calendar.google.com": "calendar", "meet.google.com": "meet"}
+
+
 def google_urls(domain, size):
     """Google's two open favicon addresses, for the domain and its www. form. s2 answers some big brands (Slack,
     Gmail) with a 32 px icon; faviconV2 usually has the site's large touch icon (Nerd 04.12: Slack came out drawn)."""
+    if domain in GOOGLE_PRODUCTS:
+        for scale in ("2x", "1x"):
+            yield f"https://www.gstatic.com/images/branding/product/{scale}/{GOOGLE_PRODUCTS[domain]}_2020q4_48dp.png"
     for d in dict.fromkeys([domain, domain if domain.startswith("www.") or domain.count(".") > 1 else "www." + domain]):
         yield "https://www.google.com/s2/favicons?" + urllib.parse.urlencode({"domain": d, "sz": size})
         yield "https://t2.gstatic.com/faviconV2?" + urllib.parse.urlencode({
             "client": "SOCIAL", "type": "FAVICON", "fallback_opts": "TYPE,SIZE,URL", "url": f"https://{d}", "size": size})
 
 
-def fetch(domain, size):
-    """The largest PNG Google has for the domain (stops at the first one of the asked size)."""
-    best, errors = b"", []
-    for url in google_urls(domain, size):
+def as_png(data):
+    """PNG bytes for any picture Pillow reads (Google sometimes answers with an ICO or a JPEG); else the bytes as they are."""
+    if data[:8] == b"\x89PNG\r\n\x1a\n":
+        return data
+    try:
+        import io
+        from PIL import Image
+        im = Image.open(io.BytesIO(data))
+        if getattr(im, "ico", None):   # the largest picture in an .ico
+            im = im.ico.getimage(max(im.ico.sizes()))
+        out = io.BytesIO(); im.convert("RGBA").save(out, "PNG"); return out.getvalue()
+    except Exception:
+        return data
+
+
+def site_icons(domain):
+    """The brand's own home-screen icons, from its home page: apple-touch-icon / icon links with the largest sizes
+    first, then /apple-touch-icon.png. These are the real marks the site ships (Slack's is 180 px)."""
+    try:
+        with urllib.request.urlopen(urllib.request.Request(f"https://{domain}/", headers=UA), timeout=20) as r:
+            base, html = r.geturl(), r.read(400_000).decode("utf-8", "replace")
+    except Exception:
+        base, html = f"https://{domain}/", ""
+    links = []
+    for tag in re.findall(r"<link\b[^>]*>", html, re.I):
+        rel = (re.search(r'rel=["\']([^"\']+)', tag, re.I) or [None, ""])[1].lower()
+        href = (re.search(r'href=["\']([^"\']+)', tag, re.I) or [None, ""])[1]
+        if not href or not ("apple-touch-icon" in rel or rel.split() == ["icon"] or "shortcut" in rel): continue
+        sz = max([int(n) for n in re.findall(r"(\d+)x\d+", (re.search(r'sizes=["\']([^"\']+)', tag, re.I) or [None, ""])[1])] or [180 if "apple" in rel else 32])
+        links.append((sz, urllib.parse.urljoin(base, href)))
+    for _, url in sorted(links, reverse=True)[:3]:
+        yield url
+    yield urllib.parse.urljoin(base, "/apple-touch-icon.png")
+
+
+def fetch(domain, size, tried=None):
+    """The largest picture for the domain: Google's two addresses first, then the brand's own site. `tried` collects
+    "url: WxH or error" for the log."""
+    tried = [] if tried is None else tried
+    best = b""
+    def take(url):
+        nonlocal best
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30) as r:
-                data = r.read()
+                data = as_png(r.read())
         except Exception as e:
-            errors.append(str(e)); continue
-        if min(png_size(data)) > min(png_size(best)):
-            best = data
-        if min(png_size(best)) >= size:
-            break
-    if not best and errors:
-        raise RuntimeError(errors[-1])
+            tried.append(f"{url.split('?')[0]}: {e}"); return False
+        w, h = png_size(data); tried.append(f"{url.split('?')[0]}: {w}x{h}")
+        if min(w, h) > min(png_size(best)): best = data
+        return min(png_size(best)) >= min(size, 96 if "gstatic.com/images/branding" in url else 180)
+    for url in google_urls(domain, size):
+        if take(url): return best
+    if min(png_size(best)) < 64 and domain not in GOOGLE_PRODUCTS:
+        for url in site_icons(domain):
+            if take(url): break
     return best
 
 
@@ -112,13 +160,11 @@ def main():
         domain = domain or DOMAINS.get(k) or DOMAINS.get(re.sub(r"[^a-z0-9 .]", "", k))
         if not domain: continue   # not a brand we know (a word like "Prompts"): no logo
         dest = folder / f"{domain}.png"
-        try:
-            data = dest.read_bytes() if dest.exists() else fetch(domain, a.size)
-        except Exception as e:
-            missed.append(f"{name} ({domain}): {e}"); continue
+        tried = []
+        data = dest.read_bytes() if dest.exists() else fetch(domain, a.size, tried)
         w, h = png_size(data)
         if min(w, h) < 64:
-            missed.append(f"{name} ({domain}): only {w}x{h}"); continue
+            missed.append(f"{name} ({domain}): only {w}x{h} [{', '.join(tried)}]"); continue
         dest.write_bytes(data)
         index[k] = str(dest.relative_to(work)); got += 1
     index_file.write_text(json.dumps(index, indent=1, ensure_ascii=False))
