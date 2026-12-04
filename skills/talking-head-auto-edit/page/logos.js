@@ -46,7 +46,9 @@ function logoOf(name) {
   const a = LOGO_ALIASES[k] || LOGO_ALIASES[k.replace(/[^a-z0-9 ]/g, '').trim()];
   const slug = a || LOGO_NAMES[k] || LOGO_NAMES[k.replace(/[^a-z0-9]/g, '')];
   if (!slug) return null;
-  if (slug.startsWith('@')) return DRAWN[slug.slice(1)] || null;
+  // a hand-drawn look-alike is never shown (Nerd 04.12: "why is the Slack icon not the real one?"): without a real
+  // picture from Google these brands go without a logo; PLAN.drawnLogos brings the old marks back for an offline test
+  if (slug.startsWith('@')) return (PLAN && PLAN.drawnLogos && DRAWN[slug.slice(1)]) || null;
   const l = LOGOS[slug]; return l ? { slug, title: l.t, hex: '#' + l.c, path: l.path } : null;
 }
 // brands Simple Icons leaves out, drawn in their own colours (simplified marks)

@@ -9,7 +9,8 @@ Names come from the plan's logo fields (`logo`, `app`, a logos/apps/tiles item's
 domain is the item's own `domain` when the planner gave one, else the table below. Each logo is saved to
 work/logos/<domain>.png and listed in work/logos/index.json ({name: path}); the engine draws these pictures in place of
 its built-in marks. Google answers with a small default globe for a domain it doesn't know: anything under 64 px is
-not used and the engine keeps its own mark.
+not used. Then the engine shows the official vector glyph when Simple Icons has one, and otherwise the name alone: it
+never draws a look-alike mark.
 """
 import argparse, json, re, struct, sys, urllib.parse, urllib.request
 from pathlib import Path
@@ -69,10 +70,31 @@ def png_size(data):
     return (0, 0)
 
 
+def google_urls(domain, size):
+    """Google's two open favicon addresses, for the domain and its www. form. s2 answers some big brands (Slack,
+    Gmail) with a 32 px icon; faviconV2 usually has the site's large touch icon (Nerd 04.12: Slack came out drawn)."""
+    for d in dict.fromkeys([domain, domain if domain.startswith("www.") or domain.count(".") > 1 else "www." + domain]):
+        yield "https://www.google.com/s2/favicons?" + urllib.parse.urlencode({"domain": d, "sz": size})
+        yield "https://t2.gstatic.com/faviconV2?" + urllib.parse.urlencode({
+            "client": "SOCIAL", "type": "FAVICON", "fallback_opts": "TYPE,SIZE,URL", "url": f"https://{d}", "size": size})
+
+
 def fetch(domain, size):
-    url = "https://www.google.com/s2/favicons?" + urllib.parse.urlencode({"domain": domain, "sz": size})
-    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30) as r:
-        return r.read()
+    """The largest PNG Google has for the domain (stops at the first one of the asked size)."""
+    best, errors = b"", []
+    for url in google_urls(domain, size):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30) as r:
+                data = r.read()
+        except Exception as e:
+            errors.append(str(e)); continue
+        if min(png_size(data)) > min(png_size(best)):
+            best = data
+        if min(png_size(best)) >= size:
+            break
+    if not best and errors:
+        raise RuntimeError(errors[-1])
+    return best
 
 
 def main():
@@ -84,7 +106,7 @@ def main():
     index_file = folder / "index.json"
     index = json.loads(index_file.read_text()) if index_file.exists() else {}
     got, missed = 0, []
-    for name, domain in names(plan):
+    for name, domain in dict.fromkeys(names(plan)):
         k = key(name)
         if k in index: continue
         domain = domain or DOMAINS.get(k) or DOMAINS.get(re.sub(r"[^a-z0-9 .]", "", k))
