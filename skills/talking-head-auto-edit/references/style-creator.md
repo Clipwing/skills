@@ -39,10 +39,27 @@ where they sit and what happens on the presenter between them.
   drawn as a small lockup over the card. 2.5–7 s each; touching cards hand over inside the top half.
 - **`lockup`** for a claim or a new idea on the presenter (one every ~10–15 s): 1–3 words a line, the band line is the
   point. Not for a sentence: the floating words carry the sentence.
-- **`sticker`**: `rip` when the words say something is over, dead, replaced or gone ("MCP isn't dead: tools one by one
-  are" → `{"kind": "rip", "text": "One by one tools", "sub": "2024 – 2026"}`); `arrow` when the presenter points at
-  themselves or says "no" / "this" (`text` 1–2 words); `stamp` for a verdict (NEW, FREE, DONE, FAST). At most one
-  sticker every ~15 s, 1.2–2.5 s on screen.
+- **Stickers, lots of them** (Nerd 07.12: "this style needs many stickers like the tombstone"): almost every presenter
+  moment gets a `sticker`, and a stacked card may carry one on its corner (`"sticker": {...}` on the beat, a `burst`
+  by default). Pick the kind by what is said, never a random decoration:
+  | kind | when | example |
+  |---|---|---|
+  | `rip` | something is over, dead, replaced | `{"kind": "rip", "text": "One by one tools", "sub": "2024 – 2026"}` |
+  | `stamp` | a verdict | NEW, FREE, DONE, FASTER |
+  | `burst` | a number or a big claim | "10x!", "99%", "WOW" |
+  | `bubble` | a reaction, what someone thinks | "wait, what?", "again?!" |
+  | `warning` | a risk, a problem | "Memory full" |
+  | `loading` | slowness, waiting (`value` 0..1, stuck low) | "Agent thinking..." |
+  | `error` | something breaks or fails (`text` title, `sub` message) | "Out of memory" / "Tool list too long" |
+  | `check` / `cross` | right / wrong, yes / no | "Code", "Clicking tools" |
+  | `sticky` | a tip, a reminder, a to-do | "Write code, not clicks" |
+  | `tag` | a price, a cost, a saving | "$0", "-90%" |
+  | `emoji` | a feeling (`emoji` + an optional label) | 🐌 "slow", 🔥, 🤯, 💀, 🚀 |
+  | `arrow` | the presenter points at herself, says "no" / "this" | "no" |
+  1.2–3 s each, one at a time over the presenter (a new one may replace the last), kinds varied (not the same kind
+  twice in a row). `pos`: `top` (above the head, default), `left` / `right` (beside the body at shoulder height).
+- **The head breaks out of the window**: in the split the presenter's head rises over the window's top edge (the matte
+  lifts her out of the frame), as in the reference. `"popout": false` in style.json turns it off.
 - **`inset`** for a turn to a new part ("So now there's a better way"): `head` "first line|band line", 1.5–3 s, at most
   twice a video.
 - **The end**: the last line as a `lockup` (a call to action: "comment|'agents'") or a `punch` with its key word as `mark`.
@@ -54,7 +71,7 @@ where they sit and what happens on the presenter between them.
 | overlay | fields | looks like |
 |---|---|---|
 | `lockup` | `text`, `mark`, `at?`, `logo?`, `kicker?`, `behind?` (true), `size?` | a heavy white line over a serif line on an accent band, above the head and tucked behind it (the matte); a product's real logo and a dark name pill over it |
-| `sticker` | `kind: rip / arrow / stamp`, `text`, `sub?`, `at?`, `side?: left/right`, `y?`, `rot?` | a tombstone sticker, a word with a hand-drawn arrow down to the head, or a stamp slammed on; above the head, never on the face |
+| `sticker` | `kind` (rip, stamp, burst, bubble, warning, loading, error, check, cross, sticky, tag, emoji, arrow), `text`, `sub?`, `emoji?`, `value?`, `at?`, `pos?: top/left/right`, `side?`, `y?`, `rot?`, `size?` | flat sticker art with a white die-cut rim and a soft shadow, landing with a bounce and swaying; above the head or beside the body, never on the face. `sticker: {...}` on a stacked card puts one on its corner |
 | `inset` | `head` ("first line\|band line"), `at?`, `size?` | the presenter pulled back into a rounded card on the dark stage, the lockup over its top; captions hide |
 
 `vfx.intro: "pixel"` (and `introDur`, 0.5 s) opens the film on a pixelated frame that resolves; `captions.look:

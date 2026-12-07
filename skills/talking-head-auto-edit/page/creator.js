@@ -109,51 +109,133 @@ OVER.inset = async function (g, t, b) {
   g.restore();
 };
 
-// ------------------------------------------------------------------ stickers and doodles over the presenter
-// sticker: {kind: "rip" | "arrow" | "stamp", text, sub?, at?, side?: left/right, y?}
-//   rip   : a tombstone sticker ("RIP" / text / sub, e.g. "2015 - 2026"): something that is over
-//   arrow : a word with a hand-drawn arrow curving down to the head ("no", "this one")
-//   stamp : a rubber stamp slammed on ("NEW", "FREE", "DONE")
-// Above the head (the zone a plate or a lockup takes), never on the face.
+// ------------------------------------------------------------------ stickers and doodles (Nerd 07.12: "many of them")
+// sticker: {kind, text?, sub?, at?, pos?: top / left / right, side?: left/right (top only), y?, rot?, size?, value?, emoji?}
+// Every sticker is flat art with a white die-cut rim and a soft shadow; it lands with a bounce and keeps a slight sway.
+//   rip     : a tombstone ("RIP" / text / sub "2015 - 2026"): something is over, replaced, dead
+//   stamp   : a rubber stamp slammed on (NEW, FREE, DONE): a verdict
+//   burst   : a starburst ("10x!", "NEW!", "WOW"): a number or a big claim
+//   bubble  : a speech bubble ("wait, what?"): a reaction, what someone thinks
+//   warning : a warning sign over a label ("Memory full"): a risk, a problem
+//   loading : a loading panel stuck at value (0.07) with its label ("Agent thinking..."): slowness, waiting
+//   error   : a system error dialog (text = title, sub = message): something breaks, fails, crashes
+//   check / cross : a big tick or cross in a circle, a label under it: right / wrong, yes / no
+//   sticky  : a yellow sticky note, taped (a reminder, a tip, a to-do)
+//   tag     : a price tag ("$0", "Free", "-90%"): a price, a cost, a saving
+//   emoji   : one emoji (`emoji`), a label under it optional: a feeling (🔥 💀 🤯 🐌 🚀 👀)
+//   arrow   : a word with a hand-drawn arrow curving down to the head ("no", "this one")
+// Placement: `pos: "top"` (default) the zone above the head; "left" / "right" beside the body at shoulder height.
+// Never on the face. On a stacked card a `sticker` field draws one on the card's top corner (drawSplit / drawStack).
+const STICKER_KINDS = ['rip', 'stamp', 'burst', 'bubble', 'warning', 'loading', 'error', 'check', 'cross', 'sticky', 'tag', 'emoji', 'arrow'];
 function stickerZone(b) {
   const head = headTopSpan(b), top = H * (V ? .085 : .07);
   return { top, bottom: Math.max(top + 160 * U, head - 12 * U) };
 }
-OVER.sticker = function (g, t, b, xf) {
-  const at = b.at ?? b.start, k = prog(t, at - .05, .45), env = 1 - eIn(prog(t, b.end - .22, .22)); if (k <= 0 || env <= 0) return;
-  const kind = b.kind || 'rip', z = stickerZone(b), side = b.side === 'left' ? -1 : b.side === 'right' ? 1 : 0;
-  g.save(); g.globalAlpha = env;
-  if (kind === 'arrow') { doodleArrow(g, t, b, at, xf, z); g.restore(); return; }
-  const zh = z.bottom - z.top, size = Math.min(kind === 'rip' ? W * (V ? .42 : .2) : W * (V ? .56 : .3), (kind === 'rip' ? zh / 1.18 : zh * 1.6));
-  const cx = W / 2 + side * W * (V ? .2 : .26), cy = b.y != null ? H * b.y : (z.top + z.bottom) / 2;
-  if (kind === 'stamp') {   // slams down from big to its size, a small kick at the landing
-    const kk = eOut5(clamp(k * 2.2)), s = lerp(1.9, 1, kk), rot = (b.rot ?? -8) * DEG + (1 - kk) * .12;
-    g.translate(cx, cy); g.rotate(rot); g.scale(s, s); g.globalAlpha *= clamp(k * 4);
-    g.font = font(size * .2, 800); const tx = String(b.text || 'NEW').toUpperCase(), tw = Math.min(size * .9, g.measureText(tx).width), sc = Math.min(1, size * .9 / g.measureText(tx).width);
-    const bw = tw + size * .16, bh = size * .3;
-    shadow(g, 24 * U, 8 * U, .35); g.fillStyle = '#fff'; roundRect(g, -bw / 2, -bh / 2, bw, bh, 18 * U); g.fill(); noShadow(g);
-    g.strokeStyle = C.accent; g.lineWidth = 9 * U; roundRect(g, -bw / 2, -bh / 2, bw, bh, 18 * U); g.stroke();
-    g.lineWidth = 3 * U; roundRect(g, -bw / 2 + 14 * U, -bh / 2 + 14 * U, bw - 28 * U, bh - 28 * U, 10 * U); g.stroke();
-    g.fillStyle = C.accent; g.textAlign = 'center'; g.textBaseline = 'middle'; g.scale(sc, 1); txt(g, tx, 0, size * .01);
-    g.restore(); return;
+// the art of a sticker, centred on (0, 0), about s wide; t for the kinds that move
+function stickerArt(g, t, b, s, at) {
+  const kind = b.kind || 'rip', ink = '#1E1E1E', text = String(b.text || '');
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineCap = 'round';
+  const fitText = (str, w, size, weight = 800, fam = SANS, lines = 2) => { const f = fitWrap(g, str, w, size, weight, fam, lines, 14 * U); g.font = font(f.size, weight, fam); return f; };
+  const lines = (f, y, lh = 1.04) => f.lines.forEach((ln, i) => txt(g, ln, 0, y + (i - (f.lines.length - 1) / 2) * f.size * lh));
+  if (kind === 'rip') {
+    const w = s, h = s * 1.18;
+    g.beginPath(); g.moveTo(-w / 2, h / 2); g.lineTo(-w / 2, -h / 2 + w / 2); g.arc(0, -h / 2 + w / 2, w / 2, Math.PI, 0); g.lineTo(w / 2, h / 2); g.closePath();
+    g.fillStyle = '#D6D5D0'; g.fill(); g.strokeStyle = ink; g.lineWidth = 6 * U; g.stroke();
+    g.strokeStyle = 'rgba(30,30,30,.55)'; g.lineWidth = 3.5 * U; g.beginPath(); g.moveTo(w * .18, -h / 2 + w * .1); g.lineTo(w * .1, -h / 2 + w * .2); g.lineTo(w * .2, -h / 2 + w * .27); g.stroke();
+    g.fillStyle = ink; g.font = font(w * .3, 700, SERIF); txt(g, 'RIP', 0, -h * .18);
+    const f = fitText(text, w * .8, w * .13, 700, SERIF); lines(f, h * .02, 1.05);
+    if (b.sub) { g.font = font(w * .095, 700, SERIF); txt(g, b.sub, 0, h * .2 + (f.lines.length - 1) * f.size * .5); }
+    const fy = h * .39, pr = w * .045; g.strokeStyle = ink; g.lineWidth = 3 * U; g.fillStyle = '#fff';
+    for (let i = 0; i < 5; i++) { const a = i * Math.PI * 2 / 5 - Math.PI / 2; g.beginPath(); g.arc(Math.cos(a) * pr * 1.2, fy + Math.sin(a) * pr * 1.2, pr, 0, Math.PI * 2); g.fill(); g.stroke(); }
+    g.beginPath(); g.arc(0, fy, pr * .7, 0, Math.PI * 2); g.fillStyle = ink; g.fill();
+  } else if (kind === 'stamp') {
+    const tx = (text || 'NEW').toUpperCase(); g.font = font(s * .22, 800); const sc = Math.min(1, s * .86 / g.measureText(tx).width), bw = s, bh = s * .34;
+    g.fillStyle = '#fff'; roundRect(g, -bw / 2, -bh / 2, bw, bh, 18 * U); g.fill();
+    g.strokeStyle = C.accent; g.lineWidth = 9 * U; g.stroke(); g.lineWidth = 3 * U; roundRect(g, -bw / 2 + 14 * U, -bh / 2 + 14 * U, bw - 28 * U, bh - 28 * U, 10 * U); g.stroke();
+    g.fillStyle = C.accent; g.save(); g.scale(sc, 1); txt(g, tx, 0, s * .01); g.restore();
+  } else if (kind === 'burst') {
+    const n = 14, r0 = s * .5, r1 = s * .38; g.beginPath();
+    for (let i = 0; i < n * 2; i++) { const a = i * Math.PI / n - Math.PI / 2, r = i % 2 ? r1 : r0; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+    g.closePath(); g.fillStyle = b.color || C.yellow; g.fill(); g.strokeStyle = ink; g.lineWidth = 5 * U; g.stroke();
+    g.fillStyle = ink; const f = fitText(text || 'WOW', s * .56, s * .24, 800, SANS, 2); lines(f, s * .01, .98);
+  } else if (kind === 'bubble') {
+    g.font = font(s * .14, 800); const f = fitWrap(g, text, s * .82, s * .14, 800, SANS, 3, 14 * U), w = s, h = Math.max(s * .42, f.lines.length * f.size * 1.1 + s * .18);
+    g.beginPath(); g.ellipse(0, 0, w / 2, h / 2, 0, 0, Math.PI * 2); g.fillStyle = '#fff'; g.fill();
+    g.beginPath(); const tl = b.side === 'left' ? 1 : -1; g.moveTo(tl * w * .12, h * .4); g.lineTo(tl * w * .3, h * .78); g.lineTo(tl * w * .28, h * .36); g.closePath(); g.fill();
+    g.strokeStyle = ink; g.lineWidth = 5 * U; g.beginPath(); g.ellipse(0, 0, w / 2, h / 2, 0, 0, Math.PI * 2); g.stroke();
+    g.font = font(f.size, 800); g.fillStyle = ink; lines(f, 0, 1.06);
+  } else if (kind === 'warning') {
+    const r = s * .36, cy = -s * .12;
+    g.beginPath(); g.moveTo(0, cy - r); g.lineTo(r * 1.05, cy + r * .78); g.lineTo(-r * 1.05, cy + r * .78); g.closePath(); g.fillStyle = '#FFC400'; g.fill(); g.strokeStyle = ink; g.lineWidth = 9 * U; g.stroke();
+    g.fillStyle = ink; g.font = font(r * .95, 800); txt(g, '!', 0, cy + r * .2);
+    if (text) { g.font = font(s * .12, 800); const f = fitWrap(g, text.toUpperCase(), s * .92, s * .12, 800, SANS, 1, 14 * U), pw = Math.min(s, g.measureText(f.lines[0]).width + s * .14), py = cy + r * .78 + s * .16;
+      g.fillStyle = ink; roundRect(g, -pw / 2, py - s * .09, pw, s * .18, 10 * U); g.fill(); g.font = font(f.size, 800); g.fillStyle = '#FFC400'; txt(g, f.lines[0], 0, py + 2 * U); }
+  } else if (kind === 'loading') {
+    const w = s, h = s * .42, v = clamp(b.value ?? .07) * eOut(prog(t, at, 1.2)) + .01 * Math.sin(t * 3);
+    g.fillStyle = '#17181C'; roundRect(g, -w / 2, -h / 2, w, h, 22 * U); g.fill();
+    g.save(); g.translate(-w / 2 + h * .32, -h * .12); g.rotate(t * 5); g.strokeStyle = '#fff'; g.lineWidth = 6 * U; g.beginPath(); g.arc(0, 0, h * .14, 0, Math.PI * 1.4); g.stroke(); g.restore();
+    g.textAlign = 'left'; g.fillStyle = '#fff'; const f = fitText(text || 'Loading...', w - h * .65, h * .2, 700, SANS, 1); txt(g, f.lines[0], -w / 2 + h * .55, -h * .12);
+    g.textAlign = 'right'; g.font = font(h * .17, 700); g.fillStyle = 'rgba(255,255,255,.6)'; txt(g, `${Math.round(clamp(v) * 100)}%`, w / 2 - h * .2, h * .22);
+    const bx = -w / 2 + h * .2, bw = w - h * .8, by = h * .17; g.fillStyle = 'rgba(255,255,255,.14)'; roundRect(g, bx, by, bw, h * .1, h * .05); g.fill();
+    g.fillStyle = C.accent; roundRect(g, bx, by, Math.max(h * .1, bw * clamp(v)), h * .1, h * .05); g.fill();
+  } else if (kind === 'error') {
+    const w = s, h = s * .56; g.fillStyle = '#F6F6F6'; roundRect(g, -w / 2, -h / 2, w, h, 20 * U); g.fill(); g.strokeStyle = 'rgba(0,0,0,.15)'; g.lineWidth = 2 * U; g.stroke();
+    const ix = -w / 2 + h * .26, iy = -h * .17; g.fillStyle = C.red; g.beginPath(); g.arc(ix, iy, h * .14, 0, Math.PI * 2); g.fill(); g.fillStyle = '#fff'; g.font = font(h * .2, 800); txt(g, '!', ix, iy + 2 * U);
+    g.textAlign = 'left'; g.fillStyle = ink; const f = fitText(text || 'Error', w - h * .6, h * .14, 800, SANS, 1); txt(g, f.lines[0], ix + h * .22, iy - (b.sub ? h * .06 : 0));
+    if (b.sub) { const f2 = fitText(b.sub, w - h * .6, h * .1, 500, SANS, 1); g.fillStyle = C.ink2; txt(g, f2.lines[0], ix + h * .22, iy + h * .1); }
+    const bw = h * .62, bh = h * .2; g.fillStyle = '#2F6BFF'; roundRect(g, w / 2 - bw - h * .14, h / 2 - bh - h * .12, bw, bh, bh / 2); g.fill();
+    g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = font(bh * .5, 700); txt(g, 'OK', w / 2 - bw / 2 - h * .14, h / 2 - bh / 2 - h * .12 + 1 * U);
+  } else if (kind === 'check' || kind === 'cross') {
+    const r = s * .32, cy = text ? -s * .1 : 0; g.fillStyle = kind === 'check' ? C.green : C.red; g.beginPath(); g.arc(0, cy, r, 0, Math.PI * 2); g.fill();
+    drawTick(g, 0, cy, r * .62, prog(t, at + .1, .3), '#fff', kind === 'cross');
+    if (text) { g.fillStyle = ink; const f = fitText(text, s * .95, s * .14, 800, SANS, 1); g.fillStyle = '#fff'; const pw = g.measureText(f.lines[0]).width + s * .12;
+      g.fillStyle = ink; roundRect(g, -pw / 2, cy + r + s * .04, pw, s * .2, 10 * U); g.fill(); g.fillStyle = '#fff'; txt(g, f.lines[0], 0, cy + r + s * .14 + 1 * U); }
+  } else if (kind === 'sticky') {
+    const w = s * .9; g.fillStyle = '#FFE066'; g.fillRect(-w / 2, -w / 2, w, w); g.fillStyle = 'rgba(0,0,0,.06)'; g.fillRect(-w / 2, w * .3, w, w * .2);
+    g.fillStyle = 'rgba(255,255,255,.55)'; g.save(); g.rotate(-.08); g.fillRect(-w * .2, -w / 2 - w * .07, w * .4, w * .14); g.restore();
+    g.fillStyle = ink; const f = fitText(text, w * .8, w * .17, 700, SANS, 4); lines(f, 0, 1.12);
+  } else if (kind === 'tag') {
+    const w = s, h = s * .46; g.beginPath(); g.moveTo(-w / 2 + h * .45, -h / 2); g.lineTo(w / 2, -h / 2); g.lineTo(w / 2, h / 2); g.lineTo(-w / 2 + h * .45, h / 2); g.lineTo(-w / 2, 0); g.closePath();
+    g.fillStyle = b.color || C.accent; g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(-w / 2 + h * .38, 0, h * .09, 0, Math.PI * 2); g.fill();
+    const f = fitText(text || '$0', w - h * .9, h * .5, 800, SANS, 1); txt(g, f.lines[0], h * .2, 2 * U);
+  } else if (kind === 'emoji') {
+    g.font = `${Math.round(s * .72)}px "Apple Color Emoji", "Noto Color Emoji", "Segoe UI Emoji", sans-serif`; txt(g, b.emoji || '🔥', 0, text ? -s * .1 : s * .02);
+    if (text) { const f = fitText(text, s * 1.1, s * .17, 800, SANS, 1); const pw = g.measureText(f.lines[0]).width + s * .14; g.fillStyle = ink; roundRect(g, -pw / 2, s * .3, pw, s * .23, 12 * U); g.fill(); g.fillStyle = '#fff'; txt(g, f.lines[0], 0, s * .415 + 1 * U); }
   }
-  // rip: a tombstone with a white sticker rim, landing with a bounce and a small turn
-  const w = size, h = size * 1.18, s = eBack(clamp(k)), rot = ((b.rot ?? (side < 0 ? 5 : -5)) + (1 - eOut(k)) * -10) * DEG;
-  g.translate(cx, cy); g.rotate(rot); g.scale(s, s); g.globalAlpha *= clamp(k * 3);
-  const stone = () => { g.beginPath(); g.moveTo(-w / 2, h / 2); g.lineTo(-w / 2, -h / 2 + w / 2); g.arc(0, -h / 2 + w / 2, w / 2, Math.PI, 0); g.lineTo(w / 2, h / 2); g.closePath(); };
-  shadow(g, 30 * U, 10 * U, .35); stone(); g.strokeStyle = '#fff'; g.lineWidth = 26 * U; g.lineJoin = 'round'; g.stroke(); noShadow(g);
-  stone(); g.fillStyle = '#D6D5D0'; g.fill(); g.strokeStyle = '#1E1E1E'; g.lineWidth = 6 * U; g.stroke();
-  g.strokeStyle = 'rgba(30,30,30,.55)'; g.lineWidth = 3.5 * U; g.beginPath(); g.moveTo(w * .18, -h / 2 + w * .1); g.lineTo(w * .1, -h / 2 + w * .2); g.lineTo(w * .2, -h / 2 + w * .27); g.stroke();
-  g.fillStyle = '#1E1E1E'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.font = font(w * .3, 700, SERIF); txt(g, 'RIP', 0, -h * .18);
-  const f = fitWrap(g, String(b.text || ''), w * .8, w * .13, 700, SERIF, 2, 18 * U); g.font = font(f.size, 700, SERIF);
-  f.lines.forEach((ln, i) => txt(g, ln, 0, h * .02 + (i - (f.lines.length - 1) / 2) * f.size * 1.05));
-  if (b.sub) { g.font = font(w * .095, 700, SERIF); txt(g, b.sub, 0, h * .2 + (f.lines.length - 1) * f.size * .5); }
-  // a doodled flower at the foot
-  const fx = 0, fy = h * .39, pr = w * .045; g.strokeStyle = '#1E1E1E'; g.lineWidth = 3 * U; g.fillStyle = '#fff';
-  for (let i = 0; i < 5; i++) { const a = i * Math.PI * 2 / 5 - Math.PI / 2; g.beginPath(); g.arc(fx + Math.cos(a) * pr * 1.2, fy + Math.sin(a) * pr * 1.2, pr, 0, Math.PI * 2); g.fill(); g.stroke(); }
-  g.beginPath(); g.arc(fx, fy, pr * .7, 0, Math.PI * 2); g.fillStyle = '#1E1E1E'; g.fill();
+}
+// a sticker at (cx, cy), about s wide: the art with a white die-cut rim (the art's silhouette grown by `rim`) and a
+// shadow, landing with a bounce (a stamp slams down) and swaying a little while it is up
+function drawSticker(g, t, b, cx, cy, s, at, env = 1) {
+  const k = prog(t, at - .05, .45); if (k <= 0 || env <= 0) return;
+  const pad = s * .55, cw = s + pad * 2, ch = s * 1.6 + pad * 2, key = 'stk' + (b.i ?? '') + (b.kind || '') + Math.round(s);
+  const art = scratch(key + 'a', cw, ch), a = clear(art); a.save(); a.translate(cw / 2, ch / 2); stickerArt(a, t, b, s, at); a.restore();
+  const rim = clear(scratch(key + 'r', cw, ch)), r = Math.max(8, s * .045);
+  for (let i = 0; i < 16; i++) { const an = i * Math.PI / 8; rim.drawImage(art, Math.cos(an) * r, Math.sin(an) * r); }
+  rim.globalCompositeOperation = 'source-in'; rim.fillStyle = '#fff'; rim.fillRect(0, 0, cw, ch); rim.globalCompositeOperation = 'source-over'; rim.drawImage(art, 0, 0);
+  const stamp = b.kind === 'stamp', kk = stamp ? eOut5(clamp(k * 2.2)) : eBack(clamp(k));
+  const sc = stamp ? lerp(1.9, 1, kk) : kk, rot = ((b.rot ?? (b.kind === 'stamp' ? -8 : ((b.i ?? 0) % 2 ? 6 : -6))) + (stamp ? 0 : (1 - eOut(k)) * -12) + Math.sin((t - at) * 1.6) * 1.2) * DEG;
+  g.save(); g.globalAlpha *= env * clamp(k * (stamp ? 4 : 3)); g.translate(cx, cy); g.rotate(rot); g.scale(sc, sc);
+  shadow(g, 28 * U, 10 * U, .38); g.drawImage(rim.canvas || scratch(key + 'r', cw, ch), -cw / 2, -ch / 2); noShadow(g);
   g.restore();
+}
+OVER.sticker = function (g, t, b, xf) {
+  const at = b.at ?? b.start, env = 1 - eIn(prog(t, b.end - .22, .22)); if (t < at - .05 || env <= 0) return;
+  const kind = b.kind || 'rip', z = stickerZone(b);
+  if (kind === 'arrow') { g.save(); g.globalAlpha = env; doodleArrow(g, t, b, at, xf, z); g.restore(); return; }
+  const wide = ['loading', 'error', 'tag', 'stamp', 'bubble'].includes(kind), tall = kind === 'rip' ? 1.2 : ['sticky', 'burst', 'emoji', 'check', 'cross', 'warning'].includes(kind) ? 1 : .6;
+  // above the head unless the head leaves too little room there: then beside the body
+  let pos = b.pos || 'top';
+  if (pos === 'top' && b.y == null && (z.bottom - z.top) / tall < W * (V ? .3 : .14)) pos = b.side === 'left' ? 'left' : 'right';
+  let cx, cy, s;
+  if (pos === 'left' || pos === 'right') {   // beside the body, at shoulder height
+    const sd = pos === 'left' ? -1 : 1, hb = headBox(at, presenterXf(at)); s = (b.size || (wide ? .4 : .3)) * W; cx = W / 2 + sd * (W / 2 - s * .62);
+    // under the jaw line, so it never touches the face, and above the platforms' bottom bar
+    cy = b.y != null ? H * b.y : clamp(Math.max(H * (V ? .6 : .62), hb.cy + hb.h * .75 + s * .45), H * .3, H - 400 * U - s * .2);
+  } else {
+    const zh = z.bottom - z.top, side = b.side === 'left' ? -1 : b.side === 'right' ? 1 : 0;
+    s = Math.min((b.size || (wide ? .56 : .42)) * W * (V ? 1 : .5), zh / tall); cx = W / 2 + side * W * (V ? .2 : .26); cy = b.y != null ? H * b.y : (z.top + z.bottom) / 2;
+  }
+  drawSticker(g, t, b, cx, cy, s, at, env);
 };
 // a word up beside the head and a hand-drawn arrow that draws itself down to the top of the head
 function doodleArrow(g, t, b, at, xf, z) {
@@ -216,7 +298,7 @@ function floatCaptions(g, t, c) {
 const SP = (() => {
   // the card's half is the larger one (Nerd 07.12: no empty stage around the cards); the window still shows head and shoulders
   const wx = W * .035, ww = W - wx * 2, wy = H * .565, wh = H * .41;
-  return { top: H * .15, bottom: H * .55, h: H * .085, win: { x: wx, y: wy, w: ww, h: wh, r: 40 * U } };
+  return { top: H * .15, bottom: H * .52, h: H * .085, win: { x: wx, y: wy, w: ww, h: wh, r: 40 * U } };
 })();
 async function drawSplit(g, t, b) {
   const prev = BEATS.filter(x => x._full && x !== b && touching(x, b)).pop(), next = BEATS.find(x => x._full && x !== b && touching(b, x));
@@ -238,9 +320,40 @@ async function drawSplit(g, t, b) {
   const [l1, l2] = headOf(b), same = prev && isStack(prev) && headOf(prev).join('|') === [l1, l2].join('|'), from = b.start - .05;
   const tmp = scratch('lockMeasure', 8, 8).getContext('2d'), m = lockupSize(tmp, l1, l2, W * .9, 92 * U);
   drawLockup(g, l1, l2, W / 2, Math.max(H * .075, SP.top - 24 * U - m.h), W * .9, 92 * U, same ? 1 : prog(t, from, .3), same ? 1 : prog(t, from + .12, .4), { shadow: false });
-  await drawWindow(g, t, SP.win);
-  g.save(); g.strokeStyle = C.accent; g.lineWidth = 5 * U; roundRect(g, SP.win.x, SP.win.y, SP.win.w, SP.win.h, SP.win.r); g.stroke(); g.restore();
+  await drawPopWindow(g, t, SP.win);
+  if (b.sticker) { const st = { kind: 'burst', ...b.sticker, i: b.i }, sa = st.at ?? (b.start + .5);   // a sticker on the card's top corner
+    const ss = (st.size || .3) * W; drawSticker(g, t, st, W * (st.side === 'left' ? .17 : .83), SP.top + ss * .55, ss, sa, 1 - eIn(prog(t, b.end - .2, .2))); }
   windowWords(g, t);
+}
+// the presenter's window with the head breaking out of its top edge (Nerd 07.12, as in the reference: the matte lifts
+// her out of the frame). The take is framed so the top of the head sits ~POP px above the window; what of her is
+// above the window's top edge is drawn from the matte over the stage. Without a matte: the plain window.
+const POP = 78;
+let POP_AIM = null;
+function popAim() {
+  if (POP_AIM) return POP_AIM;
+  const med = a => { const v = [...a].sort((p, q) => p - q); return v[Math.floor(v.length / 2)]; };
+  return (POP_AIM = { x: AIM?.x?.length ? med(AIM.x) : FACE.cx, top: TRACK?.top?.length ? med(TRACK.top) : null });
+}
+async function drawPopWindow(g, t, w) {
+  const aim = popAim(), m = STYLE.popout === false || aim.top == null ? null : await matte(t * FPS + 1);
+  if (!m) { await drawWindow(g, t, w); g.save(); g.strokeStyle = C.accent; g.lineWidth = 5 * U; roundRect(g, w.x, w.y, w.w, w.h, w.r); g.stroke(); g.restore(); return; }
+  const img = await frame(t * FPS + 1), sw = INFO.width, sh = INFO.height, asp = w.w / w.h, ht = aim.top * sh;
+  // the widest crop that puts the face in the middle and the head top POP px above the window, inside the take
+  let cw, ch, cx, cy;
+  for (let zoom = 1; zoom <= 2.4; zoom += .04) {
+    cw = Math.min(sw, sh * asp) / zoom; ch = cw / asp; const k = w.w / cw;
+    cx = clamp(aim.x * sw, cw / 2, sw - cw / 2); cy = ht + POP * U / k + ch / 2;
+    if (cy + ch / 2 <= sh && Math.abs(cx - aim.x * sw) < cw * .12) break;
+  }
+  cy = Math.min(cy, sh - ch / 2);
+  const k = w.w / cw, ox = w.x - (cx - cw / 2) * k, oy = w.y - (cy - ch / 2) * k;
+  g.save(); shadow(g, 40 * U, 16 * U, .3); g.fillStyle = '#222'; roundRect(g, w.x, w.y, w.w, w.h, w.r); g.fill(); noShadow(g);
+  roundRect(g, w.x, w.y, w.w, w.h, w.r); g.clip(); g.drawImage(img, ox, oy, sw * k, sh * k); g.restore();
+  g.save(); g.strokeStyle = C.accent; g.lineWidth = 5 * U; roundRect(g, w.x, w.y, w.w, w.h, w.r); g.stroke(); g.restore();
+  // her, cut out by the matte, over the window's top edge (and its rim)
+  const c = clear(L.cut); c.drawImage(img, ox, oy, sw * k, sh * k); c.globalCompositeOperation = 'destination-in'; c.drawImage(m, ox, oy, sw * k, sh * k); c.globalCompositeOperation = 'source-over';
+  g.save(); g.beginPath(); g.rect(w.x, 0, w.w, w.y + w.r); g.clip(); g.drawImage(L.cut, 0, 0); g.restore();
 }
 function windowWords(g, t) {
   const c = CHUNKS.find(x => t >= x.s - .02 && t < x.until); if (!c) return;

@@ -11,6 +11,7 @@ from pathlib import Path
 
 FULL = {"title", "list", "compare", "search", "stat", "mindmap", "quote", "image", "bars", "donut", "table", "roadmap", "photo", "video", "split", "post", "phone", "endscreen", "code", "notify", "cards", "meter", "apps", "tweet", "chat", "flow", "timer", "browser", "calendar", "big", "beforeafter", "logos", "swap", "article"}
 OVER = {"words", "callout", "subscribe", "punch", "tiles", "lockup", "sticker", "inset"}   # lockup / sticker / inset: creator.js
+STICKERS = ("rip", "stamp", "burst", "bubble", "warning", "loading", "error", "check", "cross", "sticky", "tag", "emoji", "arrow")   # creator.js
 TRANS = {"cut", "blur", "zoom", "leak", "flash", "fade", "whip", "slide", "push3d"}   # whip/slide/push3d play as blur
 
 
@@ -58,8 +59,10 @@ def main():
             if len(b.get("items") or []) > 3: Wn(f"{tag}: more than 3 lines in one words panel")
         if b["type"] == "lockup" and not (str(b.get("text") or "").strip() or str(b.get("mark") or "").strip()): E(f"{tag}: a lockup needs text or mark")
         if b["type"] == "lockup" and max(len(str(b.get(k) or "").split()) for k in ("text", "mark")) > 4: Wn(f"{tag}: a lockup line is long (> 4 words): it is a title, not a sentence")
-        if b["type"] == "sticker" and b.get("kind", "rip") not in ("rip", "arrow", "stamp"): E(f"{tag}: sticker kind '{b.get('kind')}' unknown (rip, arrow, stamp)")
-        if b["type"] == "sticker" and not str(b.get("text") or "").strip(): E(f"{tag}: a sticker needs its text")
+        if b["type"] == "sticker" and b.get("kind", "rip") not in STICKERS: E(f"{tag}: sticker kind '{b.get('kind')}' unknown ({', '.join(STICKERS)})")
+        if b["type"] == "sticker" and b.get("kind") not in ("emoji", "check", "cross", "warning") and not str(b.get("text") or "").strip(): E(f"{tag}: a sticker needs its text")
+        if b["type"] == "sticker" and b.get("kind") == "emoji" and not str(b.get("emoji") or "").strip(): E(f"{tag}: an emoji sticker needs its emoji")
+        if isinstance(b.get("sticker"), dict) and b["sticker"].get("kind", "burst") not in STICKERS: E(f"{tag}: sticker kind '{b['sticker'].get('kind')}' unknown")
         if b["type"] == "inset" and not str(b.get("head") or b.get("text") or "").strip(): E(f"{tag}: an inset needs its head")
         items = b.get("items") or b.get("nodes") or []
         for c in ("left", "right"):
@@ -105,6 +108,9 @@ def main():
     for x, y in zip(fulls, fulls[1:]):
         if x["type"] == y["type"] and x["type"] not in ("tweet", "article", "photo", "video", "image"):
             E(f"{x['type']}@{x['start']} and {y['type']}@{y['start']}: the same card twice in a row; pick another card for one of them")
+    kinds = [b.get("kind", "rip") for b in beats if b.get("type") == "sticker"]
+    for x, y in zip(kinds, kinds[1:]):
+        if x == y: Wn(f"two '{x}' stickers in a row: vary the stickers"); break
     from collections import Counter
     most = max(2, round((dur or 60) / 25))
     for kind, n in Counter(b["type"] for b in fulls if b["type"] not in ("tweet", "article", "photo", "video", "image")).items():
