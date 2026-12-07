@@ -39,7 +39,7 @@ function buildBeats() {
   });
   // close short gaps and overlaps between full-screen beats
   // (a gap that holds words beside the presenter is meant to be on the presenter: it stays)
-  const holdsWords = (a, n) => beats.some(w => !FULL.has(w.type) && ['words', 'punch', 'tiles'].includes(w.type) && w.end > a.end + .3 && w.start < n.start - .3);   // a punchline or badges on the presenter keep the gap (Lera's "Here's the real story.")
+  const holdsWords = (a, n) => beats.some(w => !FULL.has(w.type) && ['words', 'punch', 'tiles', 'lockup', 'sticker', 'inset'].includes(w.type) && w.end > a.end + .3 && w.start < n.start - .3);   // a punchline or badges on the presenter keep the gap (Lera's "Here's the real story.")
   for (let i = 0; i + 1 < full.length; i++) { const a = full[i], n = full[i + 1]; if (n.start - a.end < (holdsWords(a, n) ? MIN_SHOT : GAP_CLOSE)) a.end = n.start; }
   if (full[0] && full[0].start < 1) full[0].start = 0;
   // the end screen: only when the plan asks for it ("endscreen": {...}); by default the film ends on the last line
@@ -180,6 +180,7 @@ const clean = w => (PLAN.captions?.upper ? w.toUpperCase() : w).replace(/[.,;:!?
 function captions(g, t, hide) {
   const c = CHUNKS.find(c => t >= c.s - .02 && t < c.until); if (!c || hide) return;
   if (PLAN.captions?.look === 'soft') return softCaptions(g, t, c);
+  if (PLAN.captions?.look === 'float') return floatCaptions(g, t, c);   // the creator look: words beside the head (creator.js)
   const size = (PLAN.captions?.size || 84) * U, y = capY(t, size, PLAN.captions?.y || .7), pop = 1 + .07 * (1 - eOut(prog(t, c.s, .14)));
   g.save(); g.translate(W / 2, y); g.scale(pop, pop); g.font = font(size, 800); g.textAlign = 'left'; g.textBaseline = 'middle'; g.lineJoin = 'round';
   const text = c.words.map(w => clean(w.w)), sp = g.measureText(' ').width, widths = text.map(x => g.measureText(x).width);
@@ -237,6 +238,7 @@ async function seek(t) {
   if (!drawn) { const b = active.find(x => t >= x.start && t < x.end) || null; await drawState(ctx, t, b); }
   for (const a of PLAN.accents || []) { if (t >= a.t && t < a.t + (a.d || .6)) { const k = (t - a.t) / (a.d || .6); if (a.type === 'leak') lightLeak(ctx, k); if (a.type === 'flash') flash(ctx, Math.sin(Math.PI * k) * .9); } }
   if (PLAN.captions?.enabled ?? V) captions(ctx, t, textOnScreen(t, active));
+  if (PLAN.vfx?.intro === 'pixel') pixelIntro(ctx, t);   // the creator look's opening (creator.js)
   grain(ctx, t, PLAN.vfx?.grain ?? 0);   // off unless asked: the picture stays clean (Lera 2026-12-02)
   if (CHECK) {   // text that leaves the frame (or sits within 12 px of its edge) while it is readable
     const m = 12 * U; window.BAD = inTransition ? [] : (ctx.canvas.__boxes || []).filter(b => b.a > .35).filter(b => b.pts.some(([x, y]) => x < m || x > W - m || y < m || y > H - m)).map(b => { const xs = b.pts.map(p => p[0]), ys = b.pts.map(p => p[1]); return [b.s, [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)].map(v => Math.round(v)).join(',')]; });
@@ -293,6 +295,10 @@ function buildCues() {
     if (b.type === 'beforeafter') { add(b.before?.at ?? (b.start + .3), 'pop', { g: .6 }); add(b.after?.at ?? (b.start + 1.6), 'pop', { g: .75 }); }
     if (b.type === 'browser') { const u = b.url || ''; add(b.start + .3, 'key', { len: u.length / (b.cps || 22), n: u.length, g: .5 }); }
     if (b.toast) add(b.toast.at ?? (b.start + 1.2), 'chime', { g: .55 });
+    // the creator look's overlays (creator.js)
+    if (b.type === 'lockup') { add((b.at ?? b.start) - .1, 'whoosh', { len: .35, g: .5 }); add((b.at ?? b.start) + .12, 'pop', { g: .7 }); }
+    if (b.type === 'inset') { add(b.start - .05, 'whoosh', { len: .45, g: .55 }); add(b.end - .3, 'whoosh', { len: .4, g: .45 }); }
+    if (b.type === 'sticker') add((b.at ?? b.start) + (b.kind === 'stamp' ? .08 : 0), b.kind === 'stamp' ? 'hit' : b.kind === 'arrow' ? 'whoosh' : 'pop', { g: .7, len: .4 });
   }
   for (const k of TALK) if (k.snap) add(k.t, 'whoosh', { len: .25, g: .3 });
   for (const a of PLAN.accents || []) add(a.t, a.type === 'flash' ? 'hit' : 'whoosh', { len: a.d || .6, g: .5 });
@@ -309,6 +315,8 @@ async function loadStyle() {
   STYLE = st;
   if (st.colors) C = { ...C, ...st.colors };
   if (st.captions) PLAN.captions = { ...st.captions, ...(PLAN.captions || {}) };
+  // the look's defaults for the plan (vfx, transitions, jumpzoom...): the plan's own values win
+  for (const [k, v] of Object.entries(st.plan || {})) PLAN[k] = v && typeof v === 'object' && !Array.isArray(v) ? { ...v, ...(PLAN[k] || {}) } : (PLAN[k] ?? v);
   const face = async (fam, file, weights) => { for (const w of weights) { const f = new FontFace(fam, `url(/style/${name}/${file})`, { weight: String(w) }); await f.load(); document.fonts.add(f); } };
   if (st.fonts?.head) { await face('StyleHead', st.fonts.head, [800]); HEAD = 'StyleHead, ' + HEAD; }
   if (st.fonts?.body) { await face('StyleBody', st.fonts.body, [500, 600, 700, 800]); SANS = 'StyleBody, ' + SANS; }

@@ -147,6 +147,9 @@ holds with a slow orbit and push-in and hands over with a soft blur. `vfx.depth`
 | `words` + `style: "headline"` | `text`, `mark?` (word(s) with a marker) | one line on a white band across the lower third (9:16: up to two lines above the head, captions on), each word landing as it is spoken. For the video's opening line |
 | `callout` | `text`, `side: left/right` | a label with a drawn arrow to the presenter |
 | `subscribe` | — | a Subscribe pill clicked by a cursor (the end screen already has one) |
+| `lockup` | `text`, `mark`, `at?`, `logo?`, `kicker?`, `behind?` | a heavy white line over a serif line on an accent band, above the head and tucked behind it; the camera goes wide while it is up (`references/style-creator.md`) |
+| `sticker` | `kind: rip/arrow/stamp`, `text`, `sub?`, `at?`, `side?`, `y?` | a tombstone sticker (something is over), a word with a hand-drawn arrow down to the head, a stamp slammed on (a verdict); above the head |
+| `inset` | `head` ("first line\|band line"), `at?` | the presenter pulled back into a rounded card on a dark stage, the lockup over its top: a turn to a new part |
 
 ## `accents`
 

@@ -23,7 +23,10 @@ meme clips (copyright strikes), no generated images; the user's own screenshots 
 
 The look described here is the `clean` style, the default. Other looks for talking-head edits are added as folders in
 `styles/` (tokens in `style.json`, rules in a markdown file; `styles/README.md`); a plan picks one with
-`"style": "<name>"`. Ask which look the user wants only when more than one is available.
+`"style": "<name>"`. Ask which look the user wants only when more than one is available. Available: `clean` and
+`creator` (the presenter keeps the frame: title lockups tucked behind the head, words floating beside it, stickers and
+doodles, an inset for a new part, cards on a dark split over the presenter; read `references/style-creator.md` before
+planning in it). The overlays `lockup`, `sticker` and `inset` work in every style.
 
 ## What you need
 

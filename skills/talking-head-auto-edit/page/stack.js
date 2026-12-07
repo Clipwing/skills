@@ -17,6 +17,8 @@ const ST = (() => {
   return { h1: H * .093, h2: H * .143, top: H * .185, bottom: H * .545, cap: H * .574, win: { x: (W - ww) / 2, y: wy, w: ww, h: wh, r: 26 * U } };
 })();
 let STACKING = false;
+// how far a small card may grow to fill the middle tier (Nerd 07.12: less empty stage around the cards; was 1.15)
+const STACK_GROW = 1.35;
 // the UI cards are laid out on a 1080-wide card frame in both aspects (in 16:9, W-wide cards were thin strips with small print)
 const CW = 1080 * U;
 // 16:9 (03.12): the same UI cards go into a split: the presenter in a window on the left, the header and the card on
@@ -39,10 +41,12 @@ async function stackBox(b) {
     clear(c); STACKING = true;
     try { await SCENES[b.type](g, at, b); } finally { STACKING = false; }
     const d = g.getImageData(0, 0, W, H).data, step = 4;
-    for (let y = 0; y < H; y += step) for (let x = 0; x < W; x += step) if (d[(y * W + x) * 4 + 3] > 3) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    for (let y = 0; y < H; y += step) for (let x = 0; x < W; x += step) if (d[(y * W + x) * 4 + 3] > 48) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
   }
   if (x1 <= x0 || y1 <= y0) { x0 = 0; y0 = 0; x1 = W; y1 = H; }
-  const m = 40 * U;   // the soft shadow fits inside: a cut through it shows as a grey box
+  // the card's own pixels, not its soft shadow (Nerd 07.12: the shadow counted as card made every stacked card ~40 %
+  // smaller than its tier allows); the margin keeps the shadow's near part, its faint tail fades out before the cut
+  const m = 56 * U;
   return b._box = { x: Math.max(0, x0 - m), y: Math.max(0, y0 - m), w: Math.min(W, x1 + m) - Math.max(0, x0 - m), h: Math.min(H, y1 + m) - Math.max(0, y0 - m) };
 }
 
@@ -116,6 +120,7 @@ function pillCaption(g, t) {
 // one stacked frame: stage, header, the card in the middle tier, the presenter window, the pill captions
 async function drawStack(g, t, b) {
   if (!V) return drawWide(g, t, b);
+  if (isSplitLook()) return drawSplit(g, t, b);   // the creator look: card on a dark stage over the presenter (creator.js)
   const prev = BEATS.filter(x => x._full && x !== b && touching(x, b)).pop(), next = BEATS.find(x => x._full && x !== b && touching(b, x));
   g.fillStyle = C.stage || '#EEEEEC'; g.fillRect(0, 0, W, H);
   // the card: drawn on a transparent stage, cut to its content, fitted into the middle tier
@@ -125,7 +130,7 @@ async function drawStack(g, t, b) {
   try { await SCENES[b.type](sv, t, b); } finally { STACKING = false; }
   // a real post is read, so it fills the width (Nerd 03.12: too small to read); taller than the tier, it scrolls down
   // through the post while it is up, with a soft fade at the tier's bottom edge
-  const tall = b.type === 'tweet', s = tall ? Math.min(W * .96 / box.w, 1.4) : Math.min(zw / box.w, zh / box.h, b.scale || 1.15), dw = box.w * s, dh = box.h * s;
+  const tall = b.type === 'tweet', s = tall ? Math.min(W * .96 / box.w, 1.4) : Math.min(zw / box.w, zh / box.h, b.scale || STACK_GROW), dw = box.w * s, dh = box.h * s;
   const out = next && isStack(next) ? eIn(prog(t, b.end - .22, .22)) : 0;
   g.save(); g.globalAlpha = 1 - out; if (out > .02) g.filter = `blur(${(out * 10 * U).toFixed(1)}px)`;
   const cy = (ST.top + ST.bottom - tz) / 2;
@@ -173,7 +178,7 @@ async function drawWide(g, t, b) {
 // cards that share the header, so a carried-over header never moves and never sits on a taller card
 async function cardTopOf(x) {
   const tz = x.toast ? 130 * U : 0, box = await stackBox(x), zw = W * .92, zh = ST.bottom - ST.top - tz, tall = x.type === 'tweet';
-  const s = tall ? Math.min(W * .96 / box.w, 1.4) : Math.min(zw / box.w, zh / box.h, x.scale || 1.15), dh = box.h * s;
+  const s = tall ? Math.min(W * .96 / box.w, 1.4) : Math.min(zw / box.w, zh / box.h, x.scale || STACK_GROW), dh = box.h * s;
   return tall && dh > zh ? ST.top : (ST.top + ST.bottom - tz) / 2 - dh / 2;
 }
 async function chainTop(b) {
@@ -407,7 +412,7 @@ OVER.punch = function (g, t, b) {
     ws.forEach((w, i) => {
       const mk = markKey && w.replace(new RegExp(NB, 'g'), ' ').toLowerCase().replace(/[^a-z0-9' ]/g, '') === markKey;
       g.save(); g.globalAlpha = env * k; g.translate(0, (1 - k) * 18 * U);
-      if (mk) { const mkk = eOut(prog(t, cur.a + .1, .25)); g.fillStyle = '#D9F45B'; roundRect(g, px - f.size * .12, y - f.size * .6, (wd[i] + f.size * .24) * mkk, f.size * 1.18, f.size * .12); g.fill(); g.fillStyle = mkk > .5 ? C.ink : '#fff'; }
+      if (mk) { const mkk = eOut(prog(t, cur.a + .1, .25)); g.fillStyle = C.mark || '#D9F45B'; roundRect(g, px - f.size * .12, y - f.size * .6, (wd[i] + f.size * .24) * mkk, f.size * 1.18, f.size * .12); g.fill(); g.fillStyle = mkk > .5 ? (C.markInk || C.ink) : '#fff'; }
       else { g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 20 * U; g.shadowOffsetY = 3 * U; g.fillStyle = '#fff'; }
       txt(g, w.replace(new RegExp(NB, 'g'), ' '), px, y + f.size * .03); g.restore(); px += wd[i] + sp;
     });

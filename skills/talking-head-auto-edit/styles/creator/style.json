@@ -1,0 +1,41 @@
+{
+  "name": "creator",
+  "label": "Creator",
+  "description": "A creator reel where the presenter keeps the frame: title lockups tucked behind the head, one or two words floating beside it, stickers and doodles, the presenter pulled back into a card for a new part, cards on a dark stage over the presenter's window. Rules: references/style-creator.md.",
+  "rules": "references/style-creator.md",
+  "layout": "split",
+  "colors": {
+    "paper": "#FFFFFF",
+    "paper2": "#F4F4F2",
+    "ink": "#121212",
+    "ink2": "#3A3733",
+    "mute": "#8B8782",
+    "line": "#DCD8D1",
+    "green": "#22A447",
+    "red": "#E5484D",
+    "accent": "#E3312B",
+    "mark": "#E3312B",
+    "markInk": "#FFFFFF",
+    "yellow": "#FFD43B",
+    "blue": "#2F6BFF",
+    "pills": ["#7B61FF", "#FF4FA3", "#FFB020", "#FF7A1A", "#22C55E", "#14B8E6"],
+    "hub": "#3BA9F5",
+    "chart": "#1F9E96",
+    "chart2": "#7B61FF",
+    "chart3": "#FF7A1A",
+    "stage": "#121314"
+  },
+  "captions": {
+    "look": "float",
+    "words": 2,
+    "size": 66,
+    "y": 0.66,
+    "mark": "#E3312B",
+    "markInk": "#FFFFFF",
+    "upper": false
+  },
+  "plan": {
+    "vfx": { "intro": "pixel", "introDur": 0.5 },
+    "jumpzoom": 1.12
+  }
+}

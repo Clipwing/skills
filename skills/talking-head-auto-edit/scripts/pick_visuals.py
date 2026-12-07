@@ -12,8 +12,10 @@ import argparse, json, sys
 
 KNOWN = {"list", "compare", "search", "stat", "bars", "donut", "table", "roadmap", "mindmap", "post", "phone", "code",
          "notify", "cards", "meter", "apps", "tweet", "chat", "flow", "timer", "browser", "calendar", "big",
-         "beforeafter", "logos", "punch", "quote", "title", "swap", "article"}
-SAME_AS_LAST, RECENT, RECENT_S, OVERUSED, NEW = .6, .3, 25.0, .4, .08
+         "beforeafter", "logos", "punch", "quote", "title", "swap", "article", "lockup", "sticker", "inset"}
+# variety (Nerd 07.12: "much more variety"): a type in the last 40 s costs more, a second use of a type costs, a new
+# type earns more than before (was .6, .3, 25 s, .4 after 3 uses, .08)
+SAME_AS_LAST, RECENT, RECENT_S, OVERUSED, NEW = .8, .3, 40.0, .25, .15
 REAL = .35   # a real source found for the idea (a post X confirmed, an article shot from its page) beats a drawn card (Nerd 04.12)
 
 
@@ -30,8 +32,7 @@ def pick(moments):
             if t == last:
                 s -= SAME_AS_LAST
             s -= RECENT * sum(1 for at, u in used if u == t and m["start"] - at < RECENT_S)
-            if sum(1 for _, u in used if u == t) >= 3:
-                s -= OVERUSED
+            s -= OVERUSED * sum(1 for _, u in used if u == t)
             if all(u != t for _, u in used):
                 s += NEW
             if c.get("shot") or c.get("quote_img") or c.get("posts"):

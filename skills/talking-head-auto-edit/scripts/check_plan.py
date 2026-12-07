@@ -10,7 +10,7 @@ import argparse, json, sys
 from pathlib import Path
 
 FULL = {"title", "list", "compare", "search", "stat", "mindmap", "quote", "image", "bars", "donut", "table", "roadmap", "photo", "video", "split", "post", "phone", "endscreen", "code", "notify", "cards", "meter", "apps", "tweet", "chat", "flow", "timer", "browser", "calendar", "big", "beforeafter", "logos", "swap", "article"}
-OVER = {"words", "callout", "subscribe", "punch", "tiles"}
+OVER = {"words", "callout", "subscribe", "punch", "tiles", "lockup", "sticker", "inset"}   # lockup / sticker / inset: creator.js
 TRANS = {"cut", "blur", "zoom", "leak", "flash", "fade", "whip", "slide", "push3d"}   # whip/slide/push3d play as blur
 
 
@@ -56,6 +56,11 @@ def main():
             for it in b.get("items") or []:
                 if len(str(it.get("text", "")).split()) > 5: Wn(f"{tag}: word '{it.get('text')}' is long for the words panel (> 5 words)")
             if len(b.get("items") or []) > 3: Wn(f"{tag}: more than 3 lines in one words panel")
+        if b["type"] == "lockup" and not (str(b.get("text") or "").strip() or str(b.get("mark") or "").strip()): E(f"{tag}: a lockup needs text or mark")
+        if b["type"] == "lockup" and max(len(str(b.get(k) or "").split()) for k in ("text", "mark")) > 4: Wn(f"{tag}: a lockup line is long (> 4 words): it is a title, not a sentence")
+        if b["type"] == "sticker" and b.get("kind", "rip") not in ("rip", "arrow", "stamp"): E(f"{tag}: sticker kind '{b.get('kind')}' unknown (rip, arrow, stamp)")
+        if b["type"] == "sticker" and not str(b.get("text") or "").strip(): E(f"{tag}: a sticker needs its text")
+        if b["type"] == "inset" and not str(b.get("head") or b.get("text") or "").strip(): E(f"{tag}: an inset needs its head")
         items = b.get("items") or b.get("nodes") or []
         for c in ("left", "right"):
             items = items + ((b.get(c) or {}).get("items") or [])
@@ -67,8 +72,8 @@ def main():
             if b["type"] not in ("quote", "tweet") and len(str(b.get(f, "")).split()) > 9: Wn(f"{tag}: {f} is long (> 9 words)")
     # a card that says nothing is worse than none (Nerd 03.12: "some visualizations are not informative at all")
     need = {"list": ("items", 2), "mindmap": ("nodes", 3), "bars": ("bars", 2), "donut": ("parts", 2), "table": ("rows", 2),
-            "roadmap": ("steps", 3), "flow": ("steps", 2), "apps": ("nodes", 2), "logos": ("items", 2), "meter": ("bars", 2),
-            "cards": ("items", 2), "notify": ("items", 2), "chat": ("messages", 2), "calendar": ("marks", 2), "code": ("lines", 2)}
+            "roadmap": ("steps", 3), "flow": ("steps", 3), "apps": ("nodes", 3), "logos": ("items", 2), "meter": ("bars", 2),
+            "cards": ("items", 2), "notify": ("items", 2), "chat": ("messages", 2), "calendar": ("marks", 2), "code": ("lines", 3)}
     for b in beats:
         tag = f"beat {b.get('type')} {b.get('start')}"
         if b.get("type") in need:
@@ -95,9 +100,20 @@ def main():
         if b.get("type") == "beforeafter" and not all(((b.get(k) or {}).get("text") or "").strip() for k in ("before", "after")):
             E(f"{tag}: before and after both need their text")
     fulls = [b for b in beats if b.get("type") in FULL]
+    # variety (Nerd 07.12: "much more variety in the visuals"): never the same card twice in a row, never one card
+    # type over and over, and a reel that has cards uses several kinds of them
+    for x, y in zip(fulls, fulls[1:]):
+        if x["type"] == y["type"] and x["type"] not in ("tweet", "article", "photo", "video", "image"):
+            E(f"{x['type']}@{x['start']} and {y['type']}@{y['start']}: the same card twice in a row; pick another card for one of them")
+    from collections import Counter
+    most = max(2, round((dur or 60) / 25))
+    for kind, n in Counter(b["type"] for b in fulls if b["type"] not in ("tweet", "article", "photo", "video", "image")).items():
+        if n > most: E(f"{kind} is used {n} times (at most {most} in {dur:.0f} s): vary the cards")
+    if len(fulls) >= 4 and len({b["type"] for b in fulls}) < min(5, len(fulls) - 1):
+        Wn(f"only {len({b['type'] for b in fulls})} kinds of card in {len(fulls)} cards: vary them")
     for x, y in zip(fulls, fulls[1:]):
         if y["start"] < x["end"] - .01: E(f"full-screen beats overlap: {x['type']}@{x['start']} and {y['type']}@{y['start']}")
-        elif 0.05 < y["start"] - x["end"] < 1.6: Wn(f"presenter for only {y['start'] - x['end']:.1f} s between {x['type']}@{x['start']} and {y['type']}@{y['start']}: the engine joins the two cards")
+        elif 0.05 < y["start"] - x["end"] < 1.6 and not any(o.get("type") in ("words", "punch", "tiles", "lockup", "sticker", "inset") and o["end"] > x["end"] + .3 and o["start"] < y["start"] - .3 for o in beats): Wn(f"presenter for only {y['start'] - x['end']:.1f} s between {x['type']}@{x['start']} and {y['type']}@{y['start']}: the engine joins the two cards")
     stacked = plan.get("stack") is not False   # 9:16 stack: the presenter stays in a window under the cards
     chain = fulls[:1]
     for y in ([] if stacked else fulls[1:] + [None]):

@@ -27,6 +27,10 @@ new types preferred.
 | **a ranking, many values** | "most", "top", several numbers | `bars`, `table` | — |
 | **a structure, parts of a whole** | "made of", "around", "parts", layers | `mindmap`, `apps` (hub and parts), `donut` | — |
 | **the takeaway, a punchline** | the last line, a short strong claim | `punch` over the full-frame presenter (no card) | a card |
+| **something is over, dead, replaced** | "is dead", "gone", "replaced", "no more", "RIP" | `sticker` `rip` over the presenter (no card) | a card |
+| **a verdict, a label** | "better", "free", "new", "done", "fast" | `sticker` `stamp` over the presenter, `big` | a list |
+| **a claim, a new idea said to camera** | a short strong sentence that is not the last | `lockup` (creator), `punch` | a card that repeats it |
+| **a turn to a new part** | "so now", "here's the thing", "part two" | `inset` (creator), `title` (clean 16:9) | — |
 
 Every card must inform (Nerd 03.12)
 - It shows something the viewer did not just hear as words: the names, the numbers, the steps, the parts, a before

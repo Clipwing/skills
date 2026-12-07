@@ -55,7 +55,9 @@ function presenterXf(t, opt = {}) {
   let zoom = cam.zoom * (opt.zoomMul || 1), anchorX = opt.anchorX ?? .5;
   // a words beat: the camera eases the presenter to one side, a little closer, and gives the text the other side
   const wf = opt.anchorX == null && typeof wordsFrame === 'function' ? wordsFrame(t) : null;
-  if (wf && V) zoom = lerp(zoom, Math.min(zoom, V_WORDS_ZOOM), wf.k);   // 9:16: a little wider, room above the head for the plate
+  if (wf && V) zoom = lerp(zoom, Math.min(zoom, V_WORDS_ZOOM), wf.k);
+  // a lockup or a sticker above the head (creator.js) needs the room over it: the camera goes wide while it is up
+  const ow = typeof overlayRoom === 'function' ? overlayRoom(t) : 0; if (ow > 0) zoom = lerp(zoom, 1, ow);   // 9:16: a little wider, room above the head for the plate
   else if (wf) { zoom = lerp(zoom, Math.min(ZMAX, Math.max(zoom, 1.22)), wf.k); anchorX = lerp(.5, wf.side > 0 ? .3 : .7, wf.k); }
   const s0 = Math.max(W / sw, H / sh), s = s0 * zoom;
   const aim = aimAt(t);

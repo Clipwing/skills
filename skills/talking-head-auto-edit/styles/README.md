@@ -17,4 +17,9 @@ Each style is a folder here:
 Styles that change more than tokens (another stage, other transitions, other card shapes) add a branch in the engine
 keyed by `STYLE.name`; keep the default path unchanged so `clean` films render the same.
 
-Available: `clean` (default).
+- `layout` (optional): `"split"` draws the 9:16 stack as the creator look's split (card on a dark stage over the
+  presenter's window, `page/creator.js`); without it the clean stack.
+- `plan` (optional): defaults for the plan (`vfx`, `jumpzoom`, ...); the plan's own values win.
+
+Available: `clean` (default), `creator` (Nerd 07.12: the presenter keeps the frame; lockups behind the head, floating
+words, stickers, an inset for a new part, cards on a dark split; `references/style-creator.md`).
