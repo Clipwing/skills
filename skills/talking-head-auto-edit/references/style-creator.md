@@ -39,25 +39,29 @@ where they sit and what happens on the presenter between them.
   drawn as a small lockup over the card. 2.5–7 s each; touching cards hand over inside the top half.
 - **`lockup`** for a claim or a new idea on the presenter (one every ~10–15 s): 1–3 words a line, the band line is the
   point. Not for a sentence: the floating words carry the sentence.
-- **Stickers, lots of them** (Nerd 07.12: "this style needs many stickers like the tombstone"): almost every presenter
-  moment gets a `sticker`, and a stacked card may carry one on its corner (`"sticker": {...}` on the beat, a `burst`
-  by default). Pick the kind by what is said, never a random decoration:
+- **Stickers, lots of them, made by hand** (Nerd 07.12: many, like the tombstone; Lera 08.12: clean vector stickers
+  "smell of AI"). Almost every presenter moment gets a `sticker`; never on a card. Only kinds an editor would make:
   | kind | when | example |
   |---|---|---|
+  | `marks` | a reaction drawn around the head in white marker, boiling like hand animation: `mark` shock (surprise), question (confusion), exclaim (alarm, a big point), sparkle (great, new), sweat (awkward, too slow), hearts (love it) | `{"kind": "marks", "mark": "shock"}` |
+  | `arrow` | she points at herself, says "no" / "this", a word with a drawn arrow | "no" |
+  | `emoji` | a feeling, a real emoji with an optional label | 🐌 "slow", 🔥, 🤯, 💀, 🚀 |
   | `rip` | something is over, dead, replaced | `{"kind": "rip", "text": "One by one tools", "sub": "2024 – 2026"}` |
-  | `stamp` | a verdict | NEW, FREE, DONE, FASTER |
-  | `burst` | a number or a big claim | "10x!", "99%", "WOW" |
-  | `bubble` | a reaction, what someone thinks | "wait, what?", "again?!" |
-  | `warning` | a risk, a problem | "Memory full" |
-  | `loading` | slowness, waiting (`value` 0..1, stuck low) | "Agent thinking..." |
-  | `error` | something breaks or fails (`text` title, `sub` message) | "Out of memory" / "Tool list too long" |
-  | `check` / `cross` | right / wrong, yes / no | "Code", "Clicking tools" |
-  | `sticky` | a tip, a reminder, a to-do | "Write code, not clicks" |
-  | `tag` | a price, a cost, a saving | "$0", "-90%" |
-  | `emoji` | a feeling (`emoji` + an optional label) | 🐌 "slow", 🔥, 🤯, 💀, 🚀 |
-  | `arrow` | the presenter points at herself, says "no" / "this" | "no" |
-  1.2–3 s each, one at a time over the presenter (a new one may replace the last), kinds varied (not the same kind
-  twice in a row). `pos`: `top` (above the head, default), `left` / `right` (beside the body at shoulder height).
+  | `stamp` | a verdict | NEW, FREE, DONE |
+  | `bubble` | what someone thinks, a reaction line | "wait, what?" |
+  Not in this look (check_plan refuses them): burst, warning, loading, error, check, cross, sticky, tag.
+  1.2–3 s each, one at a time, kinds varied (marks of different `mark` count as different). `pos`: `top` (above the
+  head, default), `left` / `right` (beside the body under the jaw).
+- **Dynamics** (Nerd and Lera 08.12: "not enough dynamics"): the engine pushes the camera in on every lockup, sticker
+  and `captions.marks` word and punches in when she comes back from a card (a low thump under it); lockups slam in
+  and shake; cards in the split come in with a turn and a bounce, drift closer while they are up and slide out
+  sideways into the next one; the window rises in from below; the dark stage has a slowly moving accent glow; a card
+  with no card of its own stands on a light screen (dark ink never sits on the dark stage). Plan for it: a change
+  every 1.5–2.5 s, `captions.marks` on 1–2 key words per sentence, talk zoom changes at sentence cuts.
+- **Captions**: one line (Lera 08.12), 2–3 words, under the chin, each word landing with a small bounce.
+- **Sound**: a real track from the shared library (style.json `sound`: DustyBeats, Here We Go, Coastin, Gloss) at
+  −16 dB under the voice, ducked 5 dB; effects from real-sfx (Freesound CC0 library): hits on lockups and stamps, a
+  marker scribble under every drawn mark, a thump on the return from a card, a glitch on the pixel opening.
 - **The head breaks out of the window**: in the split the presenter's head rises over the window's top edge (the matte
   lifts her out of the frame), as in the reference. `"popout": false` in style.json turns it off.
 - **`inset`** for a turn to a new part ("So now there's a better way"): `head` "first line|band line", 1.5–3 s, at most
@@ -71,7 +75,7 @@ where they sit and what happens on the presenter between them.
 | overlay | fields | looks like |
 |---|---|---|
 | `lockup` | `text`, `mark`, `at?`, `logo?`, `kicker?`, `behind?` (true), `size?` | a heavy white line over a serif line on an accent band, above the head and tucked behind it (the matte); a product's real logo and a dark name pill over it |
-| `sticker` | `kind` (rip, stamp, burst, bubble, warning, loading, error, check, cross, sticky, tag, emoji, arrow), `text`, `sub?`, `emoji?`, `value?`, `at?`, `pos?: top/left/right`, `side?`, `y?`, `rot?`, `size?` | flat sticker art with a white die-cut rim and a soft shadow, landing with a bounce and swaying; above the head or beside the body, never on the face. `sticker: {...}` on a stacked card puts one on its corner |
+| `sticker` | `kind` (marks, arrow, emoji, rip, stamp, bubble; in `clean` also burst, warning, loading, error, check, cross, sticky, tag), `mark?` (marks), `text`, `sub?`, `emoji?`, `at?`, `pos?: top/left/right`, `side?`, `y?`, `rot?`, `size?` | hand-drawn marker marks around the head, or sticker art with a white die-cut rim landing with a bounce; above the head or beside the body, never on the face |
 | `inset` | `head` ("first line\|band line"), `at?`, `size?` | the presenter pulled back into a rounded card on the dark stage, the lockup over its top; captions hide |
 
 `vfx.intro: "pixel"` (and `introDur`, 0.5 s) opens the film on a pixelated frame that resolves; `captions.look:

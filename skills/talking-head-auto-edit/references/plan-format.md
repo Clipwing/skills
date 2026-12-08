@@ -148,7 +148,7 @@ holds with a slow orbit and push-in and hands over with a soft blur. `vfx.depth`
 | `callout` | `text`, `side: left/right` | a label with a drawn arrow to the presenter |
 | `subscribe` | — | a Subscribe pill clicked by a cursor (the end screen already has one) |
 | `lockup` | `text`, `mark`, `at?`, `logo?`, `kicker?`, `behind?` | a heavy white line over a serif line on an accent band, above the head and tucked behind it; the camera goes wide while it is up (`references/style-creator.md`) |
-| `sticker` | `kind` (rip, stamp, burst, bubble, warning, loading, error, check, cross, sticky, tag, emoji, arrow), `text`, `sub?`, `emoji?`, `at?`, `pos?: top/left/right` | flat sticker art with a white die-cut rim (kinds and when to use each: `references/style-creator.md`); above the head or beside the body, never on the face; `sticker: {...}` on a stacked card in the creator look puts one on its corner |
+| `sticker` | `kind` (marks + `mark`, arrow, emoji, rip, stamp, bubble; clean also burst, warning, loading, error, check, cross, sticky, tag), `text`, `sub?`, `emoji?`, `at?`, `pos?: top/left/right` | hand-drawn marker marks around the head or sticker art with a white die-cut rim (kinds and when: `references/style-creator.md`); above the head or beside the body, never on the face |
 | `inset` | `head` ("first line\|band line"), `at?` | the presenter pulled back into a rounded card on a dark stage, the lockup over its top: a turn to a new part |
 
 ## `accents`

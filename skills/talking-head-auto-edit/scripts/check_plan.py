@@ -11,7 +11,9 @@ from pathlib import Path
 
 FULL = {"title", "list", "compare", "search", "stat", "mindmap", "quote", "image", "bars", "donut", "table", "roadmap", "photo", "video", "split", "post", "phone", "endscreen", "code", "notify", "cards", "meter", "apps", "tweet", "chat", "flow", "timer", "browser", "calendar", "big", "beforeafter", "logos", "swap", "article"}
 OVER = {"words", "callout", "subscribe", "punch", "tiles", "lockup", "sticker", "inset"}   # lockup / sticker / inset: creator.js
-STICKERS = ("rip", "stamp", "burst", "bubble", "warning", "loading", "error", "check", "cross", "sticky", "tag", "emoji", "arrow")   # creator.js
+MARKS = ("shock", "question", "exclaim", "sparkle", "sweat", "hearts")
+FLAT_STICKERS = ("burst", "warning", "loading", "error", "check", "cross", "sticky", "tag")
+STICKERS = ("marks", "rip", "stamp", "burst", "bubble", "warning", "loading", "error", "check", "cross", "sticky", "tag", "emoji", "arrow")   # creator.js
 TRANS = {"cut", "blur", "zoom", "leak", "flash", "fade", "whip", "slide", "push3d"}   # whip/slide/push3d play as blur
 
 
@@ -60,9 +62,13 @@ def main():
         if b["type"] == "lockup" and not (str(b.get("text") or "").strip() or str(b.get("mark") or "").strip()): E(f"{tag}: a lockup needs text or mark")
         if b["type"] == "lockup" and max(len(str(b.get(k) or "").split()) for k in ("text", "mark")) > 4: Wn(f"{tag}: a lockup line is long (> 4 words): it is a title, not a sentence")
         if b["type"] == "sticker" and b.get("kind", "rip") not in STICKERS: E(f"{tag}: sticker kind '{b.get('kind')}' unknown ({', '.join(STICKERS)})")
-        if b["type"] == "sticker" and b.get("kind") not in ("emoji", "check", "cross", "warning") and not str(b.get("text") or "").strip(): E(f"{tag}: a sticker needs its text")
+        if b["type"] == "sticker" and b.get("kind") not in ("emoji", "check", "cross", "warning", "marks") and not str(b.get("text") or "").strip(): E(f"{tag}: a sticker needs its text")
         if b["type"] == "sticker" and b.get("kind") == "emoji" and not str(b.get("emoji") or "").strip(): E(f"{tag}: an emoji sticker needs its emoji")
         if isinstance(b.get("sticker"), dict) and b["sticker"].get("kind", "burst") not in STICKERS: E(f"{tag}: sticker kind '{b['sticker'].get('kind')}' unknown")
+        if b["type"] == "sticker" and b.get("kind") == "marks" and b.get("mark", "shock") not in MARKS: E(f"{tag}: marks '{b.get('mark')}' unknown ({', '.join(MARKS)})")
+        # the creator look (Lera 08.12): flat vector stickers read as AI; hand-drawn marks, real emoji and memes stay
+        if plan.get("style") == "creator" and b["type"] == "sticker" and b.get("kind") in FLAT_STICKERS: E(f"{tag}: '{b.get('kind')}' sticker reads as AI in the creator look; use marks, arrow, emoji, rip, stamp or bubble")
+        if plan.get("style") == "creator" and b.get("sticker"): E(f"{tag}: no stickers on cards in the creator look (Lera 08.12)")
         if b["type"] == "inset" and not str(b.get("head") or b.get("text") or "").strip(): E(f"{tag}: an inset needs its head")
         items = b.get("items") or b.get("nodes") or []
         for c in ("left", "right"):

@@ -25,7 +25,7 @@ function drawLockup(g, l1, l2, cx, top, maxW, size, k1, k2, opt = {}) {
   const m = lockupSize(g, l1, l2, maxW, size);
   g.save(); g.textAlign = 'center'; g.textBaseline = 'middle';
   if (l1 && k1 > 0) {
-    g.save(); const sc = 1 + .1 * (1 - eOut(k1)); g.translate(cx, top + m.s1 * .45); g.scale(sc, sc);
+    g.save(); const sc = opt.slam ? 1 + .55 * (1 - eOut5(clamp(k1 * 1.4))) : 1 + .1 * (1 - eOut(k1)); g.translate(cx, top + m.s1 * .45); g.scale(sc, sc);
     withReveal(g, k1, () => {
       g.font = font(m.s1, 800); g.fillStyle = opt.ink || '#fff';
       if (opt.shadow !== false) { g.shadowColor = 'rgba(0,0,0,.42)'; g.shadowBlur = 26 * U; g.shadowOffsetY = 4 * U; }
@@ -75,7 +75,8 @@ OVER.lockup = async function (g, t, b, xf) {
   const safe = H * (V ? .075 : .06), head = headTopSpan(b);
   // the band sinks a third of the way behind the head; under the platform's top bar it can't, so it sinks further
   const top = Math.max(safe + extra, Math.min(head - m.h * .7, H * .4 - m.h));
-  g.save(); g.globalAlpha = env; g.translate(0, -(1 - env) * 20 * U);
+  const [sx, sy] = shakeAt(t, at + .14, 12);
+  g.save(); g.globalAlpha = env; g.translate(sx, sy - (1 - env) * 20 * U);
   if (lg) {   // the product's real mark above the lockup, a small dark pill with its full name over it
     const k = eBack(prog(t, at - .2, .4)), ty = top - 82 * U;
     if (k > 0) { g.save(); g.translate(W / 2, ty); g.scale(k, k); drawLogoTile(g, lg, 0, 0, 112 * U); g.restore(); }
@@ -86,10 +87,11 @@ OVER.lockup = async function (g, t, b, xf) {
       g.fillStyle = 'rgba(20,20,20,.78)'; roundRect(g, W / 2 - kw / 2, ky - 22 * U, kw, 44 * U, 22 * U); g.fill();
       g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; txt(g, b.kicker, W / 2, ky + 1 * U); g.restore(); }
   }
-  drawLockup(g, b.text || '', b.mark || '', W / 2, top, maxW, size, k1, k2);
+  drawLockup(g, b.text || '', b.mark || '', W / 2, top, maxW, size, k1, k2, { slam: isSplitLook() });
   g.restore();
   // tucked behind the head only while the head leaves most of it readable (the white line at least); else in front
-  if (b.behind !== false && top + m.h > head && head > top + m.h * .55 && await presenterCutout(t, xf)) g.drawImage(L.cut, 0, 0);
+  const now = headTopY(t, xf);   // the head right now (a punch-in lifts it): it may cover only the band's lower part
+  if (b.behind !== false && top + m.h > now && now > top + m.h * .8 && await presenterCutout(t, xf)) g.drawImage(L.cut, 0, 0);
 };
 
 // ------------------------------------------------------------------ inset: the presenter pulled back into a card
@@ -126,7 +128,7 @@ OVER.inset = async function (g, t, b) {
 //   arrow   : a word with a hand-drawn arrow curving down to the head ("no", "this one")
 // Placement: `pos: "top"` (default) the zone above the head; "left" / "right" beside the body at shoulder height.
 // Never on the face. On a stacked card a `sticker` field draws one on the card's top corner (drawSplit / drawStack).
-const STICKER_KINDS = ['rip', 'stamp', 'burst', 'bubble', 'warning', 'loading', 'error', 'check', 'cross', 'sticky', 'tag', 'emoji', 'arrow'];
+const STICKER_KINDS = ['marks', 'rip', 'stamp', 'burst', 'bubble', 'warning', 'loading', 'error', 'check', 'cross', 'sticky', 'tag', 'emoji', 'arrow'];
 function stickerZone(b) {
   const head = headTopSpan(b), top = H * (V ? .085 : .07);
   return { top, bottom: Math.max(top + 160 * U, head - 12 * U) };
@@ -222,6 +224,7 @@ OVER.sticker = function (g, t, b, xf) {
   const at = b.at ?? b.start, env = 1 - eIn(prog(t, b.end - .22, .22)); if (t < at - .05 || env <= 0) return;
   const kind = b.kind || 'rip', z = stickerZone(b);
   if (kind === 'arrow') { g.save(); g.globalAlpha = env; doodleArrow(g, t, b, at, xf, z); g.restore(); return; }
+  if (kind === 'marks') { g.save(); g.globalAlpha = env; doodleMarks(g, t, b, at); g.restore(); return; }
   const wide = ['loading', 'error', 'tag', 'stamp', 'bubble'].includes(kind), tall = kind === 'rip' ? 1.2 : ['sticky', 'burst', 'emoji', 'check', 'cross', 'warning'].includes(kind) ? 1 : .6;
   // above the head unless the head leaves too little room there: then beside the body
   let pos = b.pos || 'top';
@@ -249,7 +252,7 @@ function doodleArrow(g, t, b, at, xf, z) {
   // the line: from the word's inner side, out and over, down onto the head (a slight wobble: drawn by hand)
   const x0 = tx - side * tw * .55 - side * 10 * U, y0 = ty, x3 = hb.cx + side * hb.w * .15, y3 = head - 18 * U;
   const x1 = x0 - side * 120 * U, y1 = y0 - 40 * U, x2 = x3 + side * 60 * U, y2 = (y0 + y3) / 2 - 30 * U;
-  const pts = []; for (let i = 0; i <= 40; i++) { const u = i / 40, v = 1 - u; pts.push([v * v * v * x0 + 3 * v * v * u * x1 + 3 * v * u * u * x2 + u * u * u * x3 + noise1(u * 6, 3) * 3 * U, v * v * v * y0 + 3 * v * v * u * y1 + 3 * v * u * u * y2 + u * u * u * y3 + noise1(u * 6, 9) * 3 * U]); }
+  const pts = []; for (let i = 0; i <= 40; i++) { const u = i / 40, v = 1 - u; pts.push([v * v * v * x0 + 3 * v * v * u * x1 + 3 * v * u * u * x2 + u * u * u * x3 + noise1(u * 6, 3) * 3 * U + boil(t, i, 2), v * v * v * y0 + 3 * v * v * u * y1 + 3 * v * u * u * y2 + u * u * u * y3 + noise1(u * 6, 9) * 3 * U + boil(t, i + 50, 2)]); }
   const ka = eIO(prog(t, at + .05, .45)), n = Math.max(1, Math.round(ka * 40));
   g.save(); g.strokeStyle = '#fff'; g.lineWidth = 7 * U; g.lineCap = 'round'; g.lineJoin = 'round'; g.shadowColor = 'rgba(0,0,0,.4)'; g.shadowBlur = 14 * U;
   g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i <= n; i++) g.lineTo(pts[i][0], pts[i][1]); g.stroke();
@@ -258,37 +261,125 @@ function doodleArrow(g, t, b, at, xf, z) {
   g.restore();
 }
 
+// ------------------------------------------------------------------ hand-drawn marks around the head
+// (Lera 08.12: clean vector stickers "smell of AI"; an editor's marker doodles don't) sticker kind "marks", `mark`:
+//   shock    : anime lines bursting from both sides of the head (surprise, "wait what")
+//   question : two scribbled question marks over a shoulder (confusion, "why?")
+//   exclaim  : "!!" by the head (alarm, a big point)
+//   sparkle  : three twinkling stars around the head (something great, new, shiny)
+//   sweat    : a drop at the temple (awkward, too hard, too slow)
+//   hearts   : two hearts floating up (love it)
+// White marker strokes with a dark soft shadow, drawn on in ~0.3 s and "boiling" (re-jittered every 3 frames) like
+// hand animation.
+function boil(t, i, amp = 3) { const f = Math.floor(t * FPS / 3); return noise1(f * 1.7 + i * 3.1, 41 + i) * amp * U; }
+function marker(g, pts, k, t, seed, w = 9) {
+  const n = Math.max(1, Math.round(clamp(k) * (pts.length - 1))); if (k <= 0) return;
+  g.beginPath(); g.moveTo(pts[0][0] + boil(t, seed), pts[0][1] + boil(t, seed + 1));
+  for (let i = 1; i <= n; i++) g.lineTo(pts[i][0] + boil(t, seed + i * 2), pts[i][1] + boil(t, seed + i * 2 + 1));
+  g.lineWidth = w * U; g.stroke();
+}
+function doodleMarks(g, t, b, at) {
+  const hb = headBox(at, presenterXf(at)), top = headTopY(at, presenterXf(at)), r = hb.w * .5, kind = b.mark || 'shock', side = b.side === 'left' ? -1 : 1;
+  g.save(); g.strokeStyle = '#fff'; g.fillStyle = '#fff'; g.lineCap = 'round'; g.lineJoin = 'round'; g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 14 * U; g.shadowOffsetY = 2 * U;
+  const k = i => eOut(prog(t, at + i * .06, .22));
+  if (kind === 'shock') {
+    [-1, 1].forEach((sd, si) => [-.55, -.1, .35].forEach((a, i) => {
+      const ang = (sd > 0 ? 0 : Math.PI) + sd * a - (sd > 0 ? .55 : -.55), r0 = r * 1.35, r1 = r * 1.85 + (i === 1 ? 20 * U : 0);
+      const cx = hb.cx, cy = hb.cy - hb.h * .15;
+      marker(g, [[cx + Math.cos(ang) * r0, cy + Math.sin(ang) * r0], [cx + Math.cos(ang) * r1, cy + Math.sin(ang) * r1]], k(si * 3 + i), t, 10 + si * 9 + i * 3, 10);
+    }));
+  } else if (kind === 'question' || kind === 'exclaim') {
+    [[1.25, -.2, 1], [1.7, .05, .7]].forEach(([dx, dy, sc], i) => {
+      const x = hb.cx + side * r * dx, y = Math.max(H * .12, top + hb.h * dy), s = 70 * U * sc, kk = k(i * 2);
+      if (kind === 'question') { const pts = []; for (let j = 0; j <= 14; j++) { const a = Math.PI * (1.05 + j / 14 * 1.35); pts.push([x + Math.cos(a) * s * .45, y - s * .35 + Math.sin(a) * s * .45]); } pts.push([x, y + s * .1], [x, y + s * .3]);
+        marker(g, pts, kk, t, 30 + i * 20, 10 * sc + 2); if (kk > .95) { g.beginPath(); g.arc(x + boil(t, 60 + i), y + s * .62, 7 * U * sc + 2 * U, 0, Math.PI * 2); g.fill(); } }
+      else { marker(g, [[x, y - s * .6], [x + 4 * U, y + s * .2]], kk, t, 30 + i * 20, 12 * sc + 2); if (kk > .95) { g.beginPath(); g.arc(x + 4 * U + boil(t, 61 + i), y + s * .55, 8 * U * sc + 2 * U, 0, Math.PI * 2); g.fill(); } }
+    });
+  } else if (kind === 'sparkle') {
+    [[-1.5, -.1, 1], [1.45, -.4, .8], [1.2, .55, .6]].forEach(([dx, dy, sc], i) => {
+      const x = hb.cx + r * dx, y = Math.max(H * .12, hb.cy + hb.h * dy), tw = .75 + .25 * Math.sin(t * 7 + i * 2), s = 72 * U * sc * tw * eBack(k(i));
+      if (s <= 0) return; g.beginPath(); g.moveTo(x, y - s); g.quadraticCurveTo(x, y, x + s, y); g.quadraticCurveTo(x, y, x, y + s); g.quadraticCurveTo(x, y, x - s, y); g.quadraticCurveTo(x, y, x, y - s); g.fill();
+    });
+  } else if (kind === 'sweat') {
+    const x = hb.cx + side * r * 1.05, y = hb.cy - hb.h * .3 + eIn(prog(t, at + .3, 1.2)) * 40 * U, s = 58 * U * eBack(k(0));
+    if (s > 0) { g.beginPath(); g.moveTo(x, y - s * 1.3); g.quadraticCurveTo(x + s, y, x, y + s * .7); g.quadraticCurveTo(x - s, y, x, y - s * 1.3); g.fillStyle = 'rgba(150,210,255,.85)'; g.fill(); g.lineWidth = 8 * U; g.stroke(); }
+  } else if (kind === 'hearts') {
+    [[1.4, 0, 1], [1.8, -.5, .7]].forEach(([dx, dy, sc], i) => {
+      const x = hb.cx + side * r * dx, y = hb.cy + hb.h * dy - eOut(prog(t, at, 1.6)) * 60 * U, s = 40 * U * sc * eBack(k(i));
+      if (s <= 0) return; g.beginPath(); g.moveTo(x, y + s * .9); g.bezierCurveTo(x - s * 1.4, y - s * .1, x - s * .6, y - s * 1.1, x, y - s * .35); g.bezierCurveTo(x + s * .6, y - s * 1.1, x + s * 1.4, y - s * .1, x, y + s * .9); g.lineWidth = 8 * U; g.stroke();
+    });
+  }
+  g.restore();
+}
+
 // ------------------------------------------------------------------ float captions: words beside the head
 // captions.look "float": the 1-2 words of a chunk stand beside the head, one under the other, each popping in as it is
 // said; chunks alternate sides; a key word (captions.marks) on the mark colour. Where neither side has room they go
 // under the chin. Hidden while an inset is up.
 function floatCaptions(g, t, c) {
+  // one line (Lera 08.12: captions in one line by default), under the chin: each word lands as it is said with a small
+  // bounce, a key word (captions.marks) on the accent band
   if (BEATS.some(b => b.type === 'inset' && t >= b.start - .1 && t < b.end)) return;
-  const i = CHUNKS.indexOf(c), xf = presenterXf(c.s), hb = headBox(c.s, xf), size = (PLAN.captions?.size || 64) * U;
-  const words = c.words.map(w => clean(w.w));
+  const size = (PLAN.captions?.size || 70) * U, words = c.words.map(w => clean(w.w));
   g.save(); g.font = font(size, 800);
-  const ws = words.map(w => g.measureText(w).width), bw = Math.max(...ws), lh = size * 1.02, bh = lh * words.length;
-  const gap = hb.w * .62, roomL = hb.cx - gap - 50 * U, roomR = W - 50 * U - (hb.cx + gap);
-  // stickers above the head take a side: the words go the other way
-  const st = BEATS.find(b => b.type === 'sticker' && b.side && t >= b.start && t < b.end), want = st ? (st.side === 'left' ? 1 : -1) : (i % 2 ? 1 : -1);
-  let side = want, sc = 1;
-  if ((side < 0 ? roomL : roomR) < bw) side = -side;
-  if ((side < 0 ? roomL : roomR) < bw) { const best = Math.max(roomL, roomR); if (best >= bw * .72) { side = roomL > roomR ? -1 : 1; sc = best / bw; } else side = 0; }
-  const fs = size * sc;
-  let x, y, align;
-  if (side) { align = side < 0 ? 'right' : 'left'; x = side < 0 ? hb.cx - gap : hb.cx + gap; y = clamp(hb.cy + hb.h * .3 - bh * sc / 2, H * .16, H - 400 * U - bh * sc); }
-  else { align = 'center'; x = W / 2; y = clamp(capY(t, fs, PLAN.captions?.y || .66) - bh * sc / 2, H * .5, H - 400 * U - bh * sc); }
-  g.font = font(fs, 800); g.textAlign = align; g.textBaseline = 'top';
+  const sp = g.measureText(' ').width * 1.1, ws = words.map(w => g.measureText(w).width), total = ws.reduce((x, y) => x + y, 0) + sp * (words.length - 1);
+  const sc = Math.min(1, W * .86 / total), y = clamp(capY(c.s, size, PLAN.captions?.y || .66), H * .45, H - 400 * U);
+  g.translate(W / 2, y); g.scale(sc, sc); g.textAlign = 'left'; g.textBaseline = 'middle';
+  let x = -total / 2;
   words.forEach((w, j) => {
-    const k = eOut(prog(t, c.words[j].s - .04, .16)); if (k <= 0) return;
-    const yy = y + j * lh * sc, mark = markedWord(c.words[j]);
-    g.save(); g.globalAlpha = clamp(k * 1.6); g.translate(x, yy + (1 - k) * 12 * U);
-    if (mark) { const wd = ws[j] * sc, x0 = align === 'right' ? -wd : align === 'center' ? -wd / 2 : 0;
-      g.fillStyle = PLAN.captions?.mark || C.accent; roundRect(g, x0 - fs * .12, -fs * .06, wd + fs * .24, fs * 1.08, fs * .1); g.fill(); g.fillStyle = PLAN.captions?.markInk || '#fff'; }
-    else { g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 20 * U; g.shadowOffsetY = 3 * U; g.fillStyle = '#fff'; }
-    txt(g, w, 0, 0); g.restore();
+    const k = prog(t, c.words[j].s - .05, .2), mark = markedWord(c.words[j]);
+    if (k > 0) {
+      const pop = 1 + .28 * (1 - eBack(k));
+      g.save(); g.translate(x + ws[j] / 2, 0); g.scale(pop, pop); g.translate(-ws[j] / 2, 0); g.globalAlpha = clamp(k * 3);
+      if (mark) { g.fillStyle = PLAN.captions?.mark || C.accent; g.save(); g.rotate(-.03); roundRect(g, -size * .14, -size * .6, ws[j] + size * .28, size * 1.16, size * .12); g.fill(); g.restore(); g.fillStyle = PLAN.captions?.markInk || '#fff'; }
+      else { g.lineJoin = 'round'; g.lineWidth = 10 * U; g.strokeStyle = 'rgba(0,0,0,.55)'; g.strokeText(w, 0, size * .03); g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 18 * U; g.shadowOffsetY = 3 * U; g.fillStyle = '#fff'; }
+      txt(g, w, 0, size * .03); g.restore();
+    }
+    x += ws[j] + sp;
   });
   g.restore();
+}
+
+// ------------------------------------------------------------------ punches: the camera answers what lands
+// (Nerd and Lera 08.12: "not enough dynamics") a quick push-in when a lockup, a sticker or a key word lands, and an
+// arrival push when the presenter comes back from a card. Only in the creator look.
+let HITS = null;
+function hitZoom(t) {
+  if (!isSplitLook() || !V) return 1;
+  if (!HITS) {
+    HITS = { land: [], back: [] };
+    for (const b of BEATS) {
+      if (b.type === 'lockup') HITS.land.push([(b.at ?? b.start) + .1, .09]);
+      if (b.type === 'sticker' && b.kind !== 'arrow') HITS.land.push([(b.at ?? b.start) + (b.kind === 'stamp' ? .08 : .05), b.kind === 'stamp' || b.kind === 'rip' ? .1 : .06]);
+      if (b._full && isStack(b) && !b._touchNext) HITS.back.push(b.end);
+    }
+    for (const m of PLAN.captions?.marks || []) if (m && m.t != null) HITS.land.push([m.t, .07]);
+  }
+  let z = 0;
+  for (const [h, a] of HITS.land) if (t > h - .06 && t < h + .7) z = Math.max(z, a * eOut(prog(t, h - .06, .07)) * (1 - eIO(prog(t, h + .06, .6))));
+  for (const e of HITS.back) if (t >= e && t < e + .45) z = Math.max(z, .16 * (1 - eOut(prog(t, e, .45))));
+  return 1 + z;
+}
+// the sound of the creator overlays (real-sfx kinds: whoosh, hit, thump, pop, chime, paper, glitch...)
+const MARK_SOUND = { shock: 'hit', question: 'pop', exclaim: 'hit', sparkle: 'chime', sweat: 'pop', hearts: 'pop' };
+const STICKER_SOUND = { rip: 'thump', stamp: 'hit', emoji: 'pop', bubble: 'pop', burst: 'hit', check: 'success', cross: 'error', warning: 'error',
+  error: 'error', loading: 'data', tag: 'coins', sticky: 'paper' };
+function creatorCues(b, add) {
+  const at = b.at ?? b.start, look = isSplitLook();
+  if (b.type === 'lockup') { add(at - .1, 'whoosh', { len: .35, g: .55 }); add(at + .12, look ? 'hit' : 'pop', { g: look ? .65 : .7 }); }
+  if (b.type === 'inset') { add(b.start - .05, 'whoosh', { len: .45, g: .55 }); add(b.end - .3, 'whoosh', { len: .4, g: .45 }); }
+  if (b.type === 'sticker') {
+    if (b.kind === 'arrow') { add(at, 'paper', { g: .55 }); return; }
+    if (b.kind === 'marks') { add(at, 'paper', { g: .5 }); add(at + .05, MARK_SOUND[b.mark || 'shock'] || 'pop', { g: .55 }); return; }
+    add(at + (b.kind === 'stamp' ? .08 : 0), STICKER_SOUND[b.kind || 'rip'] || 'pop', { g: .7, len: .4 });
+  }
+  // the presenter coming back from a card arrives with a low thump under the push-in
+  if (look && V && b._full && isStack(b) && !b._touchNext) add(b.end + .02, 'thump', { g: .45 });
+}
+// a few frames of shake after a hit (lockup band, stamp): px offsets
+function shakeAt(t, at, amp = 14) {
+  const k = prog(t, at, .28); if (k <= 0 || k >= 1) return [0, 0];
+  const d = (1 - k) * amp * U; return [noise1(t * 40, 3) * d, noise1(t * 40, 7) * d];
 }
 
 // ------------------------------------------------------------------ the split: card on a dark stage, the presenter under it
@@ -302,28 +393,61 @@ const SP = (() => {
 })();
 async function drawSplit(g, t, b) {
   const prev = BEATS.filter(x => x._full && x !== b && touching(x, b)).pop(), next = BEATS.find(x => x._full && x !== b && touching(b, x));
-  g.fillStyle = C.stage || '#121314'; g.fillRect(0, 0, W, H);
-  const tz = b.toast ? 130 * U : 0, box = await stackBox(b), sv = clear(L.st), zw = W * .95, zh = SP.bottom - SP.top - tz;
+  stageBg(g, t);
+  const tz = b.toast ? 130 * U : 0, box = await stackBox(b), sv = clear(L.st), zw = W * .93, zh = SP.bottom - SP.top - tz;
   STACKING = true;
   try { await SCENES[b.type](sv, t, b); } finally { STACKING = false; }
-  const tall = b.type === "tweet", s = tall ? Math.min(W * .95 / box.w, 1.4) : Math.min(zw / box.w, zh / box.h, b.scale || 1.6), dw = box.w * s, dh = box.h * s;
-  const out = next && isStack(next) ? eIn(prog(t, b.end - .22, .22)) : 0, cy = (SP.top + SP.bottom - tz) / 2;
-  g.save(); g.globalAlpha = 1 - out; if (out > .02) g.filter = `blur(${(out * 10 * U).toFixed(1)}px)`;
+  const tall = b.type === "tweet", s0 = tall ? Math.min(W * .93 / box.w, 1.4) : Math.min(zw / box.w, zh / box.h, b.scale || 1.6);
+  // the card's motion (Nerd 08.12: dynamic, not flat): in from the right (from the window's side when the presenter was
+  // on), a slow push while it is up, out to the left into the next one; a small turn that settles
+  const fromCard = prev && isStack(prev), toCard = next && isStack(next);
+  const kin = prog(t, b.start - .02, fromCard ? .32 : .4), kout = toCard ? prog(t, b.end - .2, .2) : 0;
+  const push = 1 + .045 * eIO(prog(t, b.start, b.end - b.start)), s = s0 * push * (fromCard ? 1 : lerp(.82, 1, eBack(kin)));
+  const dw = box.w * s, dh = box.h * s, cy = (SP.top + SP.bottom - tz) / 2;
+  const dx = fromCard ? (1 - eOut5(kin)) * W * .9 : 0, dy = fromCard ? 0 : (1 - eOut5(kin)) * 120 * U, ox = -eIn(kout) * W * .9;
+  const rot = (fromCard ? (1 - eOut(kin)) * 4 : (1 - eOut(kin)) * -3) * DEG + Math.sin(t * .9 + b.i) * .35 * DEG;
+  const blur = (fromCard ? Math.sin(Math.PI * clamp(kin)) : 0) * 10 + eIn(kout) * 12;
+  const cover = coverOf(b, box);
+  g.save(); g.globalAlpha = fromCard ? 1 : clamp(kin * 3); g.translate(W / 2 + dx + ox, cy + dy); g.rotate(rot); g.translate(-W / 2, -cy);
+  if (blur > .5) g.filter = `blur(${(blur * U).toFixed(1)}px)`;
+  const x0 = W / 2 - dw / 2, y0 = tall && dh > zh ? SP.top : cy - dh / 2, hh = tall && dh > zh ? zh : dh;
+  // a card with no card of its own (logos, a hub, a flow of pills) stands on a light screen: its dark ink must read
+  // on the dark stage (Nerd 08.12, the MCP hub's labels)
+  if (cover < .8) { shadow(g, 50 * U, 18 * U, .45); g.fillStyle = C.paper2 || '#F4F4F2'; roundRect(g, x0 - 18 * U, y0 - 18 * U, dw + 36 * U, hh + 36 * U, 34 * U); g.fill(); noShadow(g); }
   if (tall && dh > zh) {
-    const shown = zh / s; blit(g, L.st, box.x, box.y, box.w, shown, W / 2 - dw / 2, SP.top, dw, zh);
+    const shown = zh / s; blit(g, L.st, box.x, box.y, box.w, shown, x0, SP.top, dw, zh);
     const fade = 110 * U, gr = g.createLinearGradient(0, SP.top + zh - fade, 0, SP.top + zh), stc = C.stage || '#121314';
     gr.addColorStop(0, hexA(stc, 0)); gr.addColorStop(1, stc); g.fillStyle = gr; g.fillRect(0, SP.top + zh - fade, W, fade);
-  } else blit(g, L.st, box.x, box.y, box.w, box.h, W / 2 - dw / 2, cy - dh / 2, dw, dh);
-  if (b.toast) drawToast(g, t, b.toast, Math.min(cy + dh / 2 + 70 * U, SP.bottom - 50 * U), b);
+  } else blit(g, L.st, box.x, box.y, box.w, box.h, x0, y0, dw, dh);
   g.restore();
+  if (b.toast) drawToast(g, t, b.toast, Math.min(cy + dh / 2 + 70 * U, SP.bottom - 50 * U), b);
   // the header: a small lockup, kept still when the card before had the same one
   const [l1, l2] = headOf(b), same = prev && isStack(prev) && headOf(prev).join('|') === [l1, l2].join('|'), from = b.start - .05;
   const tmp = scratch('lockMeasure', 8, 8).getContext('2d'), m = lockupSize(tmp, l1, l2, W * .9, 92 * U);
-  drawLockup(g, l1, l2, W / 2, Math.max(H * .075, SP.top - 24 * U - m.h), W * .9, 92 * U, same ? 1 : prog(t, from, .3), same ? 1 : prog(t, from + .12, .4), { shadow: false });
-  await drawPopWindow(g, t, SP.win);
+  drawLockup(g, l1, l2, W / 2, Math.max(H * .075, SP.top - 24 * U - m.h), W * .9, 92 * U, same ? 1 : prog(t, from, .3), same ? 1 : prog(t, from + .12, .4), { shadow: false, slam: !same });
+  // the window rises in from below when the presenter was full frame
+  const wk = fromCard ? 1 : eOut5(prog(t, b.start - .02, .36));
+  g.save(); g.translate(0, (1 - wk) * H * .4); await drawPopWindow(g, t, SP.win); g.restore();
   if (b.sticker) { const st = { kind: 'burst', ...b.sticker, i: b.i }, sa = st.at ?? (b.start + .5);   // a sticker on the card's top corner
     const ss = (st.size || .3) * W; drawSticker(g, t, st, W * (st.side === 'left' ? .17 : .83), SP.top + ss * .55, ss, sa, 1 - eIn(prog(t, b.end - .2, .2))); }
-  windowWords(g, t);
+  if (wk > .9) windowWords(g, t);
+}
+// how much of its box a card covers with solid pixels (measured once): < .8 = no card of its own
+function coverOf(b, box) {
+  if (b._cover != null) return b._cover;
+  const m = 60 * U;   // inside stackBox's margin: the card itself, not its shadow
+  const d = L.st.getContext('2d').getImageData(Math.round(box.x + m), Math.round(box.y + m), Math.max(1, Math.round(box.w - 2 * m)), Math.max(1, Math.round(box.h - 2 * m))).data;
+  let n = 0, k = 0; for (let i = 3; i < d.length; i += 4 * 37) { n++; if (d[i] > 200) k++; }
+  return (b._cover = n ? k / n : 1);
+}
+// the dark stage, alive: an accent glow drifting behind the card, a softer one low, a vignette
+function stageBg(g, t) {
+  const st = C.stage || '#121314'; g.fillStyle = st; g.fillRect(0, 0, W, H);
+  const gx = W * (.5 + .18 * Math.sin(t * .35)), gy = H * (.3 + .04 * Math.cos(t * .5)), r = W * .75;
+  let gr = g.createRadialGradient(gx, gy, 0, gx, gy, r); gr.addColorStop(0, hexA(C.accent, .2)); gr.addColorStop(1, hexA(C.accent, 0));
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  const hx = W * (.5 - .2 * Math.sin(t * .27 + 1)); gr = g.createRadialGradient(hx, H * .62, 0, hx, H * .62, W * .6); gr.addColorStop(0, 'rgba(90,110,255,.10)'); gr.addColorStop(1, 'rgba(90,110,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
 }
 // the presenter's window with the head breaking out of its top edge (Nerd 07.12, as in the reference: the matte lifts
 // her out of the frame). The take is framed so the top of the head sits ~POP px above the window; what of her is

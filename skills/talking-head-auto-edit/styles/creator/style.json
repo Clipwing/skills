@@ -18,7 +18,14 @@
     "markInk": "#FFFFFF",
     "yellow": "#FFD43B",
     "blue": "#2F6BFF",
-    "pills": ["#7B61FF", "#FF4FA3", "#FFB020", "#FF7A1A", "#22C55E", "#14B8E6"],
+    "pills": [
+      "#7B61FF",
+      "#FF4FA3",
+      "#FFB020",
+      "#FF7A1A",
+      "#22C55E",
+      "#14B8E6"
+    ],
     "hub": "#3BA9F5",
     "chart": "#1F9E96",
     "chart2": "#7B61FF",
@@ -27,15 +34,29 @@
   },
   "captions": {
     "look": "float",
-    "words": 2,
-    "size": 66,
+    "words": 3,
+    "size": 70,
     "y": 0.66,
     "mark": "#E3312B",
     "markInk": "#FFFFFF",
     "upper": false
   },
   "plan": {
-    "vfx": { "intro": "pixel", "introDur": 0.5 },
+    "vfx": {
+      "intro": "pixel",
+      "introDur": 0.5
+    },
     "jumpzoom": 1.12
+  },
+  "sound": {
+    "music": "library",
+    "tracks": [
+      "MA_RingSound_DustyBeats_Main.mp3",
+      "Here_We_Go_source_3264074.mp3",
+      "MA_Fleming_Coastin_71sec.mp3",
+      "MA_IgorVitte_Gloss_Main.mp3"
+    ],
+    "music_db": -16,
+    "duck": 5
   }
 }

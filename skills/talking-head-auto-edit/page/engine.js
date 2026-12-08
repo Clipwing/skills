@@ -248,6 +248,7 @@ async function seek(t) {
 // ------------------------------------------------------------------ sound cues for real-sfx
 function buildCues() {
   const cues = [], add = (t, type, extra = {}) => { if (t >= 0 && t < DUR) cues.push({ t: +t.toFixed(3), type, ...extra }); };
+  if (PLAN.vfx?.intro === 'pixel') add(0, 'glitch', { g: .5 });
   for (const b of BEATS) {
     const din = TR[b.in] || 0;
     if (b._full) {
@@ -295,10 +296,7 @@ function buildCues() {
     if (b.type === 'beforeafter') { add(b.before?.at ?? (b.start + .3), 'pop', { g: .6 }); add(b.after?.at ?? (b.start + 1.6), 'pop', { g: .75 }); }
     if (b.type === 'browser') { const u = b.url || ''; add(b.start + .3, 'key', { len: u.length / (b.cps || 22), n: u.length, g: .5 }); }
     if (b.toast) add(b.toast.at ?? (b.start + 1.2), 'chime', { g: .55 });
-    // the creator look's overlays (creator.js)
-    if (b.type === 'lockup') { add((b.at ?? b.start) - .1, 'whoosh', { len: .35, g: .5 }); add((b.at ?? b.start) + .12, 'pop', { g: .7 }); }
-    if (b.type === 'inset') { add(b.start - .05, 'whoosh', { len: .45, g: .55 }); add(b.end - .3, 'whoosh', { len: .4, g: .45 }); }
-    if (b.type === 'sticker') add((b.at ?? b.start) + (b.kind === 'stamp' ? .08 : 0), b.kind === 'stamp' ? 'hit' : b.kind === 'arrow' ? 'whoosh' : 'pop', { g: .7, len: .4 });
+    creatorCues(b, add);   // the overlays of creator.js (lockup, sticker, inset) and the creator look's punches
   }
   for (const k of TALK) if (k.snap) add(k.t, 'whoosh', { len: .25, g: .3 });
   for (const a of PLAN.accents || []) add(a.t, a.type === 'flash' ? 'hit' : 'whoosh', { len: a.d || .6, g: .5 });
