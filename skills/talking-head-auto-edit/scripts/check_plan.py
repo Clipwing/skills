@@ -11,8 +11,8 @@ from pathlib import Path
 
 FULL = {"title", "list", "compare", "search", "stat", "mindmap", "quote", "image", "bars", "donut", "table", "roadmap", "photo", "video", "split", "post", "phone", "endscreen", "code", "notify", "cards", "meter", "apps", "tweet", "chat", "flow", "timer", "browser", "calendar", "big", "beforeafter", "logos", "swap", "article", "live"}
 OVER = {"words", "callout", "subscribe", "punch", "tiles", "lockup", "sticker", "inset"}   # lockup / sticker / inset: creator.js
-MARKS = ("shock", "question", "exclaim", "sparkle", "sweat", "hearts")
-FLAT_STICKERS = ("burst", "warning", "loading", "error", "check", "cross", "sticky", "tag")
+MARKS = ("shock", "question", "exclaim", "sparkle", "hearts")   # sweat went (Lera 08.12: "a strange drop")
+FLAT_STICKERS = ("burst", "warning", "loading", "error", "check", "cross", "sticky", "tag", "bubble")   # bubble: Lera 08.12
 STICKERS = ("marks", "rip", "stamp", "burst", "bubble", "warning", "loading", "error", "check", "cross", "sticky", "tag", "emoji", "arrow")   # creator.js
 TRANS = {"cut", "blur", "zoom", "leak", "flash", "fade", "whip", "slide", "push3d"}   # whip/slide/push3d play as blur
 
@@ -72,7 +72,7 @@ def main():
         if isinstance(b.get("sticker"), dict) and b["sticker"].get("kind", "burst") not in STICKERS: E(f"{tag}: sticker kind '{b['sticker'].get('kind')}' unknown")
         if b["type"] == "sticker" and b.get("kind") == "marks" and b.get("mark", "shock") not in MARKS: E(f"{tag}: marks '{b.get('mark')}' unknown ({', '.join(MARKS)})")
         # the creator look (Lera 08.12): flat vector stickers read as AI; hand-drawn marks, real emoji and memes stay
-        if plan.get("style") == "creator" and b["type"] == "sticker" and b.get("kind") in FLAT_STICKERS: E(f"{tag}: '{b.get('kind')}' sticker reads as AI in the creator look; use marks, arrow, emoji, rip, stamp or bubble")
+        if plan.get("style") == "creator" and b["type"] == "sticker" and b.get("kind") in FLAT_STICKERS: E(f"{tag}: '{b.get('kind')}' sticker reads as AI in the creator look; use marks, arrow, emoji, rip or stamp")
         if plan.get("style") == "creator" and b.get("sticker"): E(f"{tag}: no stickers on cards in the creator look (Lera 08.12)")
         if b["type"] == "inset" and not str(b.get("head") or b.get("text") or "").strip(): E(f"{tag}: an inset needs its head")
         items = b.get("items") or b.get("nodes") or []
@@ -119,6 +119,12 @@ def main():
     for x, y in zip(fulls, fulls[1:]):
         if x["type"] == y["type"] and x["type"] not in ("tweet", "article", "photo", "video", "image", "live"):
             E(f"{x['type']}@{x['start']} and {y['type']}@{y['start']}: the same card twice in a row; pick another card for one of them")
+    # the first card comes early (Lera 08.12: "start the inserts sooner, already on 'Here's why'"): by 3 s
+    if fulls and (dur or 0) >= 20 and min(b["start"] for b in fulls) > 3.0:
+        E(f"the first card starts at {min(b['start'] for b in fulls):.1f} s: bring one in by 3 s (the hook is the first sentence only)")
+    # the creator look (Lera 08.12): no light leaks or flashes, no pixel opening
+    if plan.get("style") == "creator" and plan.get("accents"):
+        E("no `accents` (light leaks, flashes) in the creator look")
     # live scenes (Nerd 08.12: new elements for each video): a video with cards has 2 of them at least
     lives = sum(1 for b in beats if b.get("type") == "live")
     if len(fulls) >= 4 and (dur or 0) >= 35 and lives < 2:
@@ -126,7 +132,7 @@ def main():
     kinds = [b.get("kind", "rip") for b in beats if b.get("type") == "sticker"]
     # the creator look wants many stickers (Nerd 07.12: "a lot of them"): one at least every ~10 s of the video
     if plan.get("style") == "creator" and dur and len(kinds) < max(3, round(dur / 10)):
-        E(f"only {len(kinds)} stickers in {dur:.0f} s: the creator look needs at least {max(3, round(dur / 10))} (marks, arrow, emoji, rip, stamp, bubble on the presenter moments)")
+        E(f"only {len(kinds)} stickers in {dur:.0f} s: the creator look needs at least {max(3, round(dur / 10))} (marks, arrow, emoji, rip, stamp on the presenter moments)")
     for x, y in zip(kinds, kinds[1:]):
         if x == y: Wn(f"two '{x}' stickers in a row: vary the stickers"); break
     from collections import Counter

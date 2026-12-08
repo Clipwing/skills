@@ -43,8 +43,7 @@
   },
   "plan": {
     "vfx": {
-      "intro": "pixel",
-      "introDur": 0.5
+      "punch": false
     },
     "jumpzoom": 1.12
   },

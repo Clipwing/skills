@@ -37,5 +37,16 @@
     "look": "soft",
     "mark": "#D9F45B",
     "upper": false
+  },
+  "sound": {
+    "music": "library",
+    "tracks": [
+      "MA_Fleming_Coastin_71sec.mp3",
+      "MA_IgorVitte_Gloss_Main.mp3",
+      "MA_LofiChill_Wander_Main.mp3",
+      "MA_DaniilDavydov_Daydream_60s.mp3"
+    ],
+    "music_db": -18,
+    "duck": 6
   }
 }

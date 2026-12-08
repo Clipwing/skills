@@ -28,9 +28,10 @@ where they sit and what happens on the presenter between them.
 
 ## The plan in this look (`"style": "creator"`)
 
-- **Hook**: the first sentence on the full-frame presenter with a `lockup` (`text` = the topic in 1–2 heavy words,
-  `mark` = the angle in 1–2 words: "MCP / is slow", "Your agent / is wasting time"; `logo` when a product is named, with
-  `kicker` its full name). The pixel opening is on by default.
+- **Hook**: the first sentence only, on the full-frame presenter with a `lockup` (`text` = the topic in 1–2 heavy
+  words, `mark` = the angle in 1–2 words: "MCP / is slow"; `logo` when a product is named, with `kicker` its full
+  name). The first card comes by 3 s, on the second sentence ("Here's why"; Lera 08.12). No pixel opening, no light
+  leaks or flashes (`accents`): Lera 08.12 disliked both.
 - **Alternate** presenter moments and split cards: never more than ~10 s of cards in a row, and at least a third of the
   video on the full-frame presenter. On the presenter there is always something: a `lockup`, a `sticker`, an `inset`,
   `tiles` or a `punch` (one at a time, never two overlapping), plus the floating words, which are always on.
@@ -43,13 +44,12 @@ where they sit and what happens on the presenter between them.
   "smell of AI"). Almost every presenter moment gets a `sticker`; never on a card. Only kinds an editor would make:
   | kind | when | example |
   |---|---|---|
-  | `marks` | a reaction drawn around the head in white marker, boiling like hand animation: `mark` shock (surprise), question (confusion), exclaim (alarm, a big point), sparkle (great, new), sweat (awkward, too slow), hearts (love it) | `{"kind": "marks", "mark": "shock"}` |
+  | `marks` | a reaction drawn around the head in white marker, boiling like hand animation: `mark` shock (surprise), question (confusion), exclaim (alarm, a big point), sparkle (great, new), hearts (love it) | `{"kind": "marks", "mark": "shock"}` |
   | `arrow` | she points at herself, says "no" / "this", a word with a drawn arrow | "no" |
   | `emoji` | a feeling, a real emoji with an optional label | 🐌 "slow", 🔥, 🤯, 💀, 🚀 |
   | `rip` | something is over, dead, replaced | `{"kind": "rip", "text": "One by one tools", "sub": "2024 – 2026"}` |
   | `stamp` | a verdict | NEW, FREE, DONE |
-  | `bubble` | what someone thinks, a reaction line | "wait, what?" |
-  Not in this look (check_plan refuses them): burst, warning, loading, error, check, cross, sticky, tag.
+  Not in this look (check_plan refuses them): burst, warning, loading, error, check, cross, sticky, tag, bubble (Lera 08.12), and the sweat drop.
   1.2–3 s each, one at a time, kinds varied (marks of different `mark` count as different). `pos`: `top` (above the
   head, default), `left` / `right` (beside the body under the jaw).
 - **Dynamics** (Nerd and Lera 08.12: "not enough dynamics"; on v2: no camera punches, the motion goes into the
