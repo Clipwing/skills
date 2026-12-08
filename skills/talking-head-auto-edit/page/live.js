@@ -89,6 +89,16 @@ SCENES.live = function (g, t, b) {
     try { fn(c, t - b.start, liveApi(c, b, cw / U, ch / U, t)); }
     catch (e) { if (!b._err) { b._err = 1; console.error(`LIVE ${b.i} at ${(t - b.start).toFixed(2)}s: ${e.message}`); } }
     c.restore();
+    // a scene that leaves its card mostly white once it is going reads as empty (Nerd 08.12, the Cursor video's
+    // harness scene): measured on a small copy, reported once as an error the edit step sends back to its writer
+    if (!b._sparse && t - b.start > Math.min(1.6, (b.end - b.start) * .5)) {
+      const sw = 95, sh = Math.round(95 * ch / cw), s2 = scratch('liveProbe', sw, sh), x = s2.getContext('2d');
+      x.clearRect(0, 0, sw, sh); x.drawImage(L.card, 0, 0, cw, ch, 0, 0, sw, sh);
+      const d = x.getImageData(0, 0, sw, sh).data; let n = 0, ink = 0;
+      for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 128) continue; n++; if (d[i] + d[i + 1] + d[i + 2] < 700) ink++; }
+      const share = n ? ink / n : 0;
+      if (share < (b.minInk ?? .06)) { b._sparse = 1; console.error(`LIVE ${b.i} sparse: only ${Math.round(share * 100)}% of the card is drawn ${(t - b.start).toFixed(1)} s in; make the elements bigger and fill the card (panels, big type, 80+ unit shapes)`); }
+    }
   }
   gl3d(g, G => drawCard(G, L.card, cw, ch, pose(t, b)));
 };
