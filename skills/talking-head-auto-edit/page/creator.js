@@ -416,7 +416,7 @@ async function drawSplit(g, t, b) {
   const x0 = W / 2 - dw / 2, y0 = tall && dh > zh ? SP.top : cy - dh / 2, hh = tall && dh > zh ? zh : dh;
   // a card with no card of its own (logos, a hub, a flow of pills) stands on a light screen: its dark ink must read
   // on the dark stage (Nerd 08.12, the MCP hub's labels)
-  if (cover < .8) { shadow(g, 50 * U, 18 * U, .45); g.fillStyle = C.paper2 || '#F4F4F2'; roundRect(g, x0 - 18 * U, y0 - 18 * U, dw + 36 * U, hh + 36 * U, 34 * U); g.fill(); noShadow(g); }
+  if (cover < .8 || NO_CARD.has(b.type)) { shadow(g, 50 * U, 18 * U, .45); g.fillStyle = C.paper2 || '#F4F4F2'; roundRect(g, x0 - 18 * U, y0 - 18 * U, dw + 36 * U, hh + 36 * U, 34 * U); g.fill(); noShadow(g); }
   if (tall && dh > zh) {
     const shown = zh / s; blit(g, L.st, box.x, box.y, box.w, shown, x0, SP.top, dw, zh);
     const fade = 110 * U, gr = g.createLinearGradient(0, SP.top + zh - fade, 0, SP.top + zh), stc = C.stage || '#121314';
@@ -435,6 +435,9 @@ async function drawSplit(g, t, b) {
     const ss = (st.size || .3) * W; drawSticker(g, t, st, W * (st.side === 'left' ? .17 : .83), SP.top + ss * .55, ss, sa, 1 - eIn(prog(t, b.end - .2, .2))); }
   if (wk > .9) windowWords(g, t);
 }
+// scenes that draw no card of their own (tiles, pills, a hub, nodes): their labels are dark ink, so on the dark stage
+// they always stand on the light screen (Nerd 08.12: "Cursor, Claude, GPT" under the logos did not read)
+const NO_CARD = new Set(['logos', 'apps', 'flow', 'roadmap', 'swap', 'mindmap']);
 // how much of its box a card covers with solid pixels on its last frame (stackBox): < .8 = no card of its own
 function coverOf(b) { return b._cover ?? 1; }
 // the dark stage, alive: an accent glow drifting behind the card, a softer one low, a vignette
@@ -484,7 +487,8 @@ function windowWords(g, t) {
   c.words.forEach((w, j) => {
     const k = eOut(prog(t, w.s - .04, .14)), word = clean(w.w), ww = g.measureText(word).width; if (k <= 0) { x += ww + size * .28; return; }
     g.save(); g.globalAlpha = clamp(k * 1.6); g.shadowColor = 'rgba(0,0,0,.65)'; g.shadowBlur = 16 * U; g.shadowOffsetY = 2 * U;
-    g.fillStyle = markedWord(w) ? (PLAN.captions?.mark || C.accent) : '#fff'; txt(g, word, x, y0 + (1 - k) * 8 * U); g.restore();
+    if (markedWord(w)) { g.shadowColor = 'transparent'; g.fillStyle = PLAN.captions?.mark || C.accent; roundRect(g, x - size * .12, y0 - size * .08 + (1 - k) * 8 * U, ww + size * .24, size * 1.16, size * .12); g.fill(); }
+    g.fillStyle = '#fff'; txt(g, word, x, y0 + (1 - k) * 8 * U); g.restore();
     x += ww + size * .28;
   });
   g.restore();

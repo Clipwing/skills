@@ -12,7 +12,7 @@ from pathlib import Path
 FULL = {"title", "list", "compare", "search", "stat", "mindmap", "quote", "image", "bars", "donut", "table", "roadmap", "photo", "video", "split", "post", "phone", "endscreen", "code", "notify", "cards", "meter", "apps", "tweet", "chat", "flow", "timer", "browser", "calendar", "big", "beforeafter", "logos", "swap", "article", "live"}
 OVER = {"words", "callout", "subscribe", "punch", "tiles", "lockup", "sticker", "inset"}   # lockup / sticker / inset: creator.js
 MARKS = ("shock", "question", "exclaim", "sparkle", "hearts")   # sweat went (Lera 08.12: "a strange drop")
-FLAT_STICKERS = ("burst", "warning", "loading", "error", "check", "cross", "sticky", "tag", "bubble")   # bubble: Lera 08.12
+FLAT_STICKERS = ("burst", "warning", "loading", "error", "check", "cross", "sticky", "tag", "bubble", "arrow")   # bubble: Lera 08.12; arrow: Nerd 08.12
 STICKERS = ("marks", "rip", "stamp", "burst", "bubble", "warning", "loading", "error", "check", "cross", "sticky", "tag", "emoji", "arrow")   # creator.js
 TRANS = {"cut", "blur", "zoom", "leak", "flash", "fade", "whip", "slide", "push3d"}   # whip/slide/push3d play as blur
 
@@ -72,7 +72,7 @@ def main():
         if isinstance(b.get("sticker"), dict) and b["sticker"].get("kind", "burst") not in STICKERS: E(f"{tag}: sticker kind '{b['sticker'].get('kind')}' unknown")
         if b["type"] == "sticker" and b.get("kind") == "marks" and b.get("mark", "shock") not in MARKS: E(f"{tag}: marks '{b.get('mark')}' unknown ({', '.join(MARKS)})")
         # the creator look (Lera 08.12): flat vector stickers read as AI; hand-drawn marks, real emoji and memes stay
-        if plan.get("style") == "creator" and b["type"] == "sticker" and b.get("kind") in FLAT_STICKERS: E(f"{tag}: '{b.get('kind')}' sticker reads as AI in the creator look; use marks, arrow, emoji, rip or stamp")
+        if plan.get("style") == "creator" and b["type"] == "sticker" and b.get("kind") in FLAT_STICKERS: E(f"{tag}: '{b.get('kind')}' sticker reads as AI in the creator look; use marks, emoji, rip or stamp")
         if plan.get("style") == "creator" and b.get("sticker"): E(f"{tag}: no stickers on cards in the creator look (Lera 08.12)")
         if b["type"] == "inset" and not str(b.get("head") or b.get("text") or "").strip(): E(f"{tag}: an inset needs its head")
         items = b.get("items") or b.get("nodes") or []
@@ -132,7 +132,7 @@ def main():
     kinds = [b.get("kind", "rip") for b in beats if b.get("type") == "sticker"]
     # the creator look wants many stickers (Nerd 07.12: "a lot of them"): one at least every ~10 s of the video
     if plan.get("style") == "creator" and dur and len(kinds) < max(3, round(dur / 10)):
-        E(f"only {len(kinds)} stickers in {dur:.0f} s: the creator look needs at least {max(3, round(dur / 10))} (marks, arrow, emoji, rip, stamp on the presenter moments)")
+        E(f"only {len(kinds)} stickers in {dur:.0f} s: the creator look needs at least {max(3, round(dur / 10))} (marks, emoji, rip, stamp on the presenter moments)")
     for x, y in zip(kinds, kinds[1:]):
         if x == y: Wn(f"two '{x}' stickers in a row: vary the stickers"); break
     from collections import Counter

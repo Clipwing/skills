@@ -97,7 +97,7 @@ SCENES.live = function (g, t, b) {
       const d = x.getImageData(0, 0, sw, sh).data; let n = 0, ink = 0;
       for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 128) continue; n++; if (d[i] + d[i + 1] + d[i + 2] < 700) ink++; }
       const share = n ? ink / n : 0;
-      if (share < (b.minInk ?? .06)) { b._sparse = 1; console.error(`LIVE ${b.i} sparse: only ${Math.round(share * 100)}% of the card is drawn ${(t - b.start).toFixed(1)} s in; make the elements bigger and fill the card (panels, big type, 80+ unit shapes)`); }
+      if (share < (b.minInk ?? .1)) { b._sparse = 1; console.error(`LIVE ${b.i} sparse: only ${Math.round(share * 100)}% of the card is drawn ${(t - b.start).toFixed(1)} s in; make the elements bigger and fill the card (panels, big type, 80+ unit shapes)`); }
     }
   }
   gl3d(g, G => drawCard(G, L.card, cw, ch, pose(t, b)));

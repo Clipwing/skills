@@ -45,11 +45,10 @@ where they sit and what happens on the presenter between them.
   | kind | when | example |
   |---|---|---|
   | `marks` | a reaction drawn around the head in white marker, boiling like hand animation: `mark` shock (surprise), question (confusion), exclaim (alarm, a big point), sparkle (great, new), hearts (love it) | `{"kind": "marks", "mark": "shock"}` |
-  | `arrow` | she points at herself, says "no" / "this", a word with a drawn arrow | "no" |
   | `emoji` | a feeling, a real emoji with an optional label | 🐌 "slow", 🔥, 🤯, 💀, 🚀 |
   | `rip` | something is over, dead, replaced | `{"kind": "rip", "text": "One by one tools", "sub": "2024 – 2026"}` |
   | `stamp` | a verdict | NEW, FREE, DONE |
-  Not in this look (check_plan refuses them): burst, warning, loading, error, check, cross, sticky, tag, bubble (Lera 08.12), and the sweat drop.
+  Not in this look (check_plan refuses them): burst, warning, loading, error, check, cross, sticky, tag, bubble (Lera 08.12), arrow (a word with a drawn arrow; Nerd 08.12), and the sweat drop.
   1.2–3 s each, one at a time, kinds varied (marks of different `mark` count as different). `pos`: `top` (above the
   head, default), `left` / `right` (beside the body under the jaw).
 - **Dynamics** (Nerd and Lera 08.12: "not enough dynamics"; on v2: no camera punches, the motion goes into the

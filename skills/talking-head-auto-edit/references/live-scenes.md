@@ -42,8 +42,10 @@ Rules (the renderer and the checker hold you to them):
   runs), with `A.ease.out`, `A.ease.inOut`, `A.ease.back` over 0.3-0.6 s. No shaking, no flicker, no camera moves.
 - **On the words**: time the moments by `A.word('memory')` (seconds from the beat start when the word is said), not
   by guesses; the first thing lands by 0.4 s.
-- **Full and readable** (checked: a card that is under ~6 % drawn once it is going is sent back): use the whole card,
-  big shapes (80+ units) and panels, not thin lines and dots on white; text 28-56 units (titles 34-44), dark ink (`A.ink`) on the white card,
+- **Full and readable** (checked: a card that is under ~10 % drawn once it is going is sent back): use the whole card,
+  big shapes (80+ units) and panels, not thin lines and dots on white: put the things on filled panels
+  (`A.panel` with `A.C.paper2` or a tint of the accent), give a diagram's boxes real size (200 x 90 and up), fill the
+  empty half with the number, the label or the result the words give; text 28-56 units (titles 34-44), dark ink (`A.ink`) on the white card,
   at most ~12 words on screen, everything inside 30 units of the edges. Real names from the words.
 - **The look's colours**: `A.accent` for the point, `A.C.green` / `A.C.red` for good / bad, `A.mute` for secondary text,
   greys `rgba(0,0,0,.08-.15)` for tracks and outlines. Panels with `A.panel` (soft shadow 0.1-0.25).
