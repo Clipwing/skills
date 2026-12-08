@@ -559,7 +559,9 @@ SCENES.beforeafter = function (g, t, b) {
   c.clearRect(0, 0, cw, ch);
   sides.forEach((sd, i) => {
     const a = sd.at ?? (b.start + .2 + i * 1.4), k = eOut5(prog(t, a - .1, .45)); if (k <= 0) return;
-    const x = i * (half + 30 * U); c.save(); c.globalAlpha = k; c.translate(0, (1 - k) * 24 * U);
+    // "before" stands alone in the middle until "after" arrives and pushes it aside (Nerd 08.12: half a card empty)
+    const ka = eOut5(prog(t, (sides[1].at ?? (b.start + 1.6)) - .1, .45)), x = i ? half + 30 * U : lerp(cw / 2 - half / 2, 0, ka);
+    c.save(); c.globalAlpha = k; c.translate(0, (1 - k) * 24 * U);
     shadow(c, 26 * U, 10 * U, .12); c.fillStyle = '#fff'; roundRect(c, x, 0, half, ch, 26 * U); c.fill(); noShadow(c);
     c.fillStyle = i ? hexA(C.green, .14) : '#F1F1EF'; roundRect(c, x + 26 * U, 26 * U, 140 * U, 46 * U, 23 * U); c.fill();
     c.font = font(24 * U, 800); c.fillStyle = i ? C.green : C.mute; c.textAlign = 'left'; c.textBaseline = 'middle'; txt(c, (sd.label || (i ? 'After' : 'Before')).toUpperCase(), x + 46 * U, 50 * U);

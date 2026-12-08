@@ -119,6 +119,10 @@ def main():
     for x, y in zip(fulls, fulls[1:]):
         if x["type"] == y["type"] and x["type"] not in ("tweet", "article", "photo", "video", "image", "live"):
             E(f"{x['type']}@{x['start']} and {y['type']}@{y['start']}: the same card twice in a row; pick another card for one of them")
+    # live scenes (Nerd 08.12: new elements for each video): a video with cards has 2 of them at least
+    lives = sum(1 for b in beats if b.get("type") == "live")
+    if len(fulls) >= 4 and (dur or 0) >= 35 and lives < 2:
+        E(f"{lives} live scene(s): give 2-3 of the ideas that move (a process, filling up, one by one...) a `live` card with its brief and fallback")
     kinds = [b.get("kind", "rip") for b in beats if b.get("type") == "sticker"]
     # the creator look wants many stickers (Nerd 07.12: "a lot of them"): one at least every ~10 s of the video
     if plan.get("style") == "creator" and dur and len(kinds) < max(3, round(dur / 10)):
