@@ -55,6 +55,28 @@ async function stackBox(b) {
   return b._box = { x: Math.max(0, x0 - m), y: Math.max(0, y0 - m), w: Math.min(W, x1 + m) - Math.max(0, x0 - m), h: Math.min(H, y1 + m) - Math.max(0, y0 - m) };
 }
 
+// a card cut out of its full frame (stackBox) and drawn at dx,dy,dw,dh: the crop takes a pad around the box and fades
+// out over it, so the card's soft shadow tails off instead of ending in a hard rectangle (Nerd 09.12: "the shadows
+// are cut off at the edges, looks dirty"); a side that touches the frame's own edge is not faded
+const SOFT_PAD = 110;
+function softBlit(g, src, box, dx, dy, dw, dh) {
+  const P = SOFT_PAD * U, sx = dw / box.w, sy = dh / box.h;
+  const x0 = Math.max(0, box.x - P), y0 = Math.max(0, box.y - P), x1 = Math.min(src.width, box.x + box.w + P), y1 = Math.min(src.height, box.y + box.h + P);
+  const w = Math.ceil(x1 - x0), h = Math.ceil(y1 - y0); if (w <= 0 || h <= 0) return;
+  const m = scratch('softMask', w, h), mg = m.getContext('2d');
+  const key = [w, h, box.x - x0, box.y - y0, box.w, box.h].map(Math.round).join(',');
+  if (m.__key !== key) {   // white where the box is, falling to clear across the pad (a blurred rectangle)
+    mg.setTransform(1, 0, 0, 1, 0, 0); mg.clearRect(0, 0, w, h); mg.filter = `blur(${(P / 4).toFixed(1)}px)`; mg.fillStyle = '#fff';
+    const l = x0 > 0 ? box.x - x0 - P / 2 : -P, t = y0 > 0 ? box.y - y0 - P / 2 : -P;
+    const r = x1 < src.width ? box.x - x0 + box.w + P / 2 : w + P, b = y1 < src.height ? box.y - y0 + box.h + P / 2 : h + P;
+    mg.fillRect(l, t, r - l, b - t); mg.filter = 'none'; m.__key = key;
+  }
+  const c = scratch('softCut', w, h), cg = c.getContext('2d');
+  cg.setTransform(1, 0, 0, 1, 0, 0); cg.globalCompositeOperation = 'copy'; cg.drawImage(src, x0, y0, w, h, 0, 0, w, h);
+  cg.globalCompositeOperation = 'destination-in'; cg.drawImage(m, 0, 0); cg.globalCompositeOperation = 'source-over';
+  blit(g, c, 0, 0, w, h, dx - (box.x - x0) * sx, dy - (box.y - y0) * sy, w * sx, h * sy);
+}
+
 // the header: "first line|boxed line" (or the boxed line alone); taken from the card when the plan gives none
 function headOf(b) {
   if (b._head) return b._head;
@@ -148,7 +170,7 @@ async function drawStack(g, t, b) {
     const fade = 120 * U, stc = C.stage || '#EEEEEC';
     if (k < .995) { const gr = g.createLinearGradient(0, ST.top + zh - fade, 0, ST.top + zh); gr.addColorStop(0, hexA(stc, 0)); gr.addColorStop(1, stc); g.fillStyle = gr; g.fillRect(0, ST.top + zh - fade, W, fade); }
     if (k > .005) { const gr = g.createLinearGradient(0, ST.top, 0, ST.top + fade * .6); gr.addColorStop(0, stc); gr.addColorStop(1, hexA(stc, 0)); g.fillStyle = gr; g.fillRect(0, ST.top, W, fade * .6); }
-  } else blit(g, L.st, box.x, box.y, box.w, box.h, W / 2 - dw / 2, cy - dh / 2, dw, dh);
+  } else softBlit(g, L.st, box, W / 2 - dw / 2, cy - dh / 2, dw, dh);
   if (b.toast) drawToast(g, t, b.toast, Math.min(cy + dh / 2 + 70 * U, ST.bottom - 50 * U), b);
   g.restore();
   // the header: stays when the card before had the same one
@@ -171,7 +193,7 @@ async function drawWide(g, t, b) {
   const s = Math.min(WS.zw / box.w, zh / box.h, b.scale || 1.1), dw = box.w * s, dh = box.h * s, cy = (WS.top + WS.bottom - tz) / 2;
   const out = next && isStack(next) ? eIn(prog(t, b.end - .22, .22)) : 0;
   g.save(); g.globalAlpha = 1 - out; if (out > .02) g.filter = `blur(${(out * 10 * U).toFixed(1)}px)`;
-  blit(g, L.st, box.x, box.y, box.w, box.h, WS.cx - dw / 2, cy - dh / 2, dw, dh);
+  softBlit(g, L.st, box, WS.cx - dw / 2, cy - dh / 2, dw, dh);
   if (b.toast) { g.save(); g.translate(WS.cx - W / 2, 0); drawToast(g, t, b.toast, Math.min(cy + dh / 2 + 70 * U, WS.bottom - 40 * U), b); g.restore(); }
   g.restore();
   const head = headOf(b), same = prev && isStack(prev) && headOf(prev).join('|') === head.join('|');

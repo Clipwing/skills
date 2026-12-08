@@ -421,7 +421,7 @@ async function drawSplit(g, t, b) {
     const shown = zh / s; blit(g, L.st, box.x, box.y, box.w, shown, x0, SP.top, dw, zh);
     const fade = 110 * U, gr = g.createLinearGradient(0, SP.top + zh - fade, 0, SP.top + zh), stc = C.stage || '#121314';
     gr.addColorStop(0, hexA(stc, 0)); gr.addColorStop(1, stc); g.fillStyle = gr; g.fillRect(0, SP.top + zh - fade, W, fade);
-  } else blit(g, L.st, box.x, box.y, box.w, box.h, x0, y0, dw, dh);
+  } else softBlit(g, L.st, box, x0, y0, dw, dh);
   g.restore();
   if (b.toast) drawToast(g, t, b.toast, Math.min(cy + dh / 2 + 70 * U, SP.bottom - 50 * U), b);
   // the header: a small lockup, kept still when the card before had the same one
