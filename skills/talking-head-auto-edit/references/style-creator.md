@@ -52,12 +52,15 @@ where they sit and what happens on the presenter between them.
   Not in this look (check_plan refuses them): burst, warning, loading, error, check, cross, sticky, tag.
   1.2–3 s each, one at a time, kinds varied (marks of different `mark` count as different). `pos`: `top` (above the
   head, default), `left` / `right` (beside the body under the jaw).
-- **Dynamics** (Nerd and Lera 08.12: "not enough dynamics"): the engine pushes the camera in on every lockup, sticker
-  and `captions.marks` word and punches in when she comes back from a card (a low thump under it); lockups slam in
-  and shake; cards in the split come in with a turn and a bounce, drift closer while they are up and slide out
+- **Dynamics** (Nerd and Lera 08.12: "not enough dynamics"; on v2: no camera punches, the motion goes into the
+  screens): lockups land with a small scale-in; cards in the split come in with a turn and a bounce, drift closer while they are up and slide out
   sideways into the next one; the window rises in from below; the dark stage has a slowly moving accent glow; a card
   with no card of its own stands on a light screen (dark ink never sits on the dark stage). Plan for it: a change
   every 1.5–2.5 s, `captions.marks` on 1–2 key words per sentence, talk zoom changes at sentence cuts.
+- **Live scenes** (Nerd 08.12: "the screens are boring"): 2-3 `live` cards a video, written for it
+  (`references/live-scenes.md`), for the ideas that move; the library's cards for the rest. The camera itself stays
+  calm (Nerd 08.12 on v2: the punch-ins were "epilepsy"): the motion is inside the screens. `vfx.punch: true` brings
+  the punch-ins back.
 - **Captions**: one line (Lera 08.12), 2–3 words, under the chin, each word landing with a small bounce.
 - **Sound**: a real track from the shared library (style.json `sound`: DustyBeats, Here We Go, Coastin, Gloss) at
   −16 dB under the voice, ducked 5 dB; effects from real-sfx (Freesound CC0 library): hits on lockups and stamps, a

@@ -42,7 +42,7 @@ DOMAINS = {
 # official marks (gilbarbara/logos, CC0, rendered to 256 px PNG) for brands whose sites ship only a small favicon,
 # so Google has nothing bigger (Slack: 32 px everywhere, Nerd 04.12)
 BRAND = Path(__file__).resolve().parent.parent / "page" / "brand"
-FIELDS_LIST = {"logos": "items", "apps": "nodes", "tiles": "items", "flow": "steps", "notify": "items", "calendar": "marks", "cards": "items"}
+FIELDS_LIST = {"logos": "items", "apps": "nodes", "tiles": "items", "flow": "steps", "notify": "items", "calendar": "marks", "cards": "items", "live": "logos"}
 
 
 def key(s):

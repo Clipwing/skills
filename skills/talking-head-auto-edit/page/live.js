@@ -1,0 +1,94 @@
+// talking-head-auto-edit engine, part 4d: live scenes, written for one video (Nerd 08.12: "the screens are boring;
+// what if each video got its own new elements, or the library's plus new ones where needed?").
+//
+// A beat {"type": "live", "brief": ..., "height": 560, "code": "...", "fallback": {...}} draws a card whose content is
+// a small JavaScript function Claude wrote for this video (references/live-scenes.md). The code gets a 2D context
+// already scaled to card units (950 wide, `height` tall, the 1080-wide frame's pixels), the seconds since the beat
+// started and the helper API below; it runs on every frame and must be pure (no state between frames, no randomness:
+// A.noise). The card stands like every other card (cardBase, pose, the stack / split), so a live scene is just
+// another card in the edit. A thrown error is logged once ("LIVE <i> ...") and the frame shows the empty card: the
+// edit step (avatar/edit.py) renders stills of every live scene first and puts the plan's `fallback` card in its
+// place when its code fails.
+'use strict';
+
+const LIVE_FN = {};
+function liveFn(b) {
+  if (b.i in LIVE_FN) return LIVE_FN[b.i];
+  try { LIVE_FN[b.i] = new Function('c', 't', 'A', String(b.code || '')); }
+  catch (e) { console.error(`LIVE ${b.i} compile: ${e.message}`); LIVE_FN[b.i] = null; }
+  return LIVE_FN[b.i];
+}
+
+// the helper API; units are card units (the card is A.w x A.h)
+function liveApi(c, b, w, h, t) {
+  const fam = f => f === 'serif' ? SERIF : f === 'mono' ? 'ui-monospace, Menlo, monospace' : f === 'head' ? HEAD : SANS;
+  const setFont = (size, weight = 800, family = 'sans') => { c.font = `${weight} ${Math.round(size)}px ${fam(family)}`; };
+  const A = {
+    w, h, dur: b.end - b.start, C, accent: C.accent, ink: C.ink, mute: C.mute,
+    ease: { out: eOut, in: eIn, inOut: eIO, back: eBack, out5: eOut5 },
+    prog: (tt, start, d) => prog(tt, start, d), clamp, lerp, noise: (x, s = 0) => noise1(x, s),
+    font: setFont,
+    // text at (x, y): {size, weight, color, align: left|center|right, base: middle|top|alphabetic, maxW, family};
+    // shrinks to maxW; returns its width
+    text(s, x, y, o = {}) {
+      s = String(s ?? ''); let size = o.size || 40; setFont(size, o.weight ?? 800, o.family);
+      if (o.maxW) { const mw = c.measureText(s).width; if (mw > o.maxW) { size *= o.maxW / mw; setFont(size, o.weight ?? 800, o.family); } }
+      c.fillStyle = o.color || C.ink; c.textAlign = o.align || 'left'; c.textBaseline = o.base || 'middle';
+      txt(c, s, x, y); return c.measureText(s).width;
+    },
+    // lines that fit maxW at up to `size` (smaller when they must), at most `lines` of them: {lines, size}
+    wrap(s, maxW, size = 40, weight = 800, lines = 3, family = 'sans') { return fitWrap(c, String(s ?? ''), maxW, size, weight, fam(family), lines, 16); },
+    rect(x, y, ww, hh, r = 16) { roundRect(c, x, y, ww, hh, r); },
+    // a panel: {fill, r, shadow (0..1), stroke}
+    panel(x, y, ww, hh, o = {}) {
+      c.save(); if (o.shadow) shadow(c, 30, 10, o.shadow); c.fillStyle = o.fill || '#fff'; roundRect(c, x, y, ww, hh, o.r ?? 18); c.fill(); noShadow(c);
+      if (o.stroke) { c.strokeStyle = o.stroke; c.lineWidth = o.lw || 2; roundRect(c, x, y, ww, hh, o.r ?? 18); c.stroke(); } c.restore();
+    },
+    chip(x, y, s, color = C.accent, o = {}) { return chip(c, x, y, String(s), color, { size: o.size || 26, fill: o.fill }); },
+    // a real logo (as fetched for the plan's `logos`) centred at (x, y), `size` wide; false when there is none
+    logo(name, x, y, size = 90, o = {}) { const lg = logoOf(name); if (!lg) return false; drawLogoTile(c, lg, x, y, size, o); return true; },
+    tick(x, y, r, k, color = C.green, cross = false) { drawTick(c, x, y, r, k, color, cross); },
+    // a progress bar filled to k (0..1)
+    bar(x, y, ww, hh, k, color = C.accent, back = 'rgba(0,0,0,.08)') {
+      c.save(); c.fillStyle = back; roundRect(c, x, y, ww, hh, hh / 2); c.fill(); c.fillStyle = color; roundRect(c, x, y, Math.max(hh, ww * clamp(k)), hh, hh / 2); c.fill(); c.restore();
+    },
+    // an arrow from (x1, y1) to (x2, y2), drawn to k; {color, lw, head, curve (px of bend)}
+    arrow(x1, y1, x2, y2, k = 1, o = {}) {
+      if (k <= 0) return; const bend = o.curve || 0, mx = (x1 + x2) / 2 - (y2 - y1) * bend / Math.hypot(x2 - x1, y2 - y1 || 1), my = (y1 + y2) / 2 + (x2 - x1) * bend / Math.hypot(x2 - x1 || 1, y2 - y1);
+      const pt = u => [(1 - u) * (1 - u) * x1 + 2 * (1 - u) * u * mx + u * u * x2, (1 - u) * (1 - u) * y1 + 2 * (1 - u) * u * my + u * u * y2];
+      c.save(); c.strokeStyle = o.color || C.ink; c.lineWidth = o.lw || 5; c.lineCap = 'round'; c.beginPath(); c.moveTo(x1, y1);
+      const n = 24, kk = clamp(k); for (let i = 1; i <= n * kk; i++) c.lineTo(...pt(i / n)); const [ex, ey] = pt(kk), [px, py] = pt(Math.max(0, kk - .05)); c.lineTo(ex, ey); c.stroke();
+      if (kk > .9 && o.head !== false) { const a = Math.atan2(ey - py, ex - px), al = (o.lw || 5) * 3.4; c.beginPath(); c.moveTo(ex - Math.cos(a - .5) * al, ey - Math.sin(a - .5) * al); c.lineTo(ex, ey); c.lineTo(ex - Math.cos(a + .5) * al, ey - Math.sin(a + .5) * al); c.stroke(); }
+      c.restore();
+    },
+    // a mouse pointer at (x, y), pressed while press > 0 (0..1)
+    cursor(x, y, press = 0) {
+      c.save(); c.translate(x, y); const s = 1 - .12 * Math.sin(Math.PI * clamp(press)); c.scale(s, s); shadow(c, 10, 3, .3);
+      c.fillStyle = '#111'; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, 46); c.lineTo(12, 35); c.lineTo(21, 54); c.lineTo(29, 50); c.lineTo(20, 32); c.lineTo(36, 32); c.closePath(); c.fill();
+      noShadow(c); c.strokeStyle = '#fff'; c.lineWidth = 3; c.stroke(); c.restore();
+    },
+    // a number counting from a to b as k goes 0..1, as text
+    count(a, bb, k, decimals = 0) { return fmtNum(a + (bb - a) * clamp(k), decimals); },
+    // seconds from the beat's start when `word` is said in it (the first time from the beat start on), or null
+    word(wd) {
+      const k = String(wd).toLowerCase().replace(/[^a-z0-9']/g, '');
+      const w = WORDS.find(x => x.s >= b.start - .3 && x.s <= b.end + .3 && String(x.w).toLowerCase().replace(/[^a-z0-9']/g, '') === k);
+      return w ? w.s - b.start : null;
+    },
+  };
+  return A;
+}
+
+SCENES.live = function (g, t, b) {
+  stage(g, t, b);
+  const cw = CW * .88, ch = clamp(b.height || 560, 320, 760) * U, c = clear(L.card);
+  if (b.bare !== true) cardBase(c, cw, ch);
+  const fn = liveFn(b);
+  if (fn) {
+    c.save(); c.beginPath(); roundRect(c, 0, 0, cw, ch, 28 * U); c.clip(); c.scale(U, U);
+    try { fn(c, t - b.start, liveApi(c, b, cw / U, ch / U, t)); }
+    catch (e) { if (!b._err) { b._err = 1; console.error(`LIVE ${b.i} at ${(t - b.start).toFixed(2)}s: ${e.message}`); } }
+    c.restore();
+  }
+  gl3d(g, G => drawCard(G, L.card, cw, ch, pose(t, b)));
+};

@@ -27,6 +27,7 @@ new types preferred.
 | **a ranking, many values** | "most", "top", several numbers | `bars`, `table` | — |
 | **a structure, parts of a whole** | "made of", "around", "parts", layers | `mindmap`, `apps` (hub and parts), `donut` | — |
 | **the takeaway, a punchline** | the last line, a short strong claim | `punch` over the full-frame presenter (no card) | a card |
+| **a process, a change, a metaphor that moves** (runs in a loop, fills up, piles up, breaks, races, in parallel vs one by one) | the words draw a picture a template can't | `live`: a scene written for this video (`references/live-scenes.md`) with a library `fallback` | a static list of the steps |
 | **something is over, dead, replaced** | "is dead", "gone", "replaced", "no more", "RIP" | `sticker` `rip` over the presenter (no card) | a card |
 | **a verdict, a label** | "better", "free", "new", "done", "fast" | `sticker` `stamp` over the presenter, `big` | a list |
 | **a claim, a new idea said to camera** | a short strong sentence that is not the last | `lockup` (creator), `punch` | a card that repeats it |

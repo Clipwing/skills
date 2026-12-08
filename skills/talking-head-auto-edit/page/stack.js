@@ -10,7 +10,7 @@
 'use strict';
 
 const STACK_TYPES = new Set(['list', 'compare', 'search', 'stat', 'bars', 'donut', 'table', 'roadmap', 'mindmap', 'post',
-  'image', 'phone', 'code', 'notify', 'cards', 'meter', 'apps', 'tweet', 'chat', 'flow', 'timer', 'browser', 'calendar', 'big', 'beforeafter', 'logos', 'swap', 'article']);
+  'image', 'phone', 'code', 'notify', 'cards', 'meter', 'apps', 'tweet', 'chat', 'flow', 'timer', 'browser', 'calendar', 'big', 'beforeafter', 'logos', 'swap', 'article', 'live']);
 // the tiers, in pixels of the 1080 x 1920 frame (measured off Lera's reels)
 const ST = (() => {
   const ww = W * .89, wh = ww * 9 / 16, wy = H * .606;
@@ -24,7 +24,7 @@ const CW = 1080 * U;
 // 16:9 (03.12): the same UI cards go into a split: the presenter in a window on the left, the header and the card on
 // the right. The classic 16:9 scenes (list, compare, roadmap...) keep their full-screen look. `PLAN.wide: false` or
 // `stack: false` on a beat keeps a UI card full-screen in 16:9.
-const WIDE_TYPES = new Set(['code', 'notify', 'cards', 'meter', 'apps', 'tweet', 'article', 'chat', 'flow', 'timer', 'browser', 'calendar', 'big', 'beforeafter', 'logos', 'swap']);
+const WIDE_TYPES = new Set(['code', 'notify', 'cards', 'meter', 'apps', 'tweet', 'article', 'chat', 'flow', 'timer', 'browser', 'calendar', 'big', 'beforeafter', 'logos', 'swap', 'live']);
 const WS = { win: { x: W * .045, y: H * .12, w: W * .40, h: H * .76, r: 28 * U }, cx: W * .725, hw: W * .44, h1: H * .14, h2: H * .215, top: H * .29, bottom: H * .93, zw: W * .44 };
 L.st = layer();          // scenes draw on a transparent stage while the stack draws them
 const isStack = b => !!b && b.stack !== false && !(b.type === 'tweet' && (b.screen || b.montage)) && (V ? PLAN.stack !== false && STACK_TYPES.has(b.type) : PLAN.wide !== false && WIDE_TYPES.has(b.type));
@@ -44,6 +44,11 @@ async function stackBox(b) {
     for (let y = 0; y < H; y += step) for (let x = 0; x < W; x += step) if (d[(y * W + x) * 4 + 3] > 48) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
   }
   if (x1 <= x0 || y1 <= y0) { x0 = 0; y0 = 0; x1 = W; y1 = H; }
+  { // how much of that box the card covers solidly on its last frame (< .8: no card of its own; creator.js coverOf)
+    const d = g.getImageData(0, 0, W, H).data; let n = 0, k = 0;
+    for (let y = y0; y <= y1; y += 8) for (let x = x0; x <= x1; x += 8) { n++; if (d[(y * W + x) * 4 + 3] > 200) k++; }
+    b._cover = n ? k / n : 1;
+  }
   // the card's own pixels, not its soft shadow (Nerd 07.12: the shadow counted as card made every stacked card ~40 %
   // smaller than its tier allows); the margin keeps the shadow's near part, its faint tail fades out before the cut
   const m = 56 * U;

@@ -25,7 +25,7 @@ function drawLockup(g, l1, l2, cx, top, maxW, size, k1, k2, opt = {}) {
   const m = lockupSize(g, l1, l2, maxW, size);
   g.save(); g.textAlign = 'center'; g.textBaseline = 'middle';
   if (l1 && k1 > 0) {
-    g.save(); const sc = opt.slam ? 1 + .55 * (1 - eOut5(clamp(k1 * 1.4))) : 1 + .1 * (1 - eOut(k1)); g.translate(cx, top + m.s1 * .45); g.scale(sc, sc);
+    g.save(); const sc = opt.slam ? 1 + .22 * (1 - eOut5(clamp(k1 * 1.4))) : 1 + .1 * (1 - eOut(k1)); g.translate(cx, top + m.s1 * .45); g.scale(sc, sc);
     withReveal(g, k1, () => {
       g.font = font(m.s1, 800); g.fillStyle = opt.ink || '#fff';
       if (opt.shadow !== false) { g.shadowColor = 'rgba(0,0,0,.42)'; g.shadowBlur = 26 * U; g.shadowOffsetY = 4 * U; }
@@ -75,7 +75,7 @@ OVER.lockup = async function (g, t, b, xf) {
   const safe = H * (V ? .075 : .06), head = headTopSpan(b);
   // the band sinks a third of the way behind the head; under the platform's top bar it can't, so it sinks further
   const top = Math.max(safe + extra, Math.min(head - m.h * .7, H * .4 - m.h));
-  const [sx, sy] = shakeAt(t, at + .14, 12);
+  const [sx, sy] = PLAN.vfx?.punch === true ? shakeAt(t, at + .14, 12) : [0, 0];   // no shake by default (Nerd 08.12)
   g.save(); g.globalAlpha = env; g.translate(sx, sy - (1 - env) * 20 * U);
   if (lg) {   // the product's real mark above the lockup, a small dark pill with its full name over it
     const k = eBack(prog(t, at - .2, .4)), ty = top - 82 * U;
@@ -276,7 +276,9 @@ function marker(g, pts, k, t, seed, w = 9) {
   const n = Math.max(1, Math.round(clamp(k) * (pts.length - 1))); if (k <= 0) return;
   g.beginPath(); g.moveTo(pts[0][0] + boil(t, seed), pts[0][1] + boil(t, seed + 1));
   for (let i = 1; i <= n; i++) g.lineTo(pts[i][0] + boil(t, seed + i * 2), pts[i][1] + boil(t, seed + i * 2 + 1));
-  g.lineWidth = w * U; g.stroke();
+  // a dark rim under the white line: it reads on a white wall and on a busy painting alike
+  const white = g.strokeStyle; g.save(); g.shadowColor = 'transparent'; g.strokeStyle = 'rgba(20,20,20,.75)'; g.lineWidth = (w + 7) * U; g.stroke(); g.restore();
+  g.strokeStyle = white; g.lineWidth = w * U; g.stroke();
 }
 function doodleMarks(g, t, b, at) {
   const hb = headBox(at, presenterXf(at)), top = headTopY(at, presenterXf(at)), r = hb.w * .5, kind = b.mark || 'shock', side = b.side === 'left' ? -1 : 1;
@@ -292,13 +294,13 @@ function doodleMarks(g, t, b, at) {
     [[1.25, -.2, 1], [1.7, .05, .7]].forEach(([dx, dy, sc], i) => {
       const x = hb.cx + side * r * dx, y = Math.max(H * .12, top + hb.h * dy), s = 70 * U * sc, kk = k(i * 2);
       if (kind === 'question') { const pts = []; for (let j = 0; j <= 14; j++) { const a = Math.PI * (1.05 + j / 14 * 1.35); pts.push([x + Math.cos(a) * s * .45, y - s * .35 + Math.sin(a) * s * .45]); } pts.push([x, y + s * .1], [x, y + s * .3]);
-        marker(g, pts, kk, t, 30 + i * 20, 10 * sc + 2); if (kk > .95) { g.beginPath(); g.arc(x + boil(t, 60 + i), y + s * .62, 7 * U * sc + 2 * U, 0, Math.PI * 2); g.fill(); } }
+        marker(g, pts, kk, t, 30 + i * 20, 10 * sc + 2); if (kk > .95) { g.beginPath(); g.arc(x + boil(t, 60 + i), y + s * .62, 7 * U * sc + 2 * U, 0, Math.PI * 2); g.lineWidth = 4 * U; g.strokeStyle = 'rgba(20,20,20,.75)'; g.stroke(); g.strokeStyle = '#fff'; g.fill(); } }
       else { marker(g, [[x, y - s * .6], [x + 4 * U, y + s * .2]], kk, t, 30 + i * 20, 12 * sc + 2); if (kk > .95) { g.beginPath(); g.arc(x + 4 * U + boil(t, 61 + i), y + s * .55, 8 * U * sc + 2 * U, 0, Math.PI * 2); g.fill(); } }
     });
   } else if (kind === 'sparkle') {
     [[-1.5, -.1, 1], [1.45, -.4, .8], [1.2, .55, .6]].forEach(([dx, dy, sc], i) => {
       const x = hb.cx + r * dx, y = Math.max(H * .12, hb.cy + hb.h * dy), tw = .75 + .25 * Math.sin(t * 7 + i * 2), s = 72 * U * sc * tw * eBack(k(i));
-      if (s <= 0) return; g.beginPath(); g.moveTo(x, y - s); g.quadraticCurveTo(x, y, x + s, y); g.quadraticCurveTo(x, y, x, y + s); g.quadraticCurveTo(x, y, x - s, y); g.quadraticCurveTo(x, y, x, y - s); g.fill();
+      if (s <= 0) return; g.beginPath(); g.moveTo(x, y - s); g.quadraticCurveTo(x, y, x + s, y); g.quadraticCurveTo(x, y, x, y + s); g.quadraticCurveTo(x, y, x - s, y); g.quadraticCurveTo(x, y, x, y - s); g.lineWidth = 5 * U; g.strokeStyle = 'rgba(20,20,20,.75)'; g.stroke(); g.fill(); g.strokeStyle = '#fff';
     });
   } else if (kind === 'sweat') {
     const x = hb.cx + side * r * 1.05, y = hb.cy - hb.h * .3 + eIn(prog(t, at + .3, 1.2)) * 40 * U, s = 58 * U * eBack(k(0));
@@ -345,7 +347,8 @@ function floatCaptions(g, t, c) {
 // arrival push when the presenter comes back from a card. Only in the creator look.
 let HITS = null;
 function hitZoom(t) {
-  if (!isSplitLook() || !V) return 1;
+  // off by default (Nerd 08.12 on v2: "a very jerky camera, not dynamics but epilepsy"): vfx.punch: true brings it back
+  if (!isSplitLook() || !V || PLAN.vfx?.punch !== true) return 1;
   if (!HITS) {
     HITS = { land: [], back: [] };
     for (const b of BEATS) {
@@ -374,7 +377,7 @@ function creatorCues(b, add) {
     add(at + (b.kind === 'stamp' ? .08 : 0), STICKER_SOUND[b.kind || 'rip'] || 'pop', { g: .7, len: .4 });
   }
   // the presenter coming back from a card arrives with a low thump under the push-in
-  if (look && V && b._full && isStack(b) && !b._touchNext) add(b.end + .02, 'thump', { g: .45 });
+  if (look && V && b._full && isStack(b) && !b._touchNext && PLAN.vfx?.punch === true) add(b.end + .02, 'thump', { g: .45 });
 }
 // a few frames of shake after a hit (lockup band, stamp): px offsets
 function shakeAt(t, at, amp = 14) {
@@ -407,7 +410,7 @@ async function drawSplit(g, t, b) {
   const dx = fromCard ? (1 - eOut5(kin)) * W * .9 : 0, dy = fromCard ? 0 : (1 - eOut5(kin)) * 120 * U, ox = -eIn(kout) * W * .9;
   const rot = (fromCard ? (1 - eOut(kin)) * 4 : (1 - eOut(kin)) * -3) * DEG + Math.sin(t * .9 + b.i) * .35 * DEG;
   const blur = (fromCard ? Math.sin(Math.PI * clamp(kin)) : 0) * 10 + eIn(kout) * 12;
-  const cover = coverOf(b, box);
+  const cover = coverOf(b);
   g.save(); g.globalAlpha = fromCard ? 1 : clamp(kin * 3); g.translate(W / 2 + dx + ox, cy + dy); g.rotate(rot); g.translate(-W / 2, -cy);
   if (blur > .5) g.filter = `blur(${(blur * U).toFixed(1)}px)`;
   const x0 = W / 2 - dw / 2, y0 = tall && dh > zh ? SP.top : cy - dh / 2, hh = tall && dh > zh ? zh : dh;
@@ -432,14 +435,8 @@ async function drawSplit(g, t, b) {
     const ss = (st.size || .3) * W; drawSticker(g, t, st, W * (st.side === 'left' ? .17 : .83), SP.top + ss * .55, ss, sa, 1 - eIn(prog(t, b.end - .2, .2))); }
   if (wk > .9) windowWords(g, t);
 }
-// how much of its box a card covers with solid pixels (measured once): < .8 = no card of its own
-function coverOf(b, box) {
-  if (b._cover != null) return b._cover;
-  const m = 60 * U;   // inside stackBox's margin: the card itself, not its shadow
-  const d = L.st.getContext('2d').getImageData(Math.round(box.x + m), Math.round(box.y + m), Math.max(1, Math.round(box.w - 2 * m)), Math.max(1, Math.round(box.h - 2 * m))).data;
-  let n = 0, k = 0; for (let i = 3; i < d.length; i += 4 * 37) { n++; if (d[i] > 200) k++; }
-  return (b._cover = n ? k / n : 1);
-}
+// how much of its box a card covers with solid pixels on its last frame (stackBox): < .8 = no card of its own
+function coverOf(b) { return b._cover ?? 1; }
 // the dark stage, alive: an accent glow drifting behind the card, a softer one low, a vignette
 function stageBg(g, t) {
   const st = C.stage || '#121314'; g.fillStyle = st; g.fillRect(0, 0, W, H);

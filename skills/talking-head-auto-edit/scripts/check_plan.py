@@ -9,7 +9,7 @@ summary: how often something changes on screen. Exit code 1 when there is an ERR
 import argparse, json, sys
 from pathlib import Path
 
-FULL = {"title", "list", "compare", "search", "stat", "mindmap", "quote", "image", "bars", "donut", "table", "roadmap", "photo", "video", "split", "post", "phone", "endscreen", "code", "notify", "cards", "meter", "apps", "tweet", "chat", "flow", "timer", "browser", "calendar", "big", "beforeafter", "logos", "swap", "article"}
+FULL = {"title", "list", "compare", "search", "stat", "mindmap", "quote", "image", "bars", "donut", "table", "roadmap", "photo", "video", "split", "post", "phone", "endscreen", "code", "notify", "cards", "meter", "apps", "tweet", "chat", "flow", "timer", "browser", "calendar", "big", "beforeafter", "logos", "swap", "article", "live"}
 OVER = {"words", "callout", "subscribe", "punch", "tiles", "lockup", "sticker", "inset"}   # lockup / sticker / inset: creator.js
 MARKS = ("shock", "question", "exclaim", "sparkle", "sweat", "hearts")
 FLAT_STICKERS = ("burst", "warning", "loading", "error", "check", "cross", "sticky", "tag")
@@ -59,6 +59,11 @@ def main():
             for it in b.get("items") or []:
                 if len(str(it.get("text", "")).split()) > 5: Wn(f"{tag}: word '{it.get('text')}' is long for the words panel (> 5 words)")
             if len(b.get("items") or []) > 3: Wn(f"{tag}: more than 3 lines in one words panel")
+        if b["type"] == "live":   # a scene written for this video (live.js): what it shows, and a library card if it fails
+            if len(str(b.get("brief") or "")) < 30: E(f"{tag}: a live scene needs its `brief` (what moves, when, in 1-4 sentences)")
+            fb = b.get("fallback")
+            if not isinstance(fb, dict) or fb.get("type") not in FULL - {"live"}: E(f"{tag}: a live scene needs a `fallback` library card ({{\"type\": ..., its fields}})")
+            if b.get("code") is not None and not isinstance(b.get("code"), str): E(f"{tag}: `code` is the scene's JavaScript as a string")
         if b["type"] == "lockup" and not (str(b.get("text") or "").strip() or str(b.get("mark") or "").strip()): E(f"{tag}: a lockup needs text or mark")
         if b["type"] == "lockup" and max(len(str(b.get(k) or "").split()) for k in ("text", "mark")) > 4: Wn(f"{tag}: a lockup line is long (> 4 words): it is a title, not a sentence")
         if b["type"] == "sticker" and b.get("kind", "rip") not in STICKERS: E(f"{tag}: sticker kind '{b.get('kind')}' unknown ({', '.join(STICKERS)})")
@@ -112,14 +117,17 @@ def main():
     # variety (Nerd 07.12: "much more variety in the visuals"): never the same card twice in a row, never one card
     # type over and over, and a reel that has cards uses several kinds of them
     for x, y in zip(fulls, fulls[1:]):
-        if x["type"] == y["type"] and x["type"] not in ("tweet", "article", "photo", "video", "image"):
+        if x["type"] == y["type"] and x["type"] not in ("tweet", "article", "photo", "video", "image", "live"):
             E(f"{x['type']}@{x['start']} and {y['type']}@{y['start']}: the same card twice in a row; pick another card for one of them")
     kinds = [b.get("kind", "rip") for b in beats if b.get("type") == "sticker"]
+    # the creator look wants many stickers (Nerd 07.12: "a lot of them"): one at least every ~10 s of the video
+    if plan.get("style") == "creator" and dur and len(kinds) < max(3, round(dur / 10)):
+        E(f"only {len(kinds)} stickers in {dur:.0f} s: the creator look needs at least {max(3, round(dur / 10))} (marks, arrow, emoji, rip, stamp, bubble on the presenter moments)")
     for x, y in zip(kinds, kinds[1:]):
         if x == y: Wn(f"two '{x}' stickers in a row: vary the stickers"); break
     from collections import Counter
     most = max(2, round((dur or 60) / 25))
-    for kind, n in Counter(b["type"] for b in fulls if b["type"] not in ("tweet", "article", "photo", "video", "image")).items():
+    for kind, n in Counter(b["type"] for b in fulls if b["type"] not in ("tweet", "article", "photo", "video", "image", "live")).items():
         if n > most: E(f"{kind} is used {n} times (at most {most} in {dur:.0f} s): vary the cards")
     if len(fulls) >= 4 and len({b["type"] for b in fulls}) < min(5, len(fulls) - 1):
         Wn(f"only {len({b['type'] for b in fulls})} kinds of card in {len(fulls)} cards: vary them")
