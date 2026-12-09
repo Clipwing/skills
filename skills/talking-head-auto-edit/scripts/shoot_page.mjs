@@ -83,7 +83,12 @@ try {
       || heads.filter(x => x.tagName === 'H1').sort((a, b) => b.textContent.length - a.textContent.length)[0] || null;
     if (h) h.id = 'cw-head';
     const site = (document.querySelector('meta[property="og:site_name"]') || {}).content || location.hostname.replace(/^www\./, '');
-    return { title: h ? h.textContent.trim() : document.title, site };
+    // the date the page says it was published (its own metadata, never guessed), shown as "Dec 8, 2026"
+    let when = (document.querySelector('meta[property="article:published_time"], meta[name="date"], meta[itemprop="datePublished"]') || {}).content
+      || (document.querySelector('time[datetime]') || {}).dateTime || '';
+    if (!when) for (const sc of document.querySelectorAll('script[type="application/ld+json"]')) { const m = /"datePublished"\s*:\s*"([^"]+)"/.exec(sc.textContent || ''); if (m) { when = m[1]; break; } }
+    const d = when ? new Date(when) : null, date = d && !isNaN(d) ? d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+    return { title: h ? h.textContent.trim() : document.title, site, date };
   }, [find, quote]);
   if (found) {
     const q = join(outDir, 'quote.png'), hd = join(outDir, 'head.png');

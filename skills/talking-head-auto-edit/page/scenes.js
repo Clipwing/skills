@@ -124,6 +124,7 @@ const SCENES = {
   // checklist card: numbered rows; the spoken row lights up, its number turns into a tick; future rows wait, well blurred
   list(g, t, b) {
     stage(g, t, b);
+    if (LERA() && b.look !== 'card') return leraList(g, t, b);   // the Clean stack: Lera's rows (lera.js)
     const items = b.items || [], cw = V ? W * .9 : Math.min(W * .74, 1420 * U), iSize = (V ? 56 : 54) * U, rowH = iSize * 2.05;
     const head = 170 * U, ch = head + items.length * rowH + 90 * U, c = clear(L.card); cardBase(c, cw, ch);
     const pad = 64 * U, tk = prog(t, b.start - .05, .5), hy = head / 2 + 8 * U, at = (it, i) => it.at ?? (b.start + .6 + i * .9);

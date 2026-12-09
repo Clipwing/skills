@@ -67,6 +67,8 @@ def names(plan):
             take(b.get(side), "logo")
         for p in b.get("posts") or []:
             take(p, "logo")
+        if t == "article" and b.get("url") and b.get("site"):   # the source's mark on a quote card (Lera's look)
+            out.append((b["site"], urllib.parse.urlparse(b["url"]).netloc.removeprefix("www.") or None))
     return out
 
 

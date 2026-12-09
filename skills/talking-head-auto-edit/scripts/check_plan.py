@@ -42,7 +42,15 @@ def main():
             if b.get(k) and b[k] not in TRANS: E(f"{tag}: {k} '{b[k]}' unknown ({', '.join(sorted(TRANS))})")
         L = b["end"] - b["start"]
         if b["type"] in FULL and L < 1.2: Wn(f"{tag}: {L:.1f} s is too short to read")
-        if b["type"] in FULL and b["type"] != "endscreen" and L > 9: Wn(f"{tag}: {L:.1f} s on one card: split it or cut back to the presenter")
+        # Lera's look (Clean, 09.12): a card holds while it builds, up to ~12 s, its header moving on with `heads`
+        if b["type"] in FULL and b["type"] != "endscreen" and L > (13 if plan.get("style", "clean") == "clean" else 9): Wn(f"{tag}: {L:.1f} s on one card: split it or cut back to the presenter")
+        for h in b.get("heads") or []:
+            if not (isinstance(h, dict) and str(h.get("head") or "").strip() and isinstance(h.get("at"), (int, float)) and b["start"] < h["at"] < b["end"] - .8):
+                E(f"{tag}: each of `heads` is {{\"at\": a word's time inside the card (0.8 s before its end at the latest), \"head\": \"line|boxed line\"}}")
+        if b["type"] == "big" and b.get("icon") not in (None, "none", "pages", "doc", "people", "clock", "money"):
+            E(f"{tag}: big icon '{b.get('icon')}' unknown (pages, doc, people, clock, money)")
+        if b["type"] == "list" and isinstance(b.get("highlight"), int) and not 0 <= b["highlight"] < len(b.get("items") or []):
+            E(f"{tag}: list highlight {b['highlight']} is not one of its rows (0-based)")
         for src in [b.get("src"), *(b.get("srcs") or [])]:
             if b["type"] in ("image", "photo") and src and not (plan_path.parent / src).is_file(): E(f"{tag}: image {src} not next to the plan")
             if b["type"] == "video" and src and not (plan_path.parent / src / "seq.json").is_file(): E(f"{tag}: clip {src}/seq.json not next to the plan (fetch_stock.py)")
@@ -125,6 +133,10 @@ def main():
     # the creator look (Lera 08.12): no light leaks or flashes, no pixel opening
     if plan.get("style") == "creator" and plan.get("accents"):
         E("no `accents` (light leaks, flashes) in the creator look")
+    # Lera's look (Nerd 09.12): fewer cards, held while they build; many short cards read as a slideshow
+    if plan.get("style", "clean") == "clean" and len(fulls) >= 4:
+        avg = sum(b["end"] - b["start"] for b in fulls) / len(fulls)
+        if avg < 3.5: E(f"cards last {avg:.1f} s on average: hold a card 4-12 s while its items land on their words and move its header on with `heads`; merge cards that show the same thing")
     # live scenes (Nerd 08.12: new elements for each video): a video with cards has 2 of them at least
     lives = sum(1 for b in beats if b.get("type") == "live")
     if len(fulls) >= 4 and (dur or 0) >= 35 and lives < 2:

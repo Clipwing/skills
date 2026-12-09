@@ -67,6 +67,32 @@ imported"). From Lera's reels (03.12): the hook with the product's badge over th
 (`tweet`, posts one after another for "people are talking"), a rename (`swap`), a punchline over the presenter (`punch`, never
 blurred: she is talking), models gathering into one frame (`logos` + `group`), the closing choice as badges (`tiles` + `join: "or"`).
 
+### Lera's look (Clean 9:16, Nerd 2026-12-09)
+
+Lera's own video ("Claude just cracked abc", strong on every platform) is the bar for the Clean stack:
+
+- **Fewer cards, held while they build.** A card stays 4-12 s; each row, bar, stamp or lit word lands on the word that
+  says it (`at`). When the story moves on and the thing on screen is the same (the list grows, the post is still being
+  explained), keep the card and move the header on with `heads: [{at, head}]` rather than cutting to a new card.
+  check_plan: cards average 3.5 s at least.
+- **The header tells who and what.** Line 1 is context: who, when, where it comes from ("Anthropic mathematician",
+  "Last month:", "MIT's Andrew Sutherland"); the boxed line is the name, the claim or the quoted words in quotes
+  ("Levent Alpöge", "“unverified claims”"). 2-6 words.
+- **Specifics only.** Names, numbers with their unit, dates, the exact words: a list is the named things (`list`, the
+  row the story lands on `highlight` with its `note`); a number is `big` with `unit`, `label`, `icon`, `source` and a
+  `stamp` on the word that judges it; a contrast with no real numbers is `meter` with `values: false`.
+- **The real quote, read along.** An `article` spans the sentence where she reads or paraphrases it: the quote is set
+  as text under the source's mark, name and date, and lights up word by word with her voice.
+- **Breathing room.** One or two short presenter moments in the middle (1.5-3 s, a reaction or a turn, full frame
+  with big captions), otherwise cards back to back.
+
+### Changing the header on a held card
+
+`heads: [{at, head}]` on any stacked beat: the header changes at `at` (a word's time) while the card stays and keeps
+building. Each `at` lies inside the card, 0.8 s before its end at the latest.
+
+### Overlays over the full-frame presenter
+
 | overlay | fields | looks like |
 |---|---|---|
 | `tiles` | `items: [{text, at, logo?, dark?}]`, `join?` ("or"), `y?` (0.17), `size?` (1.3) | app badges (real logo + name) over the full-frame presenter, above the head; captions stay on |
@@ -79,17 +105,17 @@ Full-frame captions: bold white, words still to come dim, key words from `captio
 | `code` | `title?`, `lines: [{text, at}]`, `run?: {at, dur?, label?}`, `result?: {text, at}` | a dark editor typing its lines, a run bar, a result toast |
 | `notify` | `items: [{app, text, at, when?}]`, `badge?` | notifications landing one by one, newest on top, the app's own colour |
 | `cards` | `items: [{title, sub?, at, color?}]` | a deck of coloured cards "1 / 3", each new one on top with a tick |
-| `meter` | `title?`, `bars: [{label, value 0..1, at, dur?, display?, note?, color?}]`, `values?: false` (bars only: an illustration with no real numbers) | labelled bars that fill; past 90 % red (memory, budget, progress) |
+| `meter` | `title?`, `bars: [{label, value 0..1, at, dur?, display?, note?, color?}]`, `values?: false` (bars only: an illustration with no real numbers; in the Clean stack drawn in ink, the `hero` bar (index, default 0) dark, the rest lime, marked `tag` (default "illustrative"), never red) | labelled bars that fill; past 90 % red (memory, budget, progress) |
 | `apps` | `center`, `via?` (+ `viaAt`), `nodes: [{text, at, logo?, color?}]` | a hub wired to the apps it uses, each popping in on its word as its real logo tile |
 | `tweet` | `screen?: true` (on its own screen, no presenter), `montage?: true` + `posts` (2-3 posts, one at a time, 1.8 s+ each, each swipes the last away; never overlapping); `find: {query, from?, about?, since?}` or `url`; then `author`, `handle`, `text`, `date`, `url`, `verified`, `shot` (the picture of the real post from X's own embed) filled by `scripts/find_tweets.py` | `logo?` (brand account: its mark in the avatar), `posts: [{…same fields, at}]` (shown one at a time), `toast?` | a real post as it looks in the feed; never invented text (check_plan refuses an unverified one) |
-| `article` | `url`, `site`, `title`, `quote_text`, `quote_img`, `head_img`, `verified: "page"` filled by `scripts/find_articles.py` | the real article: the site's name, its headline and the quoted paragraph with the quote highlighted, both shot from the page |
+| `article` | `url`, `site`, `title`, `date`, `quote_text`, `quote_img`, `head_img`, `verified: "page"` filled by `scripts/find_articles.py`; yours: `speaker?` ("Andrew Sutherland, MIT": the words are a person's, set in quotes + "says …"), `mark?` (the words lit when she does not read the quote aloud), `look?: "shot"` (the page shots instead of the text card) | the real article: the site's name, its headline and the quoted paragraph with the quote highlighted, both shot from the page |
 | `swap` | `app?` (logo, "Slack"), `channel?`, `before?`, `old`, `new`, `after?`, `at`, `badge?` | a team chat message: the old mention is crossed out and the new one slides in (a rename: "@Cursor" → "@Build"), a date badge lands at the swap |
 | `chat` | `assistant?` (brand: "ChatGPT", "Claude"), `title?`, `messages: [{from: me/ai, text, at, dur?}]`, `input?` | an AI chat: the prompt lands, the answer streams in word by word |
 | `flow` | `steps: [{text, at, logo?, color?}]`, `vertical?` | steps in a chain, arrows drawing to each as it is said; >3 steps stack vertically; app steps show logos |
 | `timer` | `label`, `from?`, `to?` (seconds), or `rows: [{label, from, to, at, dur?, done?, unit?}]` | a clock running ("Agent is working… 0:24"), or two racing (slow vs fast) |
 | `browser` | `url`, `headline`, `sub?`, `button?`, `cps?` | a browser window: the address typed, the page lands |
 | `calendar` | `title?`, `days?`, `weeks?`, `marks: [{day, week, at, logo?, text?, color?}]` | a week grid; marks (or app logos) land on days |
-| `big` | `value` (+ `prefix`, `suffix`, `from`, `decimals`, `count`) or `text`, `label?`, `strike?` (time) | one huge number or word, counting up; `strike` crosses it out |
+| `big` | `value` (+ `prefix`, `suffix`, `from`, `decimals`, `count`) or `text`, `unit?` ("pages", beside the number), `label?`, `icon?` (pages, doc, people, clock, money: a line picture that grows with the count), `source?` ("Who · Where · Year", small, top), `stamp?` ({text, at}: a rubber stamp on the word that judges it, "Still disputed"), `strike?` (time) | one huge number or word, counting up; `strike` crosses it out |
 | `beforeafter` | `before` / `after`: `{text, label?, value?, logo?, at}` | the same thing twice: before greyed, after lands green beside it |
 | `logos` | `items: [{text, at, logo?}]`, `group?: {at, label}` | app tiles with their real logos popping in on their names; `group`: they draw together into one frame and a lime label lands under it ("the harness" around the models) |
 | `punch` (overlay) | `items: [{text, at, mark?}]` or `text` + `mark` (the presenter stays sharp: never blurred while talking) | big lines over the full-frame presenter, one at a time (each replaces the one before), the `mark` word or phrase on lime; captions hide |
@@ -122,7 +148,7 @@ holds with a slow orbit and push-in and hands over with a soft blur. `vfx.depth`
 |---|---|---|
 | `title` | `text`, `kicker?` (small label above, e.g. "Tip 2"), `mark?` (a word of `text` that gets a marker sweep), `sub?`, `size?`, `cps?` | big heavy serif words typed on white; the kicker lands 3–4 frames before the words. Use it for chapter headings ("Make clips worth watching", kicker "Tip 2") |
 | `quote` | `text`, `mark?` (word(s) highlighted), `kicker?` | one sentence, heavy ink on white, landing whole a few frames after the kicker; the `mark` words get a yellow marker. It leaves ~0.5 s after the sentence is said. The one-line takeaway |
-| `list` | `title`, `icon?` (emoji), `highlight?`, `items: [{text, at, bad?, note?}]` | numbered checklist card: the spoken row lights up and its number turns into a tick (`bad`: red cross); a counter and a progress bar |
+| `list` | `title`, `icon?` (emoji), `highlight?`, `items: [{text, at, bad?, note?, logo?}]`. In the Clean stack (Lera's look) the rows are white pills numbered 1, 2, 3 landing on their words, no title (the header says it); `highlight: <row index>` turns the row the story lands on dark with a lime "+" and its `note` ("claimed Nov 20") | numbered checklist card: the spoken row lights up and its number turns into a tick (`bad`: red cross); a counter and a progress bar |
 | `compare` | `left` / `right`: `{title, icon?, mock?, tone?, items: [{text, at}]}`, `neutral?` | two cards facing each other with a VS badge. Tones: good / bad (one ✓ or ✕ badge in the header, never one per row) or `neutral: true` (two options, no verdict). `mock`: a small abstract picture of the format: `short`, `long`, `thread`, `video`, `carousel`, `chart` |
 | `search` | `query`, `suggestions: [...]`, `cps?` | a search bar typing over a grid of thumbnails cut from the presenter's own take, in a clean app window on white |
 | `stat` | `value`, `prefix?`, `suffix?`, `decimals?`, `label`, `trend: up/down/spike/steady/flat`, `note?` (pinned on the peak), `delta?`, `xlabels?`, `tiles?: [{label, value, delta?}]` (max 2) | analytics: the number counts, the chart draws, small tiles float at other depths |

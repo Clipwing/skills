@@ -78,6 +78,9 @@ function softBlit(g, src, box, dx, dy, dw, dh) {
 }
 
 // the header: "first line|boxed line" (or the boxed line alone); taken from the card when the plan gives none
+// `heads: [{at, head}]`: the header moves on while the card stays and keeps building (Lera 09.12: "Plus a list of /
+// famous open problems" -> "Last month: / the Riemann hypothesis" over the same list)
+function headAt(b, t) { const h = (b.heads || []).filter(x => x && x.head && x.at != null && x.at <= t + .02).pop(); return h ? { head: splitHead(h.head), from: h.at - .05 } : null; }
 function headOf(b) {
   if (b._head) return b._head;
   let h = b.head;
@@ -176,9 +179,9 @@ async function drawStack(g, t, b) {
   // the header: stays when the card before had the same one
   // the header sits just above its card (~44 px gap), clear of the platform's top bar (250 px) unless the card is tall
   // (Lera's safe area, 04.12); a header carried over from the card before stays where it was
-  const head = headOf(b), same = prev && isStack(prev) && headOf(prev).join('|') === head.join('|');
+  const ha = headAt(b, t), head = ha ? ha.head : headOf(b), same = !ha && prev && isStack(prev) && headOf(prev).join('|') === head.join('|');
   const gap = ST.h2 - ST.h1, h2 = Math.max(150 * U + gap, (await chainTop(b)) - 44 * U - 36 * U), geo = { cx: W / 2, hw: W, h1: h2 - gap, h2 };
-  drawHead(g, head, t, b.start - .05, same, geo);
+  drawHead(g, head, t, ha ? ha.from : b.start - .05, same, geo);
   await drawWindow(g, t);
   pillCaption(g, t);
 }
@@ -327,6 +330,7 @@ SCENES.cards = function (g, t, b) {
 // meter: labelled bars that fill (memory, budget, progress); a bar past 90 % turns red
 SCENES.meter = function (g, t, b) {
   stage(g, t, b);
+  if (LERA() && b.values === false) return leraMeter(g, t, b);   // an illustration: ink, marked "illustrative"
   const bars = b.bars || [], cw = CW * .84, pad = 48 * U, rowH = 150 * U, head = b.title ? 104 * U : 34 * U, ch = head + bars.length * rowH + pad;
   const c = clear(L.card); cardBase(c, cw, ch);
   if (b.title) { c.font = font(40 * U, 800); c.fillStyle = C.ink; c.textBaseline = 'middle'; c.textAlign = 'left'; txt(c, b.title, pad, head / 2 + 14 * U); }
@@ -566,6 +570,7 @@ SCENES.calendar = function (g, t, b) {
 // big: one huge number or word that counts up or lands (a price, a count, "10x"), a label under it
 SCENES.big = function (g, t, b) {
   stage(g, t, b);
+  if (LERA() && b.look !== 'card') return leraBig(g, t, b);
   const cw = CW * .84, ch = 420 * U, c = clear(L.card); cardBase(c, cw, ch);
   const k = eOut(prog(t, b.start + .15, b.count ?? 1.1)), v = b.value != null ? (b.prefix || '') + fmtNum((b.from ?? 0) + (b.value - (b.from ?? 0)) * k, b.decimals || 0) + (b.suffix || '') : (b.text || '');
   const s = fitFont(c, v, cw - 80 * U, 170 * U, 800); c.font = font(s, 800); c.fillStyle = b.color || C.ink; c.textAlign = 'center'; c.textBaseline = 'middle'; txt(c, v, cw / 2, ch * .45);
@@ -686,6 +691,7 @@ SCENES.swap = function (g, t, b) {
 // quote highlighted, both screenshotted from the page (scripts/find_articles.py + shoot_page.mjs). Nothing redrawn.
 SCENES.article = function (g, t, b) {
   stage(g, t, b);
+  if (LERA() && b.quote_text && b.look !== 'shot') return leraArticle(g, t, b);   // the quote set as text, lit as it is read
   const hi = b.head_img && IMG[b.head_img], qi = b.quote_img && IMG[b.quote_img]; if (!qi) return;
   const cw = CW * .9, pad = 36 * U, iw = cw - pad * 2;
   const hh = hi ? Math.min(iw * hi.height / hi.width, 260 * U) : 0, hw = hi ? hh * hi.width / hi.height : 0, qh = iw * qi.height / qi.width;

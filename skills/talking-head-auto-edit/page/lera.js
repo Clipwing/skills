@@ -1,0 +1,150 @@
+// Lera's look for the Clean stack (Nerd 09.12, her video "Claude just cracked abc", strong on every platform):
+// wide white cards with few, large words that build on the words that say them.
+//  - list: numbered rows, one white pill each, landing on their word; the hero row turns dark with its note
+//  - article: the real quote set as text (source mark, name, date), highlighted word by word as it is read aloud
+//  - big: a number with its picture (pages, people...), the unit beside it, a source line and a stamp
+//  - meter with values: false: an illustration in ink, never red, marked "illustrative"
+//  - heads: [{at, head}] on any stacked beat changes the header while the card stays (the story moves on, the card
+//    keeps building)
+const MARK = () => (typeof STYLE !== 'undefined' && STYLE?.captions?.mark) || '#D9F45B';
+function lerpColor(a, b, k) {
+  const h = x => [1, 3, 5].map(i => parseInt(x.slice(i, i + 2), 16)), A = h(a), B = h(b);
+  return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * clamp(k)).toString(16).padStart(2, '0')).join('');
+}
+const LERA = () => STK() && V && !(typeof isSplitLook === 'function' && isSplitLook());
+
+// ---------------------------------------------------------------- list as rows
+function leraList(g, t, b) {
+  const items = b.items || [], cw = CW * .88, rh = 104 * U, gap = 20 * U, fs = 44 * U, n = items.length;
+  const hero = typeof b.highlight === 'number' ? b.highlight : items.findIndex(it => it.hero);
+  const at = (it, i) => it.at ?? (b.start + .3 + i * .8), ch = n * rh + (n - 1) * gap + 8 * U, c = clear(L.card);
+  items.forEach((it, i) => {
+    const a = at(it, i), k = eOut5(prog(t, a - .08, .32)); if (k <= 0) return;
+    const y = i * (rh + gap), dark = i === hero, hk = dark ? eOut(prog(t, a, .35)) : 0;
+    c.save(); c.globalAlpha = k; c.translate(0, (1 - k) * 18 * U);
+    shadow(c, 18 * U, 6 * U, .07); c.fillStyle = dark ? lerpColor('#FFFFFF', C.ink, hk) : '#FFFFFF'; roundRect(c, 0, y, cw, rh, 18 * U); c.fill(); noShadow(c);
+    if (!dark) { c.strokeStyle = 'rgba(0,0,0,.06)'; c.lineWidth = 2 * U; roundRect(c, 1, y + 1, cw - 2, rh - 2, 18 * U); c.stroke(); }
+    const bx = 34 * U + 26 * U, by = y + rh / 2;
+    c.fillStyle = dark ? lerpColor('#EFEEEB', C.yellow, hk) : '#EFEEEB'; roundRect(c, bx - 26 * U, by - 26 * U, 52 * U, 52 * U, 12 * U); c.fill();
+    c.fillStyle = dark && hk > .5 ? C.ink : C.ink2; c.font = font(26 * U, 800); c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+    txt(c, dark && it.mark !== false ? (it.badge || '+') : String(i + 1), bx, midBase(c, by));
+    const lg = it.logo ? logoOf(it.logo) : null, lx = lg ? 66 * U : 0;
+    if (lg) drawLogoTile(c, lg, bx + 26 * U + 30 * U + 25 * U, by, 50 * U, { flat: true });
+    let noteW = 0;
+    if (it.note) { c.font = font(26 * U, 600); noteW = c.measureText(it.note).width + 30 * U; }
+    const tx = bx + 26 * U + 30 * U + lx, f = fitWrap(c, it.text || '', cw - tx - 30 * U - noteW, fs, 700, SANS, 1, 24 * U);
+    c.font = font(f.size, 700); c.fillStyle = dark ? lerpColor(C.ink, '#FFFFFF', hk) : C.ink; c.textAlign = 'left'; txt(c, f.lines[0], tx, midBase(c, by));
+    if (it.note) { c.globalAlpha = k * eOut(prog(t, a + .3, .4)); c.font = font(26 * U, 600); c.fillStyle = dark ? 'rgba(255,255,255,.75)' : C.mute; c.textAlign = 'right'; txt(c, it.note, cw - 30 * U, midBase(c, by)); }
+    c.restore();
+  });
+  gl3d(g, G => drawCard(G, L.card, cw, ch, { ...pose(t, b, { flat: true }), shadow: 0 }));
+}
+
+// ---------------------------------------------------------------- the quote of a real article, as text
+const norm = w => String(w).toLowerCase().replace(/[’']/g, "'").replace(/[^a-z0-9а-яё'%$.+-]/gi, '').replace(/^[.'-]+|[.'-]+$/g, '');
+function quoteTimes(b, toks) {   // when each word of the quote is said, if the presenter reads it (else null)
+  if (b._qt !== undefined) return b._qt;
+  const said = (typeof WORDS !== 'undefined' ? WORDS : []).filter(w => w.s >= b.start - .3 && w.s < b.end + .3), out = toks.map(() => null);
+  let j = 0, hit = 0;
+  for (const w of said) {
+    const n = norm(w.w); if (!n) continue;
+    for (let k = j; k < Math.min(toks.length, j + 4); k++) if (norm(toks[k]) === n) { out[k] = w.s; j = k + 1; hit++; break; }
+  }
+  if (hit < Math.max(3, toks.length * .35)) return (b._qt = null);
+  for (let i = 0; i < out.length; i++) if (out[i] == null) out[i] = out[i - 1] ?? b.start;   // words between take the last time
+  return (b._qt = out);
+}
+function leraArticle(g, t, b) {
+  const text = String(b.quote_text || '').trim(), cw = CW * .9, pad = 44 * U, iw = cw - pad * 2, c = clear(L.card);
+  const quoted = !!b.speaker, body = quoted ? `“${text}”` : text, toks = body.split(/\s+/).filter(Boolean);
+  // the type as large as fits five lines
+  let fs = 50 * U, lines;
+  for (;;) {
+    c.font = font(fs, 500); lines = []; let cur = [];
+    toks.forEach((w, i) => { const tryW = c.measureText([...cur.map(x => toks[x]), w].join(' ')).width; if (cur.length && tryW > iw) { lines.push(cur); cur = []; } cur.push(i); });
+    if (cur.length) lines.push(cur);
+    if (lines.length <= 5 || fs <= 30 * U) break; fs *= .94;
+  }
+  const lh = fs * 1.36, topH = 58 * U, sayH = b.speaker ? lh : 0, ch = pad + topH + lines.length * lh + sayH + pad * .8;
+  cardBase(c, cw, ch, { r: 22 * U });
+  // the source: its mark, its name, the date
+  const lg = b.site ? logoOf(b.site) : null; let x = pad;
+  if (lg) { drawLogoTile(c, lg, pad + 17 * U, pad + 17 * U, 34 * U, { flat: true }); x += 48 * U; }
+  c.font = font(26 * U, 700); c.fillStyle = C.ink; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; txt(c, b.site || '', x, midBase(c, pad + 17 * U));
+  if (b.date) { const sw = c.measureText(b.site || '').width; c.font = font(26 * U, 500); c.fillStyle = C.mute; txt(c, ` · ${b.date}`, x + sw, midBase(c, pad + 17 * U)); }
+  // the highlight follows her voice when she reads the quote; otherwise it sweeps over the marked words once
+  const times = quoteTimes(b, toks), marks = String(b.mark || '').toLowerCase().split(/\s+/).filter(Boolean);
+  const lit = i => times ? eOut(prog(t, times[i] - .05, .18)) : (marks.length ? (marks.includes(norm(toks[i])) ? eIO(prog(t, b.start + .6 + i * .04, .3)) : 0) : eIO(prog(t, b.start + .8 + i * .05, .25)));
+  c.font = font(fs, 500); const sp = c.measureText(' ').width;
+  lines.forEach((ln, li) => {
+    let lx = pad; const y = pad + topH + li * lh + lh / 2;
+    ln.forEach(i => {
+      const w = toks[i], ww = c.measureText(w).width, k = lit(i);
+      if (k > 0) { c.save(); c.fillStyle = MARK(); const ext = (i !== ln[ln.length - 1] && lit(i + 1) > .5) ? sp : 0; c.fillRect(lx - 3 * U, y - fs * .62, (ww + 6 * U + ext) * k, fs * 1.18); c.restore(); }
+      c.fillStyle = C.ink; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; txt(c, w, lx, midBase(c, y)); lx += ww + sp;
+    });
+  });
+  if (b.speaker) { c.font = font(fs * .78, 500); c.fillStyle = C.ink2; c.textAlign = 'left'; txt(c, `says ${b.speaker}.`, pad, midBase(c, pad + topH + lines.length * lh + lh * .45)); }
+  gl3d(g, G => drawCard(G, L.card, cw, ch, pose(t, b, { flat: true })));
+}
+
+// ---------------------------------------------------------------- a number with its picture, unit, source and stamp
+function drawIcon(c, kind, x, y, s, k) {   // simple line pictures, drawn in ink
+  c.save(); c.strokeStyle = C.ink2; c.fillStyle = '#fff'; c.lineWidth = 3 * U; c.lineJoin = 'round';
+  if (kind === 'pages' || kind === 'doc') {
+    const n = kind === 'doc' ? 1 : 1 + Math.round(4 * k), w = s * .72, h = s;
+    for (let i = n - 1; i >= 0; i--) { const o = i * 9 * U; c.beginPath(); c.rect(x + o, y + o, w, h); c.fill(); c.stroke(); }
+    c.strokeStyle = '#C9C6C0'; c.lineWidth = 2.5 * U; for (let l = 0; l < 5; l++) { c.beginPath(); c.moveTo(x + w * .18, y + h * (.22 + l * .13)); c.lineTo(x + w * (l === 4 ? .55 : .82), y + h * (.22 + l * .13)); c.stroke(); }
+  } else if (kind === 'people') {
+    const n = 1 + Math.round(2 * k);
+    for (let i = n - 1; i >= 0; i--) { const cx = x + s * .35 + i * s * .28; c.beginPath(); c.arc(cx, y + s * .32, s * .17, 0, 7); c.fill(); c.stroke(); c.beginPath(); c.arc(cx, y + s * .95, s * .32, Math.PI, 0); c.fill(); c.stroke(); }
+  } else if (kind === 'clock') {
+    c.beginPath(); c.arc(x + s / 2, y + s / 2, s * .45, 0, 7); c.fill(); c.stroke(); const a = -Math.PI / 2 + k * Math.PI * 2;
+    c.beginPath(); c.moveTo(x + s / 2, y + s / 2); c.lineTo(x + s / 2 + Math.cos(a) * s * .32, y + s / 2 + Math.sin(a) * s * .32); c.moveTo(x + s / 2, y + s / 2); c.lineTo(x + s / 2, y + s * .25); c.stroke();
+  } else if (kind === 'money') {
+    for (let i = Math.round(3 * k); i >= 0; i--) { c.beginPath(); c.ellipse(x + s / 2, y + s * .8 - i * s * .16, s * .42, s * .13, 0, 0, 7); c.fill(); c.stroke(); }
+  }
+  c.restore();
+}
+function leraBig(g, t, b) {
+  const cw = CW * .9, pad = 44 * U, c = clear(L.card), src = b.source ? 50 * U : 0, ch = pad + src + 230 * U + pad * .9;
+  cardBase(c, cw, ch, { r: 22 * U });
+  if (b.source) { c.font = font(24 * U, 600); c.fillStyle = C.mute; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; txt(c, b.source, pad, midBase(c, pad + 12 * U)); }
+  const k = eOut(prog(t, b.start + .15, b.count ?? 1.4)), y0 = pad + src, icon = b.icon && b.icon !== 'none';
+  if (icon) drawIcon(c, b.icon, pad + 4 * U, y0 + 20 * U, 170 * U, k);
+  const v = b.value != null ? (b.prefix || '') + fmtNum((b.from ?? 0) + (b.value - (b.from ?? 0)) * k, b.decimals || 0) + (b.suffix || '') : (b.text || '');
+  const nx = pad + (icon ? 230 * U : 0), room = cw - nx - pad;
+  c.font = font(36 * U, 700); const uw = b.unit ? c.measureText(b.unit).width + 18 * U : 0;
+  const s = fitFont(c, v, room - uw, 150 * U, 800); c.font = font(s, 800); c.fillStyle = b.color || C.ink; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+  const ny = y0 + 128 * U; txt(c, v, nx, ny);
+  if (b.unit) { const vw = c.measureText(v).width; c.font = font(36 * U, 700); c.fillStyle = C.ink; txt(c, b.unit, nx + vw + 14 * U, ny); }
+  if (b.label) { c.font = font(30 * U, 600); c.fillStyle = C.mute; txt(c, b.label, nx, ny + 52 * U); }
+  if (b.strike && t > b.strike) { const sk = eIO(prog(t, b.strike, .3)); c.font = font(s, 800); const w = c.measureText(v).width; c.strokeStyle = C.red; c.lineWidth = 12 * U; c.lineCap = 'round'; c.beginPath(); c.moveTo(nx, ny - s * .32); c.lineTo(nx + w * sk, ny - s * .32); c.stroke(); }
+  const st = b.stamp && (typeof b.stamp === 'string' ? { text: b.stamp } : b.stamp);
+  if (st && st.text) {   // a rubber stamp thumps on at its word
+    const a = st.at ?? (b.start + 1.6), sk = prog(t, a, .22); if (sk > 0) {
+      const sc = 1 + (1 - eOut(sk)) * .6; c.save(); c.translate(cw - pad - 170 * U, ch - pad - 6 * U); c.rotate(-.1); c.scale(sc, sc); c.globalAlpha = eOut(sk);
+      c.font = font(40 * U, 900); const tw = c.measureText(st.text.toUpperCase()).width; c.strokeStyle = st.color || C.red; c.fillStyle = st.color || C.red; c.lineWidth = 5 * U;
+      roundRect(c, -tw / 2 - 18 * U, -32 * U, tw + 36 * U, 62 * U, 8 * U); c.stroke(); c.textAlign = 'center'; c.textBaseline = 'middle'; txt(c, st.text.toUpperCase(), 0, 2 * U); c.restore();
+    }
+  }
+  gl3d(g, G => drawCard(G, L.card, cw, ch, pose(t, b, { flat: true })));
+}
+
+// ---------------------------------------------------------------- an illustration in bars: ink, never red
+function leraMeter(g, t, b) {
+  const bars = b.bars || [], cw = CW * .9, pad = 44 * U, rowH = 128 * U, head = 64 * U, ch = pad + head + bars.length * rowH, c = clear(L.card);
+  cardBase(c, cw, ch, { r: 22 * U });
+  c.font = font(24 * U, 600); c.fillStyle = C.mute; c.textBaseline = 'alphabetic'; c.textAlign = 'left'; txt(c, b.title || '', pad, midBase(c, pad + 12 * U));
+  c.textAlign = 'right'; txt(c, b.tag || 'illustrative', cw - pad, midBase(c, pad + 12 * U));
+  const hero = typeof b.hero === 'number' ? b.hero : 0;
+  bars.forEach((x, i) => {
+    const a = x.at ?? (b.start + .3 + i * .8), k = eIO(prog(t, a - .1, x.dur || 1.2)), v = clamp(x.value ?? 1) * k, y = pad + head + i * rowH + 20 * U;
+    c.font = font(36 * U, 700); c.fillStyle = C.ink; c.textAlign = 'left'; txt(c, x.label || '', pad, midBase(c, y));
+    if (x.note) { c.font = font(24 * U, 600); c.fillStyle = C.mute; c.textAlign = 'right'; txt(c, x.note, cw - pad, midBase(c, y)); }
+    const by = y + 34 * U, bw = cw - pad * 2, bh = 40 * U;
+    c.fillStyle = '#F0EFEC'; roundRect(c, pad, by, bw, bh, 10 * U); c.fill();
+    if (k > 0) { c.fillStyle = x.color || (i === hero ? C.ink : MARK()); roundRect(c, pad, by, Math.max(14 * U, bw * v), bh, 10 * U); c.fill(); }
+  });
+  gl3d(g, G => drawCard(G, L.card, cw, ch, pose(t, b, { flat: true })));
+}
