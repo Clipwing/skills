@@ -10,7 +10,7 @@ import argparse, json, sys
 from pathlib import Path
 
 FULL = {"title", "list", "compare", "search", "stat", "mindmap", "quote", "image", "bars", "donut", "table", "roadmap", "photo", "video", "split", "post", "phone", "endscreen", "code", "notify", "cards", "meter", "apps", "tweet", "chat", "flow", "timer", "browser", "calendar", "big", "beforeafter", "logos", "swap", "article", "live"}
-OVER = {"words", "callout", "subscribe", "punch", "tiles", "lockup", "sticker", "inset"}   # lockup / sticker / inset: creator.js
+OVER = {"words", "callout", "subscribe", "punch", "say", "tiles", "lockup", "sticker", "inset"}   # lockup / sticker / inset: creator.js
 MARKS = ("shock", "question", "exclaim", "sparkle", "hearts")   # sweat went (Lera 08.12: "a strange drop")
 FLAT_STICKERS = ("burst", "warning", "loading", "error", "check", "cross", "sticky", "tag", "bubble", "arrow")   # bubble: Lera 08.12; arrow: Nerd 08.12
 STICKERS = ("marks", "rip", "stamp", "burst", "bubble", "warning", "loading", "error", "check", "cross", "sticky", "tag", "emoji", "arrow")   # creator.js
@@ -19,6 +19,7 @@ TRANS = {"cut", "blur", "zoom", "leak", "flash", "fade", "whip", "slide", "push3
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("plan"); ap.add_argument("--work")
+    ap.add_argument("--aspect", default="", help="9:16 turns on the rules of Lera's look for the clean style")
     a = ap.parse_args()
     plan_path = Path(a.plan); plan = json.loads(plan_path.read_text())
     work = Path(a.work) if a.work else plan_path.parent
@@ -133,14 +134,32 @@ def main():
     # the creator look (Lera 08.12): no light leaks or flashes, no pixel opening
     if plan.get("style") == "creator" and plan.get("accents"):
         E("no `accents` (light leaks, flashes) in the creator look")
-    # Lera's look (Nerd 09.12): fewer cards, held while they build; many short cards read as a slideshow
-    if plan.get("style", "clean") == "clean" and len(fulls) >= 4:
-        avg = sum(b["end"] - b["start"] for b in fulls) / len(fulls)
-        if avg < 3.5: E(f"cards last {avg:.1f} s on average: hold a card 4-12 s while its items land on their words and move its header on with `heads`; merge cards that show the same thing")
-    # live scenes (Nerd 08.12: new elements for each video): a video with cards has 2 of them at least
+    # Lera's look (Nerd 09.12, her 41 s video second by second): the first card at ~1 s, cards up 2-7 s (~4 s on
+    # average), 3-4 short `say` lines back on the presenter between cards, no abstract live cards
+    lera = plan.get("style", "clean") == "clean" and a.aspect == "9:16"
+    says = [b for b in beats if b.get("type") == "say"]
+    for b in says:
+        L = b["end"] - b["start"]
+        if not .6 <= L <= 2.4: E(f"say@{b['start']}: {L:.1f} s; a `say` is one short sentence, 0.7-2 s")
+        if not str(b.get("mark") or "").strip(): E(f"say@{b['start']}: give its key word(s) as `mark`")
+        for f in fulls:
+            if f["start"] < b["end"] - .1 and f["end"] > b["start"] + .1: E(f"say@{b['start']} overlaps {f['type']}@{f['start']}: a `say` sits in a gap between two cards")
     lives = sum(1 for b in beats if b.get("type") == "live")
-    if len(fulls) >= 4 and (dur or 0) >= 35 and lives < 2:
+    if lera and len(fulls) >= 3:
+        avg = sum(b["end"] - b["start"] for b in fulls) / len(fulls)
+        if not 2.5 <= avg <= 5.5: E(f"cards are up {avg:.1f} s on average; Lera's pace is ~4 s (2-7 s each): {'merge' if avg < 2.5 else 'split'} them, a new card when the sentence moves to a new thing")
+        for b in fulls:
+            L = b["end"] - b["start"]
+            if L > (9.5 if b["type"] == "tweet" else 7.5): E(f"{b['type']}@{b['start']}: up {L:.1f} s; at most ~7 s a card (a post 9 s): split it or cut to a `say`")
+        if fulls[0]["start"] > 1.6: E(f"the first card comes at {fulls[0]['start']:.1f} s: the hook card (`big` with `kicker`) comes right after the first sentence, by 1.6 s")
+        if (dur or 0) >= 30 and len(says) < 2: E(f"{len(says)} `say` beat(s): give 3-4 short punchy sentences their `say` between two cards (one every ~10 s)")
+        if lives > 1: E(f"{lives} live scenes: Lera's look uses library cards and real sources, one live scene at most")
+    elif len(fulls) >= 4 and (dur or 0) >= 35 and lives < 2:   # live scenes (Nerd 08.12): new elements for each video
         E(f"{lives} live scene(s): give 2-3 of the ideas that move (a process, filling up, one by one...) a `live` card with its brief and fallback")
+    for b in beats:   # a post's words on the marker are the post's own (mark_posts.py drops the rest)
+        for p in (b.get("posts") or [b]) if b.get("type") == "tweet" else []:
+            if p.get("mark") and " ".join(str(p["mark"]).lower().split()) not in " ".join(str(p.get("text") or "").lower().split()):
+                E(f"tweet@{b['start']}: `mark` '{p['mark']}' is not in the post's text: copy 3-8 of its words exactly")
     kinds = [b.get("kind", "rip") for b in beats if b.get("type") == "sticker"]
     # the creator look wants many stickers (Nerd 07.12: "a lot of them"): one at least every ~10 s of the video
     if plan.get("style") == "creator" and dur and len(kinds) < max(3, round(dur / 10)):
@@ -155,7 +174,7 @@ def main():
         Wn(f"only {len({b['type'] for b in fulls})} kinds of card in {len(fulls)} cards: vary them")
     for x, y in zip(fulls, fulls[1:]):
         if y["start"] < x["end"] - .01: E(f"full-screen beats overlap: {x['type']}@{x['start']} and {y['type']}@{y['start']}")
-        elif 0.05 < y["start"] - x["end"] < 1.6 and not any(o.get("type") in ("words", "punch", "tiles", "lockup", "sticker", "inset") and o["end"] > x["end"] + .3 and o["start"] < y["start"] - .3 for o in beats): Wn(f"presenter for only {y['start'] - x['end']:.1f} s between {x['type']}@{x['start']} and {y['type']}@{y['start']}: the engine joins the two cards")
+        elif 0.05 < y["start"] - x["end"] < 1.6 and not any(o.get("type") in ("words", "punch", "say", "tiles", "lockup", "sticker", "inset") and o["end"] > x["end"] + .1 and o["start"] < y["start"] - .3 for o in beats): Wn(f"presenter for only {y['start'] - x['end']:.1f} s between {x['type']}@{x['start']} and {y['type']}@{y['start']}: the engine joins the two cards")
     stacked = plan.get("stack") is not False   # 9:16 stack: the presenter stays in a window under the cards
     chain = fulls[:1]
     for y in ([] if stacked else fulls[1:] + [None]):

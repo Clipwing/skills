@@ -83,6 +83,7 @@ function softBlit(g, src, box, dx, dy, dw, dh) {
 function headAt(b, t) { const h = (b.heads || []).filter(x => x && x.head && x.at != null && x.at <= t + .02).pop(); return h ? { head: splitHead(h.head), from: h.at - .05 } : null; }
 function headOf(b) {
   if (b._head) return b._head;
+  if (b.kicker && !b.head) return (b._head = ['', '']);   // the hook card carries its own kicker line
   let h = b.head;
   if (!h) h = b.title || b.center || b.query || (b.left && b.right ? `${b.left.title || ''} vs ${b.right.title || ''}` : '') || b.label || '';
   const parts = String(h).split('|').map(s => s.trim()).filter(Boolean);
@@ -384,13 +385,17 @@ SCENES.apps = function (g, t, b) {
 // the planner or copied off a screenshot. `logo` (a brand account: "Cursor", "SpaceX") puts the brand's mark in the avatar, else the
 // initial. `posts: [{author, handle, text, date, logo?, at}]` piles several posts up, each landing on the one before
 // slightly turned ("Tech Twitter is talking"). The beat's own fields are the first post when `posts` is not given.
-function tweetCard(key, p, cw) {
+// a marked shot (`shot_mark`, shoot_post.mjs --mark) fades in over it at `mark_at`: the post's key words on the marker
+const markK = (p, t) => p.shot_mark && IMG[p.shot_mark] && t != null ? eIO(prog(t, p.mark_at ?? ((p.at ?? 0) + 1.5), .35)) : 0;
+function tweetCard(key, p, cw, t) {
   // the real post: X's own embed of it, screenshotted (scripts/shoot_post.mjs). Shown as it is, nothing drawn over it
   // or instead of it (Nerd 03.12: real posts, not posts that look like them)
   const im = p.shot && IMG[p.shot]; if (!im) return null;
   const ch = cw * im.height / im.width, c = scratch('tweet:' + key, cw, ch), g = c.getContext('2d');
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height);
-  g.save(); roundRect(g, 0, 0, cw, ch, 24 * U); g.clip(); g.fillStyle = '#fff'; g.fillRect(0, 0, cw, ch); g.drawImage(im, 0, 0, cw, ch); g.restore();
+  g.save(); roundRect(g, 0, 0, cw, ch, 24 * U); g.clip(); g.fillStyle = '#fff'; g.fillRect(0, 0, cw, ch); g.drawImage(im, 0, 0, cw, ch);
+  const mk = markK(p, t); if (mk > 0) { g.globalAlpha = mk; g.drawImage(IMG[p.shot_mark], 0, 0, cw, ch); }
+  g.restore();
   return { c, ch };
 }
 SCENES.tweet = function (g, t, b) {
@@ -407,7 +412,9 @@ SCENES.tweet = function (g, t, b) {
       const sc = Math.min(W * .9 / im.width, H * .62 / im.height), w = im.width * sc, h = im.height * sc;
       g.save(); g.translate(W / 2 + x, H * .46); g.scale(pop, pop); g.globalAlpha = clamp(a);
       shadow(g, 40 * U, 14 * U, .16); g.fillStyle = '#fff'; roundRect(g, -w / 2, -h / 2, w, h, 26 * U); g.fill(); noShadow(g);
-      roundRect(g, -w / 2, -h / 2, w, h, 26 * U); g.clip(); g.drawImage(im, -w / 2, -h / 2, w, h); g.restore();
+      roundRect(g, -w / 2, -h / 2, w, h, 26 * U); g.clip(); g.drawImage(im, -w / 2, -h / 2, w, h);
+      const mk = markK(p, t); if (mk > 0) { g.globalAlpha = clamp(a) * mk; g.drawImage(IMG[p.shot_mark], -w / 2, -h / 2, w, h); }
+      g.restore();
     };
     if (n && k < 1) one(posts[n - 1], -k * W, 1 - k, 1);   // the one before leaves, never stays under the new one
     one(posts[n], n ? (1 - k) * W : 0, n ? 1 : k * 3, n ? 1 : .94 + .06 * k);
@@ -415,7 +422,7 @@ SCENES.tweet = function (g, t, b) {
   }
   // several posts in the stack: one at a time too, each takes the place of the one before (no overlapping pile)
   const posts = b.posts && b.posts.length ? b.posts : [b], cw = CW * .86;
-  const cards = posts.map((p, i) => { const tc = tweetCard(i, p, cw); return tc && { ...tc, at: p.at ?? (i ? b.start + i * Math.max(1.8, (b.end - b.start) / posts.length) : b.start) }; }).filter(Boolean);
+  const cards = posts.map((p, i) => { const tc = tweetCard(i, p, cw, t); return tc && { ...tc, at: p.at ?? (i ? b.start + i * Math.max(1.8, (b.end - b.start) / posts.length) : b.start) }; }).filter(Boolean);
   if (!cards.length) return;
   let n = 0; while (n + 1 < cards.length && cards[n + 1].at <= t) n++;
   const cd = cards[n], nx = cards[n + 1], out = nx ? eIn(prog(t, nx.at - .18, .18)) : 0;

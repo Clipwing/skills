@@ -107,6 +107,7 @@ function drawIcon(c, kind, x, y, s, k) {   // simple line pictures, drawn in ink
   c.restore();
 }
 function leraBig(g, t, b) {
+  if (b.kicker) return leraHook(g, t, b);
   const cw = CW * .9, pad = 44 * U, c = clear(L.card), src = b.source ? 50 * U : 0, ch = pad + src + 230 * U + pad * .9;
   cardBase(c, cw, ch, { r: 22 * U });
   if (b.source) { c.font = font(24 * U, 600); c.fillStyle = C.mute; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; txt(c, b.source, pad, midBase(c, pad + 12 * U)); }
@@ -170,5 +171,80 @@ function leraFlow(g, t, b) {
     c.font = font(f.size, 700); c.fillStyle = lerpColor(C.ink, '#FFFFFF', hk); c.textAlign = 'left'; txt(c, f.lines[0], tx, midBase(c, by));
     c.restore();
   });
+  gl3d(g, G => drawCard(G, L.card, cw, ch, { ...pose(t, b, { flat: true }), shadow: 0 }));
+}
+
+// ---------------------------------------------------------------- say: a short line back on the presenter
+// (Lera 09.12: "And nobody can check.", "But there are no proofs out yet.", "It's checking them."): 0.7-2 s between
+// two cards, the line big over the full-frame presenter, each word lighting up as it is said, the `mark` word(s) on
+// the lime band. The captions hide under it. Never a blur under it (Nerd 03.12) unless the plan says vfx.saysBlur.
+OVER.say = function (g, t, b) {
+  if (t < b.start - .05 || t > b.end + .05) return;
+  const ws0 = (typeof WORDS !== 'undefined' ? WORDS : []).filter(w => w.s >= b.start - .15 && w.s < b.end - .05);
+  const words = ws0.length ? ws0.map(w => ({ w: String(w.w).trim(), s: w.s })) : String(b.text || '').split(/\s+/).filter(Boolean).map((w, i) => ({ w, s: b.start + i * .25 }));
+  if (!words.length) return;
+  const marks = String(b.mark || '').toLowerCase().split(/\s+/).map(norm).filter(Boolean), isMark = w => marks.includes(norm(w));
+  const size = (b.size || 100) * U, maxW = W * .84, lh = size * 1.16;
+  g.save(); g.font = font(size, 800); const sp = g.measureText(' ').width;
+  const lines = []; let cur = [], cw = 0;
+  words.forEach(x => { const ww = g.measureText(x.w).width; if (cur.length && cw + sp + ww > maxW) { lines.push(cur); cur = []; cw = 0; } cur.push({ ...x, ww }); cw += (cw ? sp : 0) + ww; });
+  if (cur.length) lines.push(cur);
+  const env = 1 - eIn(prog(t, b.end - .12, .12));
+  let y = (b.y ? H * b.y : (typeof capY === 'function' ? capY(t, size * 1.2, .66) : H * .66)) - (lines.length - 1) * lh / 2;
+  y = Math.min(y, H * .9 - (lines.length - 1) * lh);
+  g.textBaseline = 'middle'; g.textAlign = 'left';
+  lines.forEach(ln => {
+    let x = W / 2 - (ln.reduce((a, q) => a + q.ww, 0) + sp * (ln.length - 1)) / 2;
+    ln.forEach(q => {
+      const on = eOut(prog(t, q.s - .06, .14)), mk = isMark(q.w);
+      g.save(); g.globalAlpha = env * (.45 + .55 * on);
+      if (mk && on > 0) { g.fillStyle = MARK(); roundRect(g, x - size * .1, y - size * .6, (q.ww + size * .2) * on, size * 1.16, size * .1); g.fill(); }
+      if (mk && on > .5) g.fillStyle = C.ink;
+      else { g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 18 * U; g.shadowOffsetY = 3 * U; g.fillStyle = '#fff'; }
+      txt(g, q.w, x, y + size * .03); g.restore(); x += q.ww + sp;
+    });
+    y += lh;
+  });
+  g.restore();
+};
+
+// ---------------------------------------------------------------- the hook card (Lera's "Claude just cracked")
+// `big` with `kicker` ({text, logo} or a string): the kicker line with the brand's mark, a white tile with the thing
+// itself in big serif ("a + b = c"), `crack: t` splits the tile on its word, `label` lands on the lime band under it.
+function leraHook(g, t, b) {
+  const kk = typeof b.kicker === 'string' ? { text: b.kicker } : (b.kicker || {}), cw = CW * .9, c = clear(L.card);
+  const tileW = cw * .86, tileH = 250 * U, top = 80 * U, labH = b.label ? 90 * U : 0, ch = top + tileH + labH + 30 * U;
+  // kicker: the mark and the line, bold name, the rest grey ("Claude just cracked")
+  const lg = kk.logo ? logoOf(kk.logo) : null, kt = String(kk.text || ''), first = kk.bold || (kk.logo ? String(kk.logo) : '');
+  c.font = font(34 * U, 700); const rest = first && kt.toLowerCase().startsWith(first.toLowerCase()) ? kt.slice(first.length) : kt, bw = first && rest !== kt ? c.measureText(first).width : 0;
+  c.font = font(34 * U, 500); const rw = c.measureText(rest).width, total = (lg ? 52 * U : 0) + bw + rw;
+  let x = cw / 2 - total / 2; const ky = 30 * U, kv = eOut(prog(t, b.start - .05, .35));
+  c.save(); c.globalAlpha = kv;
+  if (lg) { drawLogoTile(c, lg, x + 18 * U, ky, 38 * U, { flat: true, bare: true }); x += 52 * U; }
+  c.textBaseline = 'alphabetic'; c.textAlign = 'left';
+  if (bw) { c.font = font(34 * U, 700); c.fillStyle = C.ink; txt(c, first, x, midBase(c, ky)); x += bw; }
+  c.font = font(34 * U, 500); c.fillStyle = C.mute; txt(c, rest, x, midBase(c, ky)); c.restore();
+  // the tile, landing; on `crack` it splits along a zigzag and the halves tilt apart
+  const tk = eOut5(prog(t, b.start + .1, .4)), cr = b.crack != null ? eOut(prog(t, b.crack, .35)) : 0;
+  const tx = (cw - tileW) / 2, ty = top, text = String(b.text || b.value || '');
+  const drawTile = (clipFn, dx, rot) => {
+    c.save(); c.globalAlpha = tk; c.translate(tx + tileW / 2 + dx, ty + tileH / 2 + (1 - tk) * 24 * U); c.rotate(rot); c.translate(-tileW / 2, -tileH / 2);
+    if (clipFn) { c.beginPath(); clipFn(); c.clip(); }
+    shadow(c, 30 * U, 10 * U, .12); c.fillStyle = '#fff'; roundRect(c, 0, 0, tileW, tileH, 22 * U); c.fill(); noShadow(c);
+    const s = fitFont(c, text, tileW - 80 * U, 150 * U, 700, SERIF); c.font = `italic 700 ${s}px ${SERIF}`; c.fillStyle = C.ink; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText(text, tileW / 2, tileH / 2 + s * .04); c.restore();
+  };
+  if (cr <= 0) drawTile(null, 0, 0);
+  else {
+    const zig = [[.52, -.05], [.47, .3], [.56, .55], [.49, 1.05]].map(([px, py]) => [px * tileW, py * tileH]);
+    const left = () => { c.moveTo(-20 * U, -20 * U); zig.forEach(([px, py]) => c.lineTo(px, py)); c.lineTo(-20 * U, tileH + 20 * U); c.closePath(); };
+    const right = () => { c.moveTo(tileW + 20 * U, -20 * U); zig.forEach(([px, py]) => c.lineTo(px, py)); c.lineTo(tileW + 20 * U, tileH + 20 * U); c.closePath(); };
+    drawTile(left, -14 * U * cr, -.035 * cr); drawTile(right, 14 * U * cr, .03 * cr);
+  }
+  if (b.label) {   // the lime band under the tile
+    const lk = eOut(prog(t, b.label_at ?? (b.start + .7), .3)); c.font = font(36 * U, 700); const lw = c.measureText(b.label).width + 36 * U, ly = top + tileH + 54 * U;
+    c.save(); c.globalAlpha = lk; c.fillStyle = MARK(); roundRect(c, cw / 2 - lw / 2, ly - 30 * U, lw * eOut(lk), 60 * U, 8 * U); c.fill();
+    c.fillStyle = C.ink; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; txt(c, b.label, cw / 2, midBase(c, ly)); c.restore();
+  }
   gl3d(g, G => drawCard(G, L.card, cw, ch, { ...pose(t, b, { flat: true }), shadow: 0 }));
 }

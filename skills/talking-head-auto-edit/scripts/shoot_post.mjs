@@ -5,7 +5,10 @@
 // Nothing on it is drawn by us: the tweet card puts this picture on screen as it is (Nerd 03.12: real posts, not
 // posts that look like them).
 //
-//   node scripts/shoot_post.mjs URL OUT.png [--width 360] [--scale 3]
+//   node scripts/shoot_post.mjs URL OUT.png [--width 360] [--scale 3] [--mark "words of the post"]
+//
+// --mark: a second shot, OUT-mark.png, with those words of the post on the lime marker (Lera 09.12: the important
+// words of a post or an article are highlighted); the card fades to it on the word. Only words that are in the post.
 //
 // 360 px wide is the embed's narrowest layout: its type is big next to the card's width, so the post stays readable in
 // the 9:16 stack (Lera's capture, 04.12; at 550 the text came out too small to read). 470 for a post on its own screen.
@@ -24,7 +27,7 @@ const args = process.argv.slice(2), opt = k => { const i = args.indexOf(k); retu
 const [url, out] = args.filter((a, i) => !a.startsWith('--') && !(i > 0 && args[i - 1].startsWith('--')));
 const id = (String(url || '').match(/status(?:es)?\/(\d+)/) || [])[1];
 if (!id || !out) { console.error('usage: shoot_post.mjs https://x.com/<handle>/status/<id> OUT.png'); process.exit(2); }
-const width = Number(opt('--width') || 360), scale = Number(opt('--scale') || 3);
+const width = Number(opt('--width') || 360), scale = Number(opt('--scale') || 3), mark = opt('--mark');
 
 async function playwright() {
   let groot = ''; try { groot = execFileSync('npm', ['root', '-g'], { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); } catch {}
@@ -55,6 +58,25 @@ try {
   mkdirSync(dirname(out), { recursive: true });
   await post.screenshot({ path: out, animations: 'disabled' });
   ok = existsSync(out) && statSync(out).size > 5000;
+  if (ok && mark) {   // the same post with the words on the marker: wrapped where they are, across links and line breaks
+    const hit = await page.evaluate((want) => {
+      const norm = s => s.replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, ' ').toLowerCase();
+      const root = document.querySelector('[data-testid="tweetText"]') || document.querySelector('article');
+      const nodes = [], walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n, all = '';
+      while ((n = walker.nextNode())) { nodes.push({ n, from: all.length }); all += n.textContent; }
+      const at = norm(all).indexOf(norm(want).trim()); if (at < 0) return false;
+      const end = at + norm(want).trim().length;
+      for (const { n, from } of nodes) {
+        const a = Math.max(at, from), b = Math.min(end, from + n.textContent.length); if (a >= b) continue;
+        const r = document.createRange(); r.setStart(n, a - from); r.setEnd(n, b - from);
+        const m = document.createElement('mark'); m.style.cssText = 'background:#D9F45B;color:inherit;box-shadow:0 0 0 2px #D9F45B;border-radius:2px'; r.surroundContents(m);
+      }
+      return true;
+    }, mark);
+    const mo = out.replace(/\.png$/i, '') + '-mark.png';
+    if (hit) { await post.screenshot({ path: mo, animations: 'disabled' }); console.log(`[shoot] ${mo}`); }
+    else console.error(`[shoot] ${url}: the words to mark are not in the post: ${mark}`);
+  }
 } catch (e) {
   console.error(`[shoot] ${url}: ${e.message.split('\n')[0]}`);
 } finally {

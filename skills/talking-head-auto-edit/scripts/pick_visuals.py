@@ -22,6 +22,9 @@ REAL = .35   # a real source found for the idea (a post X confirmed, an article 
 def pick(moments):
     out, used = [], []          # used: (start, type)
     for m in sorted(moments, key=lambda x: x.get("start", 0)):
+        if m.get("intent") == "say":   # Lera's look: a short line back on the presenter between two cards
+            out.append({k: m.get(k) for k in ("start", "end", "idea", "head", "intent")} | {"type": "say", "score": 1, "why": "a punchy line on the presenter"})
+            continue
         cands = [c for c in m.get("candidates") or [] if c.get("type") in KNOWN]
         if not cands:
             continue

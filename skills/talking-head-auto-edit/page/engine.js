@@ -35,12 +35,17 @@ function buildBeats() {
     if (!its.length) return;
     const last = its.reduce((a, x) => x.at > a.at ? x : a), len = String(last.text || (last.cells || []).join(' ') || last.label || '').length;
     const need2 = last.at + READ + Math.min(1.2, len * .03), next = full[i + 1];
-    if (b.end < need2) b.end = next ? Math.min(need2, next.start) : need2;
+    // never into a `say` that follows (Lera's short lines back on the presenter keep their place)
+    const say = beats.find(w => w.type === 'say' && w.start >= b.end - .1), stop = Math.min(next ? next.start : Infinity, say ? say.start : Infinity);
+    if (b.end < need2) b.end = Math.min(need2, stop);
   });
   // close short gaps and overlaps between full-screen beats
   // (a gap that holds words beside the presenter is meant to be on the presenter: it stays)
   const holdsWords = (a, n) => beats.some(w => !FULL.has(w.type) && ['words', 'punch', 'tiles', 'lockup', 'sticker', 'inset'].includes(w.type) && w.end > a.end + .3 && w.start < n.start - .3);   // a punchline or badges on the presenter keep the gap (Lera's "Here's the real story.")
-  for (let i = 0; i + 1 < full.length; i++) { const a = full[i], n = full[i + 1]; if (n.start - a.end < (holdsWords(a, n) ? MIN_SHOT : GAP_CLOSE)) a.end = n.start; }
+  // a `say` (Lera's look, 09.12: "And nobody can check.", "But there are no proofs out yet.") is a short beat back on
+  // the presenter between two cards, 0.7 s and up: its gap stays
+  const says = (a, n) => beats.some(w => w.type === 'say' && w.start < n.start - .1 && w.end > a.end + .1);
+  for (let i = 0; i + 1 < full.length; i++) { const a = full[i], n = full[i + 1]; if (n.start - a.end < (says(a, n) ? .6 : holdsWords(a, n) ? MIN_SHOT : GAP_CLOSE)) a.end = n.start; }
   if (full[0] && full[0].start < 1) full[0].start = 0;
   // the end screen: only when the plan asks for it ("endscreen": {...}); by default the film ends on the last line
   if (PLAN.endscreen && typeof PLAN.endscreen === 'object' && !full.some(b => b.type === 'endscreen')) {
@@ -165,7 +170,7 @@ function buildCaptions() {
 function textOnScreen(t, active) {
   const cur = active.find(x => t >= x.start && t < x.end);
   if (cur && (!['photo', 'video', 'image'].includes(cur.type) || cur.caption)) return true;
-  const over = V ? ['callout', 'subscribe', 'punch'] : ['words', 'callout', 'subscribe', 'punch'];
+  const over = V ? ['callout', 'subscribe', 'punch', 'say'] : ['words', 'callout', 'subscribe', 'punch', 'say'];
   return BEATS.some(b => !b._full && over.includes(b.type) && t >= b.start - .15 && t < b.end + .1);
 }
 // the captions' line in 9:16: at captions.y (0.7) unless the face reaches it; then under the chin, at most 0.88
@@ -282,6 +287,7 @@ function buildCues() {
     if (b.type === 'meter') (b.bars || []).forEach((x, i) => add(at(x, i, .3, .8), 'tick', { g: .5 }));
     if (b.type === 'apps') (b.nodes || []).forEach((x, i) => add(at(x, i, .4, .6), 'pop', { g: .7 }));
     if (b.type === 'punch') (b.items || [b]).forEach((x, i) => add(at(x, i, 0, 1), 'whoosh', { len: .35, g: .4 }));
+    if (b.type === 'say') add(b.start, 'whoosh', { len: .3, g: .35 });
     if (b.type === 'endscreen') { add(b.start + .8, 'pop'); add(b.start + 1.7, 'click'); }
     // the stack's cards (Lera's reels) and the overlays from her refs (03.12)
     if (b.type === 'tweet' && b.montage) { const ps = (b.posts || []).slice(0, 3), gp = Math.max(1.8, (b.end - b.start - .3) / Math.max(1, ps.length)); ps.forEach((x, i) => add(b.start + i * gp, i ? 'whoosh' : 'pop', { g: .55 })); }   // a swipe as each post takes the screen
@@ -352,7 +358,7 @@ async function loadBrand() {
       for (const s of [b.src, ...(b.srcs || [])]) if (s && ['image', 'photo'].includes(b.type) && !IMG[s]) IMG[s] = await loadImage('/assets/' + s);
       if (b.type === 'video' && b.src && !SEQ[b.src]) SEQ[b.src] = await loadJSON(`/assets/${b.src}/seq.json`, null);
       if (b.type === 'article') for (const s2 of [b.head_img, b.quote_img]) if (s2 && !IMG[s2]) { try { IMG[s2] = await loadImage('/assets/' + s2); } catch { /* no card */ } }
-      if (b.type === 'tweet') for (const q of (b.posts && b.posts.length ? b.posts : [b])) for (const s2 of [q.shot]) if (s2 && !IMG[s2]) { try { IMG[s2] = await loadImage('/assets/' + s2); } catch { /* drawn without it */ } }
+      if (b.type === 'tweet') for (const q of (b.posts && b.posts.length ? b.posts : [b])) for (const s2 of [q.shot, q.shot_mark]) if (s2 && !IMG[s2]) { try { IMG[s2] = await loadImage('/assets/' + s2); } catch { /* drawn without it */ } }
     }
     for (const [w, fam] of [[800, SANS], [700, SANS], [600, SANS], [500, SANS], [700, SERIF]]) await document.fonts.load(font(40, w, fam));
     makeSprites(); buildTalk(); buildBeats(); buildCaptions();
