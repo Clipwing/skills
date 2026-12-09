@@ -114,6 +114,22 @@ def words_from_whisper(path, model_name):
 
 # ---------------------------------------------------------------- pauses
 
+def trim_long_words(words):
+    """A word that lasts far longer than it takes to say has a pause folded into it (09.12: ElevenLabs gave '"Until' 1.08 s,
+    a second of silence after "says," stayed in the film, as a pause in the middle of a word is never cut). The speech
+    is put at its end when it starts right on the word before (the pause came first), else at its start."""
+    out = []
+    for i, w in enumerate(words):
+        n = len(re.sub(r"[^\w]", "", w["w"])) or 1
+        need = min(1.1, .22 + .085 * n)
+        if w["e"] - w["s"] > need + .3:
+            w = dict(w)
+            if i and w["s"] - words[i - 1]["e"] < .03: w["s"] = round(w["e"] - need, 3)
+            else: w["e"] = round(w["s"] + need, 3)
+        out.append(w)
+    return out
+
+
 def audio_pauses(src, t0, t1, max_pause, pad, words, db=-35):
     """Pauses heard in the sound track (Nerd 11.11: check by the audio, word timings run early or late): silences
     longer than max_pause at `db`, minus `pad` of air on each side, never over the middle of a word."""
@@ -319,6 +335,7 @@ def main():
         raw.write_text(json.dumps({"take": str(src), "words": words}, ensure_ascii=False))
     lap("words")
     words = [w for w in words if a.t0 <= w["s"] < t1 and w["w"].strip()]
+    words = trim_long_words(words)
     if not words:
         sys.exit("no words found in the take")
     print(f"[prepare] {len(words)} words, take {info['width']}x{info['height']} {info['fps']:.2f} fps {info['duration']:.1f} s")
