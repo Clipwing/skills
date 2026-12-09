@@ -148,3 +148,27 @@ function leraMeter(g, t, b) {
   });
   gl3d(g, G => drawCard(G, L.card, cw, ch, pose(t, b, { flat: true })));
 }
+
+// ---------------------------------------------------------------- a chain of 4+ steps as rows (a tall arrow chain
+// shrank into small print in the stack, 09.12): the step being said is dark, the ones said stay white with a tick
+function leraFlow(g, t, b) {
+  const steps = b.steps || [], n = steps.length, cw = CW * .88, rh = (n > 5 ? 84 : 96) * U, gap = (n > 5 ? 14 : 18) * U, fs = (n > 5 ? 38 : 42) * U;
+  const at = (s, i) => s.at ?? (b.start + .3 + i * .8), ch = n * rh + (n - 1) * gap + 8 * U, c = clear(L.card);
+  steps.forEach((s, i) => {
+    const a = at(s, i), k = eOut5(prog(t, a - .08, .3)); if (k <= 0) return;
+    const nextAt = i < n - 1 ? at(steps[i + 1], i + 1) : Infinity, on = t < nextAt - .08, hk = on ? eOut(prog(t, a, .25)) : 1 - eOut(prog(t, nextAt - .08, .25));
+    const y = i * (rh + gap), by = y + rh / 2;
+    c.save(); c.globalAlpha = k; c.translate(0, (1 - k) * 16 * U);
+    shadow(c, 16 * U, 6 * U, .07); c.fillStyle = lerpColor('#FFFFFF', C.ink, hk); roundRect(c, 0, y, cw, rh, 18 * U); c.fill(); noShadow(c);
+    const bx = 60 * U;
+    c.fillStyle = lerpColor('#EFEEEB', MARK(), hk); roundRect(c, bx - 24 * U, by - 24 * U, 48 * U, 48 * U, 12 * U); c.fill();
+    if (!on) drawTick(c, bx, by, 11 * U, 1, C.green, false);
+    else { c.fillStyle = C.ink; c.font = font(24 * U, 800); c.textAlign = 'center'; c.textBaseline = 'alphabetic'; txt(c, String(i + 1), bx, midBase(c, by)); }
+    const lg = s.logo ? logoOf(s.logo) : null, lx = lg ? 62 * U : 0;
+    if (lg) drawLogoTile(c, lg, bx + 24 * U + 28 * U + 23 * U, by, 46 * U, { flat: true });
+    const tx = bx + 24 * U + 28 * U + lx, f = fitWrap(c, s.text || '', cw - tx - 30 * U, fs, 700, SANS, 1, 22 * U);
+    c.font = font(f.size, 700); c.fillStyle = lerpColor(C.ink, '#FFFFFF', hk); c.textAlign = 'left'; txt(c, f.lines[0], tx, midBase(c, by));
+    c.restore();
+  });
+  gl3d(g, G => drawCard(G, L.card, cw, ch, { ...pose(t, b, { flat: true }), shadow: 0 }));
+}

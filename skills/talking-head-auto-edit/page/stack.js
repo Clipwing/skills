@@ -484,6 +484,7 @@ SCENES.chat = function (g, t, b) {
 // flow: steps in a chain, arrows drawing from one to the next as each is said (logos when a step is an app)
 SCENES.flow = function (g, t, b) {
   stage(g, t, b);
+  if (LERA() && (b.steps || []).length > 3 && b.look !== 'chain') return leraFlow(g, t, b);   // 4+ steps: rows
   const steps = b.steps || [], n = steps.length, cw = CW * .9, c = clear(L.card), at = (s, i) => s.at ?? (b.start + .3 + i * .8);
   // a long chain is tighter, so the stack does not shrink it into small print
   const vertical = n > 3 || b.vertical, long = vertical && n > 4, bh = (long ? 92 : 120) * U, gap = vertical ? (long ? 36 : 70) * U : 60 * U;
