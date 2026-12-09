@@ -64,7 +64,7 @@ def shoot(art, work, key):
         print(f"[articles] not used: {art['url']} ({(r.stderr or '').strip()[-200:]})", file=sys.stderr); return None
     d = json.loads(r.stdout.strip().splitlines()[-1])
     rel = lambda p: str(Path(p).relative_to(Path(work))) if p else None
-    return {"url": art["url"], "site": d.get("site"), "title": d.get("title"), "date": d.get("date") or "", "quote_text": art["quote"],
+    return {"url": art["url"], "site": d.get("site"), "title": d.get("title"), "date": d.get("date") or "", "quote_text": d.get("quote_text") or art["quote"],
             "quote_img": rel(d["quote"]), "head_img": rel(d.get("head")), "verified": "page"}
 
 

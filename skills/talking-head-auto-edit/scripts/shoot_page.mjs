@@ -61,10 +61,22 @@ try {
   const found = await page.evaluate(([find, quote]) => {
     const norm = s => s.replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, ' ').trim().toLowerCase();
     const ps = [...document.querySelectorAll('p, li, blockquote')];
-    const p = ps.find(x => norm(x.textContent).includes(norm(find)));
-    if (!p) return null;
+    let p = ps.find(x => norm(x.textContent).includes(norm(find))), real = null;
+    if (!p || !norm(p.textContent).includes(norm(quote))) {
+      // the searcher's copy is often a word or a mark off: take the page's own sentence that has 80 %+ of its words in
+      // order, and that sentence (never the searcher's) becomes the quote (09.12: a Scientific American quote missed)
+      const toks = s => norm(s).replace(/[^a-z0-9' ]/g, ' ').split(' ').filter(Boolean), want = toks(quote);
+      let best = null;
+      for (const el of ps) for (const sent of (el.textContent.match(/[^.!?]+[.!?]+["”’]?/g) || [el.textContent])) {
+        const have = toks(sent); if (have.length < 6 || have.length > want.length * 1.6 + 4) continue;
+        let i = 0, hit = 0; for (const w of have) { const j = want.indexOf(w, i); if (j >= 0) { hit++; i = j + 1; } }
+        const score = hit / Math.max(want.length, have.length);
+        if (score >= .8 && (!best || score > best.score)) best = { el, text: sent.trim(), score };
+      }
+      if (!best) return null;
+      p = best.el; real = best.text; quote = real;
+    }
     const words = norm(quote);
-    if (!norm(p.textContent).includes(words)) return null;
     // highlight: walk the text nodes and wrap the quote where it sits in one node; else highlight the whole paragraph
     const walker = document.createTreeWalker(p, NodeFilter.SHOW_TEXT); let n, done = false;
     while ((n = walker.nextNode())) {
@@ -88,7 +100,7 @@ try {
       || (document.querySelector('time[datetime]') || {}).dateTime || '';
     if (!when) for (const sc of document.querySelectorAll('script[type="application/ld+json"]')) { const m = /"datePublished"\s*:\s*"([^"]+)"/.exec(sc.textContent || ''); if (m) { when = m[1]; break; } }
     const d = when ? new Date(when) : null, date = d && !isNaN(d) ? d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
-    return { title: h ? h.textContent.trim() : document.title, site, date };
+    return { title: h ? h.textContent.trim() : document.title, site, date, quote_text: real };
   }, [find, quote]);
   if (found) {
     const q = join(outDir, 'quote.png'), hd = join(outDir, 'head.png');
