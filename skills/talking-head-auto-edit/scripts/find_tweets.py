@@ -220,6 +220,11 @@ def run_moments(path, work, pick):
             else:
                 cands = []
             good = ranked(cands, c.get("find") or {})
+            f0 = c.get("find") or {}
+            if not good and f0.get("about"):   # once more, wider: the idea itself and the accounts it names (09.12: the post
+                # behind the whole story was found on one run and missed on the next)
+                more = find_posts({"query": f0["about"], "about": f0["about"], "from": f0.get("from") or []}, work / "tweets" / f"m{m.get('start', 0):07.2f}-2")
+                good = ranked(more, f0)
             if c.get("montage") and pick:   # 3+ real posts in a row, each on its own screen
                 posts = montage(good, work, 3)
                 if len(posts) >= 2:

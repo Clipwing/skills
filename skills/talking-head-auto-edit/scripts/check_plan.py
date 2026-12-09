@@ -10,6 +10,8 @@ import argparse, json, sys
 from pathlib import Path
 
 FULL = {"title", "list", "compare", "search", "stat", "mindmap", "quote", "image", "bars", "donut", "table", "roadmap", "photo", "video", "split", "post", "phone", "endscreen", "code", "notify", "cards", "meter", "apps", "tweet", "chat", "flow", "timer", "browser", "calendar", "big", "beforeafter", "logos", "swap", "article", "live"}
+# the cards drawn in Lera's look (page/lera.js and the real sources); the rest read small in her stack (09.12)
+LERA_TYPES = {"list", "flow", "big", "meter", "article", "tweet", "compare", "beforeafter", "logos", "apps", "live"}
 OVER = {"words", "callout", "subscribe", "punch", "say", "tiles", "lockup", "sticker", "inset"}   # lockup / sticker / inset: creator.js
 MARKS = ("shock", "question", "exclaim", "sparkle", "hearts")   # sweat went (Lera 08.12: "a strange drop")
 FLAT_STICKERS = ("burst", "warning", "loading", "error", "check", "cross", "sticky", "tag", "bubble", "arrow")   # bubble: Lera 08.12; arrow: Nerd 08.12
@@ -154,6 +156,9 @@ def main():
         if fulls[0]["start"] > 1.6: E(f"the first card comes at {fulls[0]['start']:.1f} s: the hook card (`big` with `kicker`) comes right after the first sentence, by 1.6 s")
         if (dur or 0) >= 30 and len(says) < 2: E(f"{len(says)} `say` beat(s): give 3-4 short punchy sentences their `say` between two cards (one every ~10 s)")
         if lives > 1: E(f"{lives} live scenes: Lera's look uses library cards and real sources, one live scene at most")
+        for b in fulls:
+            if b["type"] == "list" and len(b.get("items") or []) < 3: E(f"list@{b['start']}: {len(b.get('items') or [])} row(s); a list is 3+ named things (else another card)")
+            if b["type"] not in LERA_TYPES: E(f"{b['type']}@{b['start']}: not a card of Lera's look; use one of {', '.join(sorted(LERA_TYPES))}")
     elif len(fulls) >= 4 and (dur or 0) >= 35 and lives < 2:   # live scenes (Nerd 08.12): new elements for each video
         E(f"{lives} live scene(s): give 2-3 of the ideas that move (a process, filling up, one by one...) a `live` card with its brief and fallback")
     for b in beats:   # a post's words on the marker are the post's own (mark_posts.py drops the rest)

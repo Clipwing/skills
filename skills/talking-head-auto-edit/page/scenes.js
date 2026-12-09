@@ -169,6 +169,7 @@ const SCENES = {
   // A column can show a small mock instead of bare lines (mock: short | long | thread | video | carousel | chart).
   compare(g, t, b) {
     stage(g, t, b);
+    if (LERA() && b.look !== 'card') return leraCompare(g, t, b);   // the Clean stack: two columns of rows
     const cols = [b.left || {}, b.right || {}], cw = V ? W * .86 : W * .4, iSize = (V ? 50 : 48) * U, rowH = iSize * 1.7;
     const tone = ci => cols[ci].tone || (b.right_bad === false || b.neutral ? 'neutral' : ci === 1 ? 'bad' : 'good');
     const col = ci => ({ good: C.green, bad: C.red, neutral: [C.blue, C.chart2][ci] })[tone(ci)];

@@ -19,13 +19,13 @@ SAME_AS_LAST, RECENT, RECENT_S, OVERUSED, NEW = .8, .3, 40.0, .25, .15
 REAL = .35   # a real source found for the idea (a post X confirmed, an article shot from its page) beats a drawn card (Nerd 04.12)
 
 
-def pick(moments):
+def pick(moments, only=None):
     out, used = [], []          # used: (start, type)
     for m in sorted(moments, key=lambda x: x.get("start", 0)):
         if m.get("intent") == "say":   # Lera's look: a short line back on the presenter between two cards
             out.append({k: m.get(k) for k in ("start", "end", "idea", "head", "intent")} | {"type": "say", "score": 1, "why": "a punchy line on the presenter"})
             continue
-        cands = [c for c in m.get("candidates") or [] if c.get("type") in KNOWN]
+        cands = [c for c in m.get("candidates") or [] if c.get("type") in KNOWN and (not only or c.get("type") in only)]
         if not cands:
             continue
         last = out[-1]["type"] if out else None
@@ -54,8 +54,9 @@ def pick(moments):
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("moments"); ap.add_argument("--out")
+    ap.add_argument("--only", default="", help="comma-separated card types a look allows (Lera's look: its own cards)")
     a = ap.parse_args()
-    picks = pick(json.loads(open(a.moments, encoding="utf-8").read()))
+    picks = pick(json.loads(open(a.moments, encoding="utf-8").read()), {x for x in a.only.split(",") if x} or None)
     text = json.dumps(picks, ensure_ascii=False, indent=1)
     if a.out:
         open(a.out, "w", encoding="utf-8").write(text)

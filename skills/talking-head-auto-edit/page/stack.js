@@ -591,6 +591,7 @@ SCENES.big = function (g, t, b) {
 // beforeafter: the same thing twice, "before" greyed and crossed, "after" lands green beside or under it
 SCENES.beforeafter = function (g, t, b) {
   stage(g, t, b);
+  if (LERA() && b.look !== 'card') return leraBA(g, t, b);   // two wide rows, the before one struck through
   const sides = [b.before || {}, b.after || {}], cw = CW * .88, half = (cw - 30 * U) / 2, ch = 420 * U, c = clear(L.card);
   c.clearRect(0, 0, cw, ch);
   sides.forEach((sd, i) => {

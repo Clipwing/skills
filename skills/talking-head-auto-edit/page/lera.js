@@ -248,3 +248,56 @@ function leraHook(g, t, b) {
   }
   gl3d(g, G => drawCard(G, L.card, cw, ch, { ...pose(t, b, { flat: true }), shadow: 0 }));
 }
+
+// ---------------------------------------------------------------- compare: two columns of rows under their titles
+// (09.12: the two stacked compare cards read small in the stack): each side a title pill with its tone, then its
+// points as white rows landing on their words; the bad side's rows grey, the good side's ink
+function leraCompare(g, t, b) {
+  const sides = [b.left || {}, b.right || {}], cw = CW * .9, gap = 24 * U, colW = (cw - gap) / 2, rh = 92 * U, rg = 14 * U, fs = 34 * U;
+  const n = Math.max(1, ...sides.map(s => (s.items || []).length)), headH = 78 * U, ch = headH + 18 * U + n * rh + (n - 1) * rg + 8 * U, c = clear(L.card);
+  const tone = (s, i) => s.tone || (b.neutral ? 'neutral' : i ? 'bad' : 'good');
+  sides.forEach((s, i) => {
+    const x = i * (colW + gap), tn = tone(s, i), col = tn === 'good' ? C.green : tn === 'bad' ? C.red : C.ink, hk = eOut(prog(t, s.at ?? (b.start + i * .5), .3));
+    c.save(); c.globalAlpha = hk;
+    c.fillStyle = tn === 'good' ? C.ink : '#FFFFFF'; roundRect(c, x, 0, colW, headH, 18 * U); c.fill();
+    if (tn !== 'good') { c.strokeStyle = 'rgba(0,0,0,.08)'; c.lineWidth = 2 * U; roundRect(c, x + 1, 1, colW - 2, headH - 2, 18 * U); c.stroke(); }
+    const lg = s.logo ? logoOf(s.logo) : null; let tx = x + 28 * U;
+    if (lg) { drawLogoTile(c, lg, tx + 20 * U, headH / 2, 40 * U, { flat: true }); tx += 54 * U; }
+    else { c.fillStyle = tn === 'good' ? MARK() : col; c.beginPath(); c.arc(tx + 8 * U, headH / 2, 8 * U, 0, 7); c.fill(); tx += 28 * U; }
+    const f = fitWrap(c, s.title || '', x + colW - 24 * U - tx, 36 * U, 800, SANS, 1, 22 * U); c.font = font(f.size, 800);
+    c.fillStyle = tn === 'good' ? '#fff' : C.ink; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; txt(c, f.lines[0], tx, midBase(c, headH / 2)); c.restore();
+    (s.items || []).forEach((it, j) => {
+      const k = eOut5(prog(t, (it.at ?? (b.start + .6 + j * .7)) - .08, .3)); if (k <= 0) return;
+      const y = headH + 18 * U + j * (rh + rg);
+      c.save(); c.globalAlpha = k; c.translate(0, (1 - k) * 14 * U);
+      shadow(c, 14 * U, 5 * U, .06); c.fillStyle = '#fff'; roundRect(c, x, y, colW, rh, 16 * U); c.fill(); noShadow(c);
+      const f2 = fitWrap(c, it.text || '', colW - 48 * U, fs, 700, SANS, 2, 22 * U); c.font = font(f2.size, 700); c.fillStyle = tn === 'bad' ? C.ink2 : C.ink; c.textAlign = 'left';
+      f2.lines.forEach((ln, li) => txt(c, ln, x + 24 * U, midBase(c, y + rh / 2 + (li - (f2.lines.length - 1) / 2) * f2.size * 1.12)));
+      c.restore();
+    });
+  });
+  gl3d(g, G => drawCard(G, L.card, cw, ch, { ...pose(t, b, { flat: true }), shadow: 0 }));
+}
+
+// ---------------------------------------------------------------- before / after as two wide rows
+// the before row white, its words struck through when the after row lands dark under it with its lime tag
+function leraBA(g, t, b) {
+  const bf = b.before || {}, af = b.after || {}, cw = CW * .9, rh = 150 * U, gap = 22 * U, ch = rh * 2 + gap + 8 * U, c = clear(L.card);
+  const aAt = af.at ?? (b.start + Math.min(2, (b.end - b.start) / 2)), ak = eOut5(prog(t, aAt - .08, .32)), bk = eOut5(prog(t, b.start, .3)), st = eIO(prog(t, aAt + .1, .35));
+  const row = (sd, y, dark, k, strike) => {
+    if (k <= 0) return;
+    c.save(); c.globalAlpha = k; c.translate(0, (1 - k) * 16 * U);
+    shadow(c, 16 * U, 6 * U, .07); c.fillStyle = dark ? C.ink : '#fff'; roundRect(c, 0, y, cw, rh, 20 * U); c.fill(); noShadow(c);
+    const lab = String(sd.label || (dark ? 'After' : 'Before')).toUpperCase(); c.font = font(24 * U, 800); const lw = c.measureText(lab).width + 32 * U;
+    c.fillStyle = dark ? MARK() : '#EFEEEB'; roundRect(c, 30 * U, y + 24 * U, lw, 40 * U, 20 * U); c.fill();
+    c.fillStyle = C.ink; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; txt(c, lab, 46 * U, midBase(c, y + 44 * U));
+    const lg = sd.logo ? logoOf(sd.logo) : null; let tx = 30 * U;
+    if (lg) { drawLogoTile(c, lg, cw - 60 * U, y + rh / 2, 60 * U, { flat: true }); }
+    const f = fitWrap(c, sd.text || '', cw - 60 * U - (lg ? 90 * U : 0), 46 * U, 800, SANS, 1, 24 * U); c.font = font(f.size, 800);
+    c.fillStyle = dark ? '#fff' : (strike > 0 ? lerpColor(C.ink, '#9A968F', strike) : C.ink); const ty = y + rh * .68; txt(c, f.lines[0], tx, midBase(c, ty));
+    if (strike > 0) { const w = c.measureText(f.lines[0]).width; c.strokeStyle = C.red; c.lineWidth = 6 * U; c.lineCap = 'round'; c.beginPath(); c.moveTo(tx, ty); c.lineTo(tx + w * strike, ty); c.stroke(); }
+    c.restore();
+  };
+  row(bf, 0, false, bk, st); row(af, rh + gap, true, ak, 0);
+  gl3d(g, G => drawCard(G, L.card, cw, ch, { ...pose(t, b, { flat: true }), shadow: 0 }));
+}
