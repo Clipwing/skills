@@ -73,8 +73,12 @@ def run_moments(path, work):
     for m in moments:
         for c in list(m.get("candidates") or []):
             if c.get("type") != "article": continue
-            got = None
-            for i, art in enumerate(ask_claude(c.get("find") or {})):
+            got, find = None, c.get("find") or {}
+            arts = ask_claude(find)
+            if not arts and find.get("about"):   # once more on the idea alone: a narrow query often finds nothing
+                arts = ask_claude({"about": find["about"], "query": find["about"]})
+            print(f"[articles] {m.get('start')}: the search found {len(arts)} page(s)")
+            for i, art in enumerate(arts):
                 got = shoot(art, work, f"m{m.get('start', 0):07.2f}-{i}")
                 if got: break
             if got:
