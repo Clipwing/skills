@@ -6,12 +6,12 @@
 Prints ERROR lines (the render would look broken) and WARN lines (the edit breaks a style rule), then a one-line
 summary: how often something changes on screen. Exit code 1 when there is an ERROR.
 """
-import argparse, json, sys
+import argparse, json, re, sys
 from pathlib import Path
 
 FULL = {"title", "list", "compare", "search", "stat", "mindmap", "quote", "image", "bars", "donut", "table", "roadmap", "photo", "video", "split", "post", "phone", "endscreen", "code", "notify", "cards", "meter", "apps", "tweet", "chat", "flow", "timer", "browser", "calendar", "big", "beforeafter", "logos", "swap", "article", "live"}
 # the cards drawn in Lera's look (page/lera.js and the real sources); the rest read small in her stack (09.12)
-LERA_TYPES = {"list", "flow", "big", "meter", "article", "tweet", "compare", "beforeafter", "logos", "apps", "live"}
+LERA_TYPES = {"list", "flow", "big", "meter", "article", "quote", "tweet", "compare", "beforeafter", "logos", "apps", "live"}
 OVER = {"words", "callout", "subscribe", "punch", "say", "tiles", "lockup", "sticker", "inset"}   # lockup / sticker / inset: creator.js
 MARKS = ("shock", "question", "exclaim", "sparkle", "hearts")   # sweat went (Lera 08.12: "a strange drop")
 FLAT_STICKERS = ("burst", "warning", "loading", "error", "check", "cross", "sticky", "tag", "bubble", "arrow")   # bubble: Lera 08.12; arrow: Nerd 08.12
@@ -156,6 +156,16 @@ def main():
         if fulls[0]["start"] > 1.6: E(f"the first card comes at {fulls[0]['start']:.1f} s: the hook card (`big` with `kicker`) comes right after the first sentence, by 1.6 s")
         if (dur or 0) >= 30 and len(says) < 2: E(f"{len(says)} `say` beat(s): give 3-4 short punchy sentences their `say` between two cards (one every ~10 s)")
         if lives > 1: E(f"{lives} live scenes: Lera's look uses library cards and real sources, one live scene at most")
+        said = [re.sub(r"[^a-z0-9']", "", w["w"].lower()) for w in words]
+        for b in fulls:
+            if b["type"] == "quote":   # only words she says herself (a quote no article backs is shown as she says it)
+                q = [x for x in (re.sub(r"[^a-z0-9']", "", w.lower()) for w in str(b.get("text") or "").split()) if x]
+                near = {re.sub(r"[^a-z0-9']", "", w["w"].lower()) for w in words if b["start"] - 1.5 <= w["s"] <= b["end"] + 1.5}
+                if not q or sum(x in near for x in q) < .85 * len(q): E(f"quote@{b['start']}: its `text` must be the presenter's own words as she says them there (copy them from the word list), with `speaker`")
+                if not str(b.get("speaker") or "").strip(): E(f"quote@{b['start']}: say whose words they are (`speaker`)")
+        stacked = sorted(fulls, key=lambda x: x["start"])
+        for x, y in zip(stacked, stacked[1:]):   # the presenter alone for long in the middle (v4: 8 s of lines in a row)
+            if y["start"] - x["end"] > 2.6: E(f"{y['start'] - x['end']:.1f} s on the presenter between {x['type']}@{x['start']} and {y['type']}@{y['start']}: at most ~2 s (one `say`); give the rest a card")
         for b in fulls:
             if b["type"] == "list" and len(b.get("items") or []) < 3: E(f"list@{b['start']}: {len(b.get('items') or [])} row(s); a list is 3+ named things (else another card)")
             if b["type"] not in LERA_TYPES: E(f"{b['type']}@{b['start']}: not a card of Lera's look; use one of {', '.join(sorted(LERA_TYPES))}")

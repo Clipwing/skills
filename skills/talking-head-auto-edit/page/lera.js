@@ -56,7 +56,7 @@ function quoteTimes(b, toks) {   // when each word of the quote is said, if the 
 }
 function leraArticle(g, t, b) {
   const text = String(b.quote_text || '').trim(), cw = CW * .9, pad = 44 * U, iw = cw - pad * 2, c = clear(L.card);
-  const quoted = !!b.speaker, body = quoted ? `“${text}”` : text, toks = body.split(/\s+/).filter(Boolean);
+  const quoted = !!b.speaker || !!b.quoted, body = quoted ? `“${text}”` : text, toks = body.split(/\s+/).filter(Boolean);
   // the type as large as fits five lines
   let fs = 50 * U, lines;
   for (;;) {
@@ -65,7 +65,7 @@ function leraArticle(g, t, b) {
     if (cur.length) lines.push(cur);
     if (lines.length <= 5 || fs <= 30 * U) break; fs *= .94;
   }
-  const lh = fs * 1.36, topH = 58 * U, sayH = b.speaker ? lh : 0, ch = pad + topH + lines.length * lh + sayH + pad * .8;
+  const lh = fs * 1.36, topH = (b.site || b.date) ? 58 * U : 8 * U, sayH = b.speaker ? lh : 0, ch = pad + topH + lines.length * lh + sayH + pad * .8;
   cardBase(c, cw, ch, { r: 22 * U });
   // the source: its mark, its name, the date
   const lg = b.site ? logoOf(b.site) : null; let x = pad;

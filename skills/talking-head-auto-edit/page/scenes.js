@@ -100,6 +100,8 @@ const SCENES = {
   // one sentence, big and heavy on white, landing whole; the key word gets a marker
   quote(g, t, b) {
     stage(g, t, b);
+    // Lera's look: the quote as she says it, set as the article cards are, lit word by word with her voice (lera.js)
+    if (LERA()) return leraArticle(g, t, { ...b, quote_text: b.text, site: b.source || '', quoted: true, date: b.date || '' });
     const c = clear(L.card), text = b.text || '', maxW = W * (V ? .84 : .72);
     const f = fitWrap(c, text, maxW, (b.size || (V ? 96 : 104)) * U, 800, SANS, V ? 4 : 3);
     const lh = f.size * 1.2, kick = b.kicker ? 90 * U : 0, y0 = H / 2 - (f.lines.length * lh + kick) / 2 + kick + lh / 2;

@@ -27,7 +27,9 @@ const CW = 1080 * U;
 const WIDE_TYPES = new Set(['code', 'notify', 'cards', 'meter', 'apps', 'tweet', 'article', 'chat', 'flow', 'timer', 'browser', 'calendar', 'big', 'beforeafter', 'logos', 'swap', 'live']);
 const WS = { win: { x: W * .045, y: H * .12, w: W * .40, h: H * .76, r: 28 * U }, cx: W * .725, hw: W * .44, h1: H * .14, h2: H * .215, top: H * .29, bottom: H * .93, zw: W * .44 };
 L.st = layer();          // scenes draw on a transparent stage while the stack draws them
-const isStack = b => !!b && b.stack !== false && !(b.type === 'tweet' && (b.screen || b.montage)) && (V ? PLAN.stack !== false && STACK_TYPES.has(b.type) : PLAN.wide !== false && WIDE_TYPES.has(b.type));
+// Lera's look: a `quote` (the presenter's own words of someone's quote) is a stacked card too
+const leraLook = () => V && !(typeof isSplitLook === 'function' && isSplitLook()) && (typeof STYLE === 'undefined' || !STYLE || STYLE.name !== 'creator');
+const isStack = b => !!b && b.stack !== false && !(b.type === 'tweet' && (b.screen || b.montage)) && (V ? PLAN.stack !== false && (STACK_TYPES.has(b.type) || (b.type === 'quote' && leraLook())) : PLAN.wide !== false && WIDE_TYPES.has(b.type));
 const touching = (a, b) => a && b && Math.abs(a.end - b.start) < .05;
 
 // where a scene's content sits in its full frame: measured once per beat, on a late frame (the card fully built)
