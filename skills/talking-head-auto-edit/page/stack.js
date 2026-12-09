@@ -261,10 +261,11 @@ SCENES.code = function (g, t, b) {
   if (b.run) {
     const ra = b.run.at ?? b.end - 1.5, k = eIO(prog(t, ra, b.run.dur || 1)), y = ch - 50 * U;
     if (t >= ra - .2) {
-      c.fillStyle = '#D9F45B'; roundRect(c, pad, y - 18 * U, 84 * U, 36 * U, 18 * U); c.fill();
-      c.fillStyle = '#121212'; c.font = font(20 * U, 800); c.textBaseline = 'middle'; c.textAlign = 'center'; txt(c, '▶ ' + (b.run.label || 'Run'), pad + 42 * U, y + 1);
-      c.fillStyle = 'rgba(255,255,255,.12)'; roundRect(c, pad + 104 * U, y - 4 * U, cw - pad * 2 - 104 * U, 8 * U, 4 * U); c.fill();
-      c.fillStyle = '#D9F45B'; roundRect(c, pad + 104 * U, y - 4 * U, Math.max(8 * U, (cw - pad * 2 - 104 * U) * k), 8 * U, 4 * U); c.fill();
+      const rl = '▶ ' + (b.run.label || 'Run'); c.font = font(20 * U, 800); const rw = Math.max(84 * U, c.measureText(rl).width + 32 * U);   // as wide as its label
+      c.fillStyle = '#D9F45B'; roundRect(c, pad, y - 18 * U, rw, 36 * U, 18 * U); c.fill();
+      c.fillStyle = '#121212'; c.textBaseline = 'middle'; c.textAlign = 'center'; txt(c, rl, pad + rw / 2, y + 1);
+      c.fillStyle = 'rgba(255,255,255,.12)'; roundRect(c, pad + rw + 20 * U, y - 4 * U, cw - pad * 2 - rw - 20 * U, 8 * U, 4 * U); c.fill();
+      c.fillStyle = '#D9F45B'; roundRect(c, pad + rw + 20 * U, y - 4 * U, Math.max(8 * U, (cw - pad * 2 - rw - 20 * U) * k), 8 * U, 4 * U); c.fill();
     }
   }
   const p = pose(t, b);
@@ -591,8 +592,10 @@ SCENES.beforeafter = function (g, t, b) {
     const ka = eOut5(prog(t, (sides[1].at ?? (b.start + 1.6)) - .1, .45)), x = i ? half + 30 * U : lerp(cw / 2 - half / 2, 0, ka);
     c.save(); c.globalAlpha = k; c.translate(0, (1 - k) * 24 * U);
     shadow(c, 26 * U, 10 * U, .12); c.fillStyle = '#fff'; roundRect(c, x, 0, half, ch, 26 * U); c.fill(); noShadow(c);
-    c.fillStyle = i ? hexA(C.green, .14) : '#F1F1EF'; roundRect(c, x + 26 * U, 26 * U, 140 * U, 46 * U, 23 * U); c.fill();
-    c.font = font(24 * U, 800); c.fillStyle = i ? C.green : C.mute; c.textAlign = 'left'; c.textBaseline = 'middle'; txt(c, (sd.label || (i ? 'After' : 'Before')).toUpperCase(), x + 46 * U, 50 * U);
+    // the pill is as wide as its label (Nerd 09.12: "MCP TOOLS" ran out of a fixed 140 px pill)
+    const lab = (sd.label || (i ? 'After' : 'Before')).toUpperCase(), lfs = fitFont(c, lab, half - 92 * U, 24 * U, 800); c.font = font(lfs, 800);
+    c.fillStyle = i ? hexA(C.green, .14) : '#F1F1EF'; roundRect(c, x + 26 * U, 26 * U, c.measureText(lab).width + 40 * U, 46 * U, 23 * U); c.fill();
+    c.fillStyle = i ? C.green : C.mute; c.textAlign = 'left'; c.textBaseline = 'middle'; txt(c, lab, x + 46 * U, 50 * U);
     const lg = sd.logo ? logoOf(sd.logo) : null; if (lg) drawLogoTile(c, lg, x + half / 2, 160 * U, 96 * U, { flat: true });
     const f = fitWrap(c, sd.text || '', half - 60 * U, 50 * U, 800, SANS, 3, 24 * U); c.font = font(f.size, 800); c.fillStyle = i ? C.ink : C.mute; c.textAlign = 'center';
     const y0 = lg ? 250 * U : ch / 2 - (f.lines.length - 1) * f.size * .55 + 20 * U; f.lines.forEach((ln, li) => txt(c, ln, x + half / 2, y0 + li * f.size * 1.1));
