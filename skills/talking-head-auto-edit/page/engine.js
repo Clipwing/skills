@@ -362,6 +362,7 @@ async function loadBrand() {
     for (const b of PLAN.beats || []) {
       for (const s of [b.src, ...(b.srcs || [])]) if (s && ['image', 'photo'].includes(b.type) && !IMG[s]) IMG[s] = await loadImage('/assets/' + s);
       if (b.type === 'video' && b.src && !SEQ[b.src]) SEQ[b.src] = await loadJSON(`/assets/${b.src}/seq.json`, null);
+      if (b.type === 'browser' && b.shot && !IMG[b.shot]) { try { IMG[b.shot] = await loadImage('/assets/' + b.shot); } catch { /* the drawn page */ } }
       if (b.type === 'article') for (const s2 of [b.head_img, b.quote_img]) if (s2 && !IMG[s2]) { try { IMG[s2] = await loadImage('/assets/' + s2); } catch { /* no card */ } }
       if (b.type === 'tweet') for (const q of (b.posts && b.posts.length ? b.posts : [b])) for (const s2 of [q.shot, q.shot_mark]) if (s2 && !IMG[s2]) { try { IMG[s2] = await loadImage('/assets/' + s2); } catch { /* drawn without it */ } }
     }

@@ -380,6 +380,7 @@ const SCENES = {
   // table: rows land one by one, a column (or a row) is the highlighted answer
   table(g, t, b) {
     stage(g, t, b);
+    if (LERA() && b.look !== 'card') return uiTable(g, t, b);
     const cols = b.columns || [], rows = b.rows || [], cw = V ? W * .9 : W * .7, rh = (V ? 92 : 88) * U, head = 120 * U, titleH = b.title ? 110 * U : 30 * U;
     const ch = titleH + head + rows.length * rh + 40 * U, c = clear(L.card); cardBase(c, cw, ch);
     const pad = 50 * U, colW = (cw - pad * 2) / Math.max(1, cols.length);

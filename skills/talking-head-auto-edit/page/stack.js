@@ -244,6 +244,7 @@ function drawToast(g, t, ts, y, b) {
 // code: a dark editor typing its lines, then a run bar and a result toast
 SCENES.code = function (g, t, b) {
   stage(g, t, b);
+  if (LERA() && b.look !== 'card') return uiCode(g, t, b);   // the interface at Lera's scale (ui.js)
   const lines = b.lines || [], cw = CW * .88, fs = 33 * U, lh = fs * 1.55, head = 64 * U, pad = 34 * U;
   const ch = head + pad + Math.max(4, lines.length) * lh + (b.run ? 90 * U : 30 * U), c = clear(L.card);
   cardBase(c, cw, ch, { fill: '#16171B', r: 24 * U });
@@ -286,6 +287,7 @@ SCENES.code = function (g, t, b) {
 // notify: notifications landing one by one, the newest on top (an app's own colour on its icon)
 SCENES.notify = function (g, t, b) {
   stage(g, t, b);
+  if (LERA() && b.look !== 'card') return uiNotify(g, t, b);   // the interface at Lera's scale (ui.js)
   const items = b.items || [], rw = CW * .8, rh = 118 * U, gap = 20 * U, at = (it, i) => it.at ?? (b.start + .3 + i * .7);
   const shown = items.map((it, i) => ({ it, a: at(it, i) })).filter(x => t >= x.a - .15);
   const p = pose(t, b, { flat: true });
@@ -466,6 +468,7 @@ OVER.punch = function (g, t, b) {
 // chat: a chat with an AI: the user's prompt lands, the answer streams in (logo of the assistant on its bubble)
 SCENES.chat = function (g, t, b) {
   stage(g, t, b);
+  if (LERA() && b.look !== 'card') return uiChat(g, t, b);   // the interface at Lera's scale (ui.js)
   const msgs = b.messages || [], cw = CW * .86, pad = 36 * U, fs = 32 * U, c = clear(L.card), tmp = scratch('chatMeasure', 8, 8).getContext('2d');
   const asst = logoOf(b.assistant || 'chatgpt');
   const laid = msgs.map((m, i) => { const me = (m.from || (i % 2 ? 'ai' : 'me')) === 'me'; tmp.font = font(fs, me ? 600 : 500); return { m, me, at: m.at ?? (b.start + .3 + i * 1.2), lines: wrap(tmp, m.text || '', cw * .66) }; });
@@ -521,6 +524,7 @@ SCENES.flow = function (g, t, b) {
 // timer: a clock running (waiting, slowness, "Agent is working... 0:24"), optionally racing a second, faster one
 SCENES.timer = function (g, t, b) {
   stage(g, t, b);
+  if (LERA() && b.look !== 'card') return uiTimer(g, t, b);   // the interface at Lera's scale (ui.js)
   const rows = b.rows || [{ label: b.label || 'Working…', from: b.from ?? 0, to: b.to ?? 24, at: b.start, color: b.color }];
   const cw = CW * .84, rh = 150 * U, pad = 40 * U, ch = rows.length * rh + pad, c = clear(L.card); cardBase(c, cw, ch);
   rows.forEach((r, i) => {
@@ -541,6 +545,7 @@ SCENES.timer = function (g, t, b) {
 // browser: a browser window, the address typed, then the page: a headline and a few blocks
 SCENES.browser = function (g, t, b) {
   stage(g, t, b);
+  if (LERA() && b.look !== 'card') return uiBrowser(g, t, b);   // the interface at Lera's scale (ui.js)
   const cw = CW * .88, ch = cw * .78, c = clear(L.card), pad = 30 * U; cardBase(c, cw, ch, { r: 22 * U });
   c.fillStyle = '#F2F2F0'; roundRect(c, 0, 0, cw, 74 * U, [22 * U, 22 * U, 0, 0]); c.fill();
   ['#FF5F57', '#FEBC2E', '#28C840'].forEach((col, i) => { c.fillStyle = col; c.beginPath(); c.arc(pad + i * 28 * U, 37 * U, 8 * U, 0, Math.PI * 2); c.fill(); });
