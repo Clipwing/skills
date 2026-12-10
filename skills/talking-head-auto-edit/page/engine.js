@@ -22,6 +22,7 @@ function buildBeats() {
   // the last thing a card says must stay readable: at least READ s after it lands (+ a little per character)
   const READ = 1.6;
   full.forEach(b => { if (TR_ALIAS[b.in]) b.in = TR_ALIAS[b.in]; if (TR_ALIAS[b.out]) b.out = TR_ALIAS[b.out]; });
+  if ((PLAN.style || 'clean') === 'clean') full.forEach(b => { for (const k of ['in', 'out']) if (b[k] === 'leak' || b[k] === 'flash') b[k] = 'cut'; });   // no leaks or flashes in clean
   full.forEach((b, i) => {
     // a quote stays until its last word has been said and read (never into the next card). A title is not stretched
     // here: it must not hang while the presenter talks on; scripts/hold.py gives it a pause in the voice instead
@@ -241,7 +242,9 @@ async function seek(t) {
     }
   }
   if (!drawn) { const b = active.find(x => t >= x.start && t < x.end) || null; await drawState(ctx, t, b); }
-  for (const a of PLAN.accents || []) { if (t >= a.t && t < a.t + (a.d || .6)) { const k = (t - a.t) / (a.d || .6); if (a.type === 'leak') lightLeak(ctx, k); if (a.type === 'flash') flash(ctx, Math.sin(Math.PI * k) * .9); } }
+  // no light leaks or flashes in the clean look (Lera 08.12: she doesn't like them; one came back over a `say` 10.12)
+  const noFlash = (PLAN.style || 'clean') === 'clean';
+  for (const a of noFlash ? [] : PLAN.accents || []) { if (t >= a.t && t < a.t + (a.d || .6)) { const k = (t - a.t) / (a.d || .6); if (a.type === 'leak') lightLeak(ctx, k); if (a.type === 'flash') flash(ctx, Math.sin(Math.PI * k) * .9); } }
   if (PLAN.captions?.enabled ?? V) captions(ctx, t, textOnScreen(t, active));
   if (PLAN.vfx?.intro === 'pixel') pixelIntro(ctx, t);   // the creator look's opening (creator.js)
   grain(ctx, t, PLAN.vfx?.grain ?? 0);   // off unless asked: the picture stays clean (Lera 2026-12-02)
