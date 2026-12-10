@@ -40,6 +40,13 @@ function pictureLogo(k, title) {
   const im = LOGO_IMG[k]; if (!im) return null;
   return { slug: k, title, hex: '#000000', img: im, draw(g, s) { g.drawImage(im, 0, 0, s, s); } };
 }
+// the mark of a brand named inside a piece of text ("Cursor harness", "Claude Code setup"): the longest fetched name
+// that stands as its own words (Nerd 10.12: rows named brands and showed no logo)
+function brandIn(text) {
+  const low = ` ${String(text || '').toLowerCase().replace(/[^a-z0-9.]+/g, ' ')} `;
+  const k = Object.keys(LOGO_IMG).filter(n => low.includes(` ${n.replace(/[^a-z0-9.]+/g, ' ').trim()} `)).sort((a, b) => b.length - a.length)[0];
+  return k ? pictureLogo(k, k) : null;
+}
 function logoOf(name) {
   const k = logoKey(name); if (!k) return null;
   const pic = pictureLogo(k, String(name).trim()); if (pic) return pic;

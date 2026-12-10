@@ -69,7 +69,28 @@ def names(plan):
             take(p, "logo")
         if t == "article" and b.get("url") and b.get("site"):   # the source's mark on a quote card (Lera's look)
             out.append((b["site"], urllib.parse.urlparse(b["url"]).netloc.removeprefix("www.") or None))
+        # a brand named anywhere on the card (a row "Cursor harness", a column "Claude", a kicker): the engine puts its
+        # mark beside the words by itself (Nerd 10.12: "where are the logos? I didn't see a single one")
+        for text in strings(b):
+            low = f" {re.sub(r'[^a-z0-9.]+', ' ', text.lower())} "
+            for brand in sorted(DOMAINS, key=len, reverse=True):
+                if f" {brand} " in low:
+                    out.append((brand, DOMAINS[brand])); low = low.replace(f" {brand} ", " ")
     return out
+
+
+SKIP_TEXT = {"code", "brief", "url", "shot", "shot_mark", "quote_img", "head_img", "type", "verified", "domain"}
+
+
+def strings(x):
+    """Every piece of text a card shows (not its code, its links or its pictures)."""
+    if isinstance(x, str):
+        yield x
+    elif isinstance(x, list):
+        for v in x: yield from strings(v)
+    elif isinstance(x, dict):
+        for k, v in x.items():
+            if k not in SKIP_TEXT: yield from strings(v)
 
 
 def png_size(data):

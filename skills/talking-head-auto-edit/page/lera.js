@@ -28,7 +28,7 @@ function leraList(g, t, b) {
     c.fillStyle = dark ? lerpColor('#EFEEEB', C.yellow, hk) : '#EFEEEB'; roundRect(c, bx - 26 * U, by - 26 * U, 52 * U, 52 * U, 12 * U); c.fill();
     c.fillStyle = dark && hk > .5 ? C.ink : C.ink2; c.font = font(26 * U, 800); c.textAlign = 'center'; c.textBaseline = 'alphabetic';
     txt(c, dark && it.mark !== false ? (it.badge || '+') : String(i + 1), bx, midBase(c, by));
-    const lg = it.logo ? logoOf(it.logo) : null, lx = lg ? 66 * U : 0;
+    const lg = it.logo ? logoOf(it.logo) : brandIn(it.text), lx = lg ? 66 * U : 0;
     if (lg) drawLogoTile(c, lg, bx + 26 * U + 30 * U + 25 * U, by, 50 * U, { flat: true });
     let noteW = 0;
     if (it.note) { c.font = font(26 * U, 600); noteW = c.measureText(it.note).width + 30 * U; }
@@ -56,7 +56,8 @@ function quoteTimes(b, toks) {   // when each word of the quote is said, if the 
 }
 function leraArticle(g, t, b) {
   const text = String(b.quote_text || '').trim(), cw = CW * .9, pad = 44 * U, iw = cw - pad * 2, c = clear(L.card);
-  const quoted = !!b.speaker || !!b.quoted, body = quoted ? `“${text}”` : text, toks = body.split(/\s+/).filter(Boolean);
+  const quoted = !!b.quoted,   // curly quotes only on words checked verbatim; her retelling reads as "… says X."
+        body = quoted ? `“${text}”` : text, toks = body.split(/\s+/).filter(Boolean);
   // the type as large as fits five lines
   let fs = 50 * U, lines;
   for (;;) {
@@ -174,7 +175,7 @@ function leraFlow(g, t, b) {
     c.fillStyle = lerpColor('#EFEEEB', MARK(), hk); roundRect(c, bx - 24 * U, by - 24 * U, 48 * U, 48 * U, 12 * U); c.fill();
     if (!on) drawTick(c, bx, by, 11 * U, 1, C.green, false);
     else { c.fillStyle = C.ink; c.font = font(24 * U, 800); c.textAlign = 'center'; c.textBaseline = 'alphabetic'; txt(c, String(i + 1), bx, midBase(c, by)); }
-    const lg = s.logo ? logoOf(s.logo) : null, lx = lg ? 62 * U : 0;
+    const lg = s.logo ? logoOf(s.logo) : brandIn(s.text), lx = lg ? 62 * U : 0;
     if (lg) drawLogoTile(c, lg, bx + 24 * U + 28 * U + 23 * U, by, 46 * U, { flat: true });
     const tx = bx + 24 * U + 28 * U + lx, f = fitWrap(c, s.text || '', cw - tx - 30 * U, fs, 700, SANS, 1, 22 * U);
     c.font = font(f.size, 700); c.fillStyle = lerpColor(C.ink, '#FFFFFF', hk); c.textAlign = 'left'; txt(c, f.lines[0], tx, midBase(c, by));
@@ -224,7 +225,7 @@ function leraHook(g, t, b) {
   const kk = typeof b.kicker === 'string' ? { text: b.kicker } : (b.kicker || {}), cw = CW * .9, c = clear(L.card);
   const tileW = cw * .86, tileH = 250 * U, top = 80 * U, labH = b.label ? 90 * U : 0, ch = top + tileH + labH + 30 * U;
   // kicker: the mark and the line, bold name, the rest grey ("Claude just cracked")
-  const lg = kk.logo ? logoOf(kk.logo) : null, kt = String(kk.text || ''), first = kk.bold || (kk.logo ? String(kk.logo) : '');
+  const lg = kk.logo ? logoOf(kk.logo) : brandIn(kk.text), kt = String(kk.text || ''), first = kk.bold || (kk.logo ? String(kk.logo) : '');
   c.font = font(34 * U, 700); const rest = first && kt.toLowerCase().startsWith(first.toLowerCase()) ? kt.slice(first.length) : kt, bw = first && rest !== kt ? c.measureText(first).width : 0;
   c.font = font(34 * U, 500); const rw = c.measureText(rest).width, total = (lg ? 52 * U : 0) + bw + rw;
   let x = cw / 2 - total / 2; const ky = 30 * U, kv = eOut(prog(t, b.start - .05, .35));
@@ -270,7 +271,7 @@ function leraCompare(g, t, b) {
     c.save(); c.globalAlpha = hk;
     c.fillStyle = tn === 'good' ? C.ink : '#FFFFFF'; roundRect(c, x, 0, colW, headH, 18 * U); c.fill();
     if (tn !== 'good') { c.strokeStyle = 'rgba(0,0,0,.08)'; c.lineWidth = 2 * U; roundRect(c, x + 1, 1, colW - 2, headH - 2, 18 * U); c.stroke(); }
-    const lg = s.logo ? logoOf(s.logo) : null; let tx = x + 28 * U;
+    const lg = s.logo ? logoOf(s.logo) : brandIn(s.title); let tx = x + 28 * U;
     if (lg) { drawLogoTile(c, lg, tx + 20 * U, headH / 2, 40 * U, { flat: true }); tx += 54 * U; }
     else { c.fillStyle = tn === 'good' ? MARK() : col; c.beginPath(); c.arc(tx + 8 * U, headH / 2, 8 * U, 0, 7); c.fill(); tx += 28 * U; }
     const f = fitWrap(c, s.title || '', x + colW - 24 * U - tx, 36 * U, 800, SANS, 1, 22 * U); c.font = font(f.size, 800);
@@ -301,7 +302,7 @@ function leraBA(g, t, b) {
     const lab = String(sd.label || (dark ? 'After' : 'Before')).toUpperCase(); c.font = font(24 * U, 800); const lw = c.measureText(lab).width + 32 * U;
     c.fillStyle = dark ? MARK() : '#EFEEEB'; roundRect(c, 30 * U, y + 24 * U, lw, 40 * U, 20 * U); c.fill();
     c.fillStyle = C.ink; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; txt(c, lab, 46 * U, midBase(c, y + 44 * U));
-    const lg = sd.logo ? logoOf(sd.logo) : null; let tx = 30 * U;
+    const lg = sd.logo ? logoOf(sd.logo) : brandIn(sd.text); let tx = 30 * U;
     if (lg) { drawLogoTile(c, lg, cw - 60 * U, y + rh / 2, 60 * U, { flat: true }); }
     const f = fitWrap(c, sd.text || '', cw - 60 * U - (lg ? 90 * U : 0), 46 * U, 800, SANS, 1, 24 * U); c.font = font(f.size, 800);
     c.fillStyle = dark ? '#fff' : (strike > 0 ? lerpColor(C.ink, '#9A968F', strike) : C.ink); const ty = y + rh * .68; txt(c, f.lines[0], tx, midBase(c, ty));

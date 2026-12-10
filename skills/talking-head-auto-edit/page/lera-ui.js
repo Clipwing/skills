@@ -167,7 +167,9 @@ function uiTable(g, t, b) {
     const k = eOut5(prog(t, r.at - .05, .3)); if (k <= 0) return; const y = pad + hh + i * rh + rh / 2;
     c.save(); c.globalAlpha = k;
     (r.cells || []).forEach((v, j) => {
-      const x = j ? pad + first + cw2 * (j - .5) : pad, s = String(v);
+      const x0 = j ? pad + first + cw2 * (j - .5) : pad, s = String(v), blg = j ? null : brandIn(s);
+      if (blg) drawLogoTile(c, blg, x0 + 20 * U, y, 40 * U, { flat: true });
+      const x = x0 + (blg ? 54 * U : 0);
       if (j && (s === '✓' || s === '✗')) { drawTick(c, x, y, 18 * U, k, s === '✓' ? C.green : C.red, s === '✗'); return; }
       const f = fitFont(c, s, j ? cw2 - 16 * U : first - 20 * U, 32 * U, j ? 800 : 600); c.font = font(f, j ? 800 : 600); c.fillStyle = C.ink; c.textAlign = j ? 'center' : 'left'; txt(c, s, x, midBase(c, y));
     });

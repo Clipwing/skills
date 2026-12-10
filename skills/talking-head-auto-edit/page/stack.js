@@ -355,31 +355,37 @@ SCENES.meter = function (g, t, b) {
 // apps: a hub ("AI agent") wired to the apps it uses; each app pops in on its word in its own colour
 SCENES.apps = function (g, t, b) {
   stage(g, t, b);
-  const nodes = b.nodes || [], cw = CW * .86, ch = 660 * U, c = clear(L.card), at = (n, i) => n.at ?? (b.start + .4 + i * .6);
+  const nodes = b.nodes || [], cw = CW * .86, ch = (b.nodes || []).length >= 5 ? 760 * U : 660 * U, c = clear(L.card), at = (n, i) => n.at ?? (b.start + .4 + i * .6);
   c.clearRect(0, 0, cw, ch);
-  const hx = cw / 2, hy = 90 * U, mid = b.via ? 240 * U : null, ny = 480 * U;
-  const pill = (x, y, text, fill, ink, k, size = 30 * U) => {
-    if (k <= 0) return; c.save(); c.globalAlpha = clamp(k * 2); c.translate(x, y); const s = eBack(clamp(k)); c.scale(s, s);
-    c.font = font(size, 800); const w = c.measureText(text).width + size * 1.4, h = size * 1.9;
+  const hx = cw / 2, hy = 90 * U, mid = b.via ? 240 * U : null;
+  const pill = (x, y, text, fill, ink, k, size = 30 * U, maxW = cw * .9) => {
+    if (k <= 0) return;
+    size = Math.min(size, fitFont(c, text, maxW - size * 1.4, size, 800)); c.font = font(size, 800); const w = c.measureText(text).width + size * 1.4, h = size * 1.9;
+    x = Math.max(w / 2 + 10 * U, Math.min(cw - w / 2 - 10 * U, x));   // the whole pill inside the card
+    c.save(); c.globalAlpha = clamp(k * 2); c.translate(x, y); const s = eBack(clamp(k)); c.scale(s, s);
     shadow(c, 18 * U, 6 * U, .14); c.fillStyle = fill; roundRect(c, -w / 2, -h / 2, w, h, h / 2); c.fill(); noShadow(c);
     c.fillStyle = ink; c.textAlign = 'center'; c.textBaseline = 'middle'; txt(c, text, 0, size * .04); c.restore();
   };
-  const xs = nodes.map((n, i) => cw * (nodes.length === 1 ? .5 : .14 + .72 * i / (nodes.length - 1)));
+  // 5+ nodes go on two rows; each label fits its own slot (10.12: five long names overlapped and ran off the card)
+  const two = nodes.length >= 5, perRow = two ? Math.ceil(nodes.length / 2) : nodes.length, slot = Math.min(cw * .9 / Math.max(1, perRow), cw * .6);
+  const rowOf = i => two && i >= perRow ? 1 : 0, colOf = i => rowOf(i) ? i - perRow : i, inRow = r => r ? nodes.length - perRow : perRow;
+  const xs = nodes.map((n, i) => { const m = inRow(rowOf(i)); return cw * (m === 1 ? .5 : .17 + .66 * colOf(i) / (m - 1)); });
+  const nys = nodes.map((n, i) => (two ? 420 * U + rowOf(i) * 200 * U : 480 * U));
   c.strokeStyle = '#C9C7C2'; c.lineWidth = 3 * U;
   nodes.forEach((n, i) => {
     const k = eIO(prog(t, at(n, i) - .25, .4)); if (k <= 0) return;
-    const fy = mid ?? hy; c.beginPath(); c.moveTo(hx, fy + 34 * U); c.bezierCurveTo(hx, lerp(fy, ny, .6), xs[i], lerp(fy, ny, .4), lerp(hx, xs[i], k), lerp(fy + 34 * U, ny - 80 * U, k)); c.stroke();
+    const fy = mid ?? hy, ny = nys[i]; c.beginPath(); c.moveTo(hx, fy + 34 * U); c.bezierCurveTo(hx, lerp(fy, ny, .6), xs[i], lerp(fy, ny, .4), lerp(hx, xs[i], k), lerp(fy + 34 * U, ny - 80 * U, k)); c.stroke();
   });
   pill(hx, hy, b.center || 'AI agent', C.ink, '#fff', eOut(prog(t, b.start, .4)), 42 * U);
   if (b.via) { c.beginPath(); c.moveTo(hx, hy + 36 * U); c.lineTo(hx, mid - 30 * U); c.stroke(); pill(hx, mid, b.via, '#D9F45B', C.ink, eOut(prog(t, b.viaAt ?? b.start + .3, .4)), 36 * U); }
   nodes.forEach((n, i) => {
-    const logo = logoOf(n.logo || n.text), k = prog(t, at(n, i), .45);
+    const logo = logoOf(n.logo || n.text) || brandIn(n.text), k = prog(t, at(n, i), .45), ny = nys[i];
     if (logo && k > 0) {   // the app's real mark on a white tile, its name under it
-      const ts = 132 * U, s2 = eBack(clamp(k)); c.save(); c.globalAlpha = clamp(k * 2); c.translate(xs[i], ny); c.scale(s2, s2);
-      drawLogoTile(c, logo, 0, 0, ts); c.font = font(30 * U, 700); c.fillStyle = C.ink2; c.textAlign = 'center'; c.textBaseline = 'middle'; txt(c, n.text, 0, ts / 2 + 34 * U); c.restore();
+      const ts = (two ? 110 : 132) * U, s2 = eBack(clamp(k)); c.save(); c.globalAlpha = clamp(k * 2); c.translate(xs[i], ny); c.scale(s2, s2);
+      drawLogoTile(c, logo, 0, 0, ts); const fs2 = Math.min(30 * U, fitFont(c, n.text, slot, 30 * U, 700)); c.font = font(fs2, 700); c.fillStyle = C.ink2; c.textAlign = 'center'; c.textBaseline = 'middle'; txt(c, n.text, 0, ts / 2 + 34 * U); c.restore();
       return;
     }
-    const net = networkOf(n.text) || { fill: n.color || '#fff', ink: n.color ? '#fff' : C.ink }; pill(xs[i], ny, n.text, networkFill(c, net, xs[i] - 80 * U, ny - 30 * U, xs[i] + 80 * U, ny + 30 * U), net.ink, k, 38 * U);
+    const net = networkOf(n.text) || { fill: n.color || '#fff', ink: n.color ? '#fff' : C.ink }; pill(xs[i], ny, n.text, networkFill(c, net, xs[i] - 80 * U, ny - 30 * U, xs[i] + 80 * U, ny + 30 * U), net.ink, k, 38 * U, slot);
   });
   gl3d(g, G => G.plane(L.card, pose(t, b, { w: cw, h: ch, src: [0, 0, cw / L.card.width, ch / L.card.height], flat: true })));
 };
@@ -626,7 +632,10 @@ SCENES.beforeafter = function (g, t, b) {
 // logos: a grid of app tiles popping in on their names ("works with ..."), or the apps a workflow touches
 SCENES.logos = function (g, t, b) {
   stage(g, t, b);
-  const items = (b.items || []).filter(it => logoOf(it.logo || it.text)), n = items.length, cols = n <= 3 ? n : n === 4 ? 2 : 3, rows = Math.ceil(n / cols);
+  // every item shows: its real mark, the mark of a brand in its words, else a white tile with its name (10.12: items
+  // with no mark were dropped and the card stood empty)
+  const markOf = it => logoOf(it.logo || it.text) || brandIn(it.text);
+  const items = (b.items || []).filter(it => it.text || it.logo), n = items.length, cols = n <= 3 ? n : n === 4 ? 2 : 3, rows = Math.ceil(n / cols);
   const ts = (n <= 3 ? 200 : 170) * U, gap = 70 * U, gh = b.group ? 130 * U : 0;
   const cw = cols * ts + (cols - 1) * gap + 60 * U + (b.group ? 60 * U : 0), ch = rows * (ts + 70 * U) + (rows - 1) * 30 * U + 40 * U + gh + (b.group ? 40 * U : 0), c = clear(L.card);
   c.clearRect(0, 0, cw, ch);
@@ -643,8 +652,13 @@ SCENES.logos = function (g, t, b) {
     const a = it.at ?? (b.start + .3 + i * .4), k = prog(t, a - .1, .45); if (k <= 0) return;
     let x = 30 * U + ox + (i % cols) * (ts + gap) + ts / 2, y = 20 * U + oy + Math.floor(i / cols) * (ts + 100 * U) + ts / 2; const s = eBack(clamp(k)) * (1 - .1 * gk);
     if (gk) { const mx = cw / 2, my = (ch - gh) / 2; x = mx + (x - mx) * (1 - .14 * gk); y = my + (y - my) * (1 - .14 * gk); }
-    c.save(); c.globalAlpha = clamp(k * 2); c.translate(x, y); c.scale(s, s); drawLogoTile(c, logoOf(it.logo || it.text), 0, 0, ts);
-    c.font = font(30 * U, 700); c.fillStyle = C.ink2; c.textAlign = 'center'; c.textBaseline = 'middle'; txt(c, it.text || logoOf(it.logo).title, 0, ts / 2 + 38 * U); c.restore();
+    c.save(); c.globalAlpha = clamp(k * 2); c.translate(x, y); c.scale(s, s);
+    const mk = markOf(it), name = it.text || (mk && mk.title) || '';
+    if (mk) drawLogoTile(c, mk, 0, 0, ts);
+    else { shadow(c, 18 * U, 6 * U, .1); c.fillStyle = '#fff'; roundRect(c, -ts / 2, -ts / 2, ts, ts, ts * .22); c.fill(); noShadow(c);
+      const f = fitWrap(c, name, ts - 24 * U, 34 * U, 800, SANS, 2, 18 * U); c.font = font(f.size, 800); c.fillStyle = C.ink; c.textAlign = 'center'; c.textBaseline = 'middle';
+      f.lines.forEach((l, li) => txt(c, l, 0, (li - (f.lines.length - 1) / 2) * f.size * 1.1)); }
+    c.font = font(30 * U, 700); c.fillStyle = C.ink2; c.textAlign = 'center'; c.textBaseline = 'middle'; if (mk) txt(c, name, 0, ts / 2 + 38 * U); c.restore();
   });
   gl3d(g, G => G.plane(L.card, pose(t, b, { w: cw, h: ch, src: [0, 0, cw / L.card.width, ch / L.card.height], flat: true })));
 };
@@ -710,7 +724,7 @@ SCENES.swap = function (g, t, b) {
 // quote highlighted, both screenshotted from the page (scripts/find_articles.py + shoot_page.mjs). Nothing redrawn.
 SCENES.article = function (g, t, b) {
   stage(g, t, b);
-  if (LERA() && b.quote_text && b.look !== 'shot') return leraArticle(g, t, b);   // the quote set as text, lit as it is read
+  if (LERA() && b.quote_text && b.look !== 'shot') return leraArticle(g, t, { ...b, quoted: !!b.speaker });   // the page's own words (checked on the page): in quotes; set as text, lit as it is read
   const hi = b.head_img && IMG[b.head_img], qi = b.quote_img && IMG[b.quote_img]; if (!qi) return;
   const cw = CW * .9, pad = 36 * U, iw = cw - pad * 2;
   const hh = hi ? Math.min(iw * hi.height / hi.width, 260 * U) : 0, hw = hi ? hh * hi.width / hi.height : 0, qh = iw * qi.height / qi.width;
