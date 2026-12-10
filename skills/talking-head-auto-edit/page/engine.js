@@ -17,7 +17,9 @@ let BEATS = [], FULL;
 
 function buildBeats() {
   FULL = new Set(Object.keys(SCENES));
-  let beats = (PLAN.beats || []).map((b, i) => ({ ...b, i })).filter(b => b.end > b.start).sort((a, b) => a.start - b.start);
+  // a text field given as {text, logo|domain} (10.12: an apps hub read "[object Object]"): its words, its mark aside
+  const flat = b => { for (const k of ['center', 'title', 'label', 'via', 'head', 'text', 'kicker_text']) { const v = b[k]; if (v && typeof v === 'object' && !Array.isArray(v) && (v.text || v.name)) { b[k] = String(v.text || v.name); if (v.logo || v.domain) b[k + 'Logo'] = v.logo || v.text || v.name; } } return b; };
+  let beats = (PLAN.beats || []).map((b, i) => flat({ ...b, i })).filter(b => b.end > b.start).sort((a, b) => a.start - b.start);
   const full = beats.filter(b => FULL.has(b.type));
   // the last thing a card says must stay readable: at least READ s after it lands (+ a little per character)
   const READ = 1.6;
