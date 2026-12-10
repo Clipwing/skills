@@ -283,7 +283,8 @@ function leraCompare(g, t, b) {
 // the before row white, its words struck through when the after row lands dark under it with its lime tag
 function leraBA(g, t, b) {
   const bf = b.before || {}, af = b.after || {}, cw = CW * .9, rh = 150 * U, gap = 22 * U, ch = rh * 2 + gap + 8 * U, c = clear(L.card);
-  const aAt = af.at ?? (b.start + Math.min(2, (b.end - b.start) / 2)), ak = eOut5(prog(t, aAt - .08, .32)), bk = eOut5(prog(t, b.start, .3)), st = eIO(prog(t, aAt + .1, .35));
+  // the before row is struck through only when the words call for it (`cue_word`: "replaced", "dead"), Nerd 10.12
+  const aAt = af.at ?? (b.start + Math.min(2, (b.end - b.start) / 2)), ak = eOut5(prog(t, aAt - .08, .32)), bk = eOut5(prog(t, b.start, .3)), st = b.cue_word ? eIO(prog(t, aAt + .1, .35)) : 0;
   const row = (sd, y, dark, k, strike) => {
     if (k <= 0) return;
     c.save(); c.globalAlpha = k; c.translate(0, (1 - k) * 16 * U);

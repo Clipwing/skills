@@ -75,9 +75,11 @@ Lera's own video ("Claude just cracked abc", strong on every platform) is the ba
 lit as she reads it | 26.5-28.5 a second quote | 28.5-30 `say` | 30-34.5 `big` 500+ pages + stamp | 34.5-37
 illustrative bars | 37-38 `say` | 38-41 the last line as `punch`.
 
-- **The hook card at ~1 s**: `big` with `kicker` (`{text: "Claude just cracked", logo: "Claude"}`: the mark, the name
-  bold, the rest grey), `text` on a white tile in big serif ("a + b = c"), `label` on the lime band under it
-  (`label_at`), `crack: t` splits the tile on its word. No header. checked: the first card by 1.6 s.
+- **The first card at ~1 s** shows the subject: its product's interface, its real post, or a hook card (`big` with
+  `kicker` {text, logo}: the subject's own mark and line, the key thing as `text` on the tile, `label` on the lime band;
+  no header). Pick what fits THIS video; her cracked tile fit hers because she said "cracked".
+- **Effects only by the words**: `crack`, `stamp`, `strike` and a struck before-row need `cue_word`, the word said
+  there that calls for it (checked). Nothing decorative.
 - **Pace**: a card is up 2-7 s (a post up to 9 s), ~4 s on average (checked 2.5-5.5); inside it something lands every
   second or two on its word (rows, bars, a count, a stamp, a highlight); `heads` move the header on over the same card.
 - **Rhythm**: 3-4 `say` beats, one every ~10 s (checked: 2 at least from 30 s): a short punchy sentence back on the
@@ -88,7 +90,8 @@ illustrative bars | 37-38 `say` | 38-41 the last line as `punch`.
   `mark_at` (scripts/mark_posts.py shoots X's embed again with them marked); each article quote is its own beat, set
   as text under the source's mark, name and date, lit word by word as she reads it (else its `mark`).
 - **Specifics only**: `list` rows of the named things with the hero row; `big` with `unit`, `icon`, `source`,
-  `stamp`; a contrast without real numbers is `meter` with `values: false`. No live cards (one at most), no stickers.
+  `stamp`; a contrast without real numbers is `meter` with `values: false`; products and apps as their interfaces
+  (`chat`, `code`, `browser`, `notify`); at most two live scenes; no stickers, no light leaks.
 
 ### Changing the header on a held card
 

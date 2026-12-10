@@ -11,7 +11,8 @@ from pathlib import Path
 
 FULL = {"title", "list", "compare", "search", "stat", "mindmap", "quote", "image", "bars", "donut", "table", "roadmap", "photo", "video", "split", "post", "phone", "endscreen", "code", "notify", "cards", "meter", "apps", "tweet", "chat", "flow", "timer", "browser", "calendar", "big", "beforeafter", "logos", "swap", "article", "live"}
 # the cards drawn in Lera's look (page/lera.js and the real sources); the rest read small in her stack (09.12)
-LERA_TYPES = {"list", "flow", "big", "meter", "article", "quote", "tweet", "compare", "beforeafter", "logos", "apps", "live"}
+LERA_TYPES = {"list", "flow", "big", "meter", "article", "quote", "tweet", "compare", "beforeafter", "logos", "apps", "live",
+              "chat", "code", "browser", "notify", "timer", "table"}
 OVER = {"words", "callout", "subscribe", "punch", "say", "tiles", "lockup", "sticker", "inset"}   # lockup / sticker / inset: creator.js
 MARKS = ("shock", "question", "exclaim", "sparkle", "hearts")   # sweat went (Lera 08.12: "a strange drop")
 FLAT_STICKERS = ("burst", "warning", "loading", "error", "check", "cross", "sticky", "tag", "bubble", "arrow")   # bubble: Lera 08.12; arrow: Nerd 08.12
@@ -155,7 +156,7 @@ def main():
             if L > (9.5 if b["type"] == "tweet" else 7.5): E(f"{b['type']}@{b['start']}: up {L:.1f} s; at most ~7 s a card (a post 9 s): split it or cut to a `say`")
         if fulls[0]["start"] > 1.6: E(f"the first card comes at {fulls[0]['start']:.1f} s: the hook card (`big` with `kicker`) comes right after the first sentence, by 1.6 s")
         if (dur or 0) >= 30 and len(says) < 2: E(f"{len(says)} `say` beat(s): give 3-4 short punchy sentences their `say` between two cards (one every ~10 s)")
-        if lives > 1: E(f"{lives} live scenes: Lera's look uses library cards and real sources, one live scene at most")
+        if lives > 2: E(f"{lives} live scenes: at most two, each for an idea that truly moves")
         said = [re.sub(r"[^a-z0-9']", "", w["w"].lower()) for w in words]
         for b in fulls:
             if b["type"] == "quote":   # only words she says herself (a quote no article backs is shown as she says it)
@@ -167,6 +168,13 @@ def main():
         for x, y in zip(stacked, stacked[1:]):   # the presenter alone for long in the middle (v4: 8 s of lines in a row)
             if y["start"] - x["end"] > 2.6: E(f"{y['start'] - x['end']:.1f} s on the presenter between {x['type']}@{x['start']} and {y['type']}@{y['start']}: at most ~2 s (one `say`); give the rest a card")
         for b in fulls:
+            # effects only by the words (Nerd 10.12: a cracked tile over "slower" made no sense): the word that calls for it
+            fx = [k for k in ("crack", "stamp", "strike") if b.get(k)] + (["struck before-row"] if b["type"] == "beforeafter" and b.get("strike", True) and b.get("cue_word") is not None else [])
+            if fx:
+                cw = re.sub(r"[^a-z0-9']", "", str(b.get("cue_word") or "").lower())
+                near = {re.sub(r"[^a-z0-9']", "", w["w"].lower()) for w in words if b["start"] - .5 <= w["s"] <= b["end"] + .5}
+                if not cw or not any(cw[:5] and x.startswith(cw[:5]) for x in near):
+                    E(f"{b['type']}@{b['start']}: {', '.join(fx)} needs `cue_word`, a word said there that calls for it (\"cracked\", \"disputed\", \"replaced\"); without one, drop the effect")
             if b["type"] == "big" and re.search(r"\bago\b", f"{b.get('unit', '')} {b.get('suffix', '')} {b.get('label', '')}".lower()):
                 E(f"big@{b['start']}: \"{b.get('value')} {b.get('unit', '')}\" is a date, not a measure; big shows a count or a size (pages, people, %, $) - a date goes on a row's note")
             if b["type"] == "big" and not b.get("kicker") and not isinstance(b.get("value"), (int, float)):
