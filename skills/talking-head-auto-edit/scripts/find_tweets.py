@@ -13,7 +13,7 @@ What to look for is written by the planner on the candidate (moments) or the bea
 Search, in order of what is available (keys come from the environment, never from the plan):
   1. X API v2 recent search (`X_BEARER_TOKEN`): `from:` handles and the query, last 7 days, newest first.
   2. Web search through OpenRouter (`OPENROUTER_API_KEY`, or the content factory's server proxy with
-     CF_SERVICES_URL / CF_SERVICES_TOKEN; model `TWEET_SEARCH_MODEL`, default `google/gemini-3-flash-preview` (Gemini 3 Flash: current, fast, cheap), `web` plugin).
+     CF_SERVICES_URL / CF_SERVICES_TOKEN; model `TWEET_SEARCH_MODEL`, default `openai/gpt-6-luna` (Nerd 10.12: current, fast, cheap), `web` plugin).
   3. When those found nothing: the Claude Code CLI with WebSearch (a worker's own sign-in; TWEET_SEARCH_CLAUDE=off
      turns it off). Every search only proposes x.com status links; it never supplies the text.
 Every proposed link is then *verified* with X's public oEmbed (publish.twitter.com, no key): author, handle, text and
@@ -101,7 +101,7 @@ def search_web(find, n):
         key, url = os.environ["CF_SERVICES_TOKEN"], os.environ["CF_SERVICES_URL"].rstrip("/") + "/openrouter/chat/completions"
     if not key: return []
     prompt = search_prompt(find, n)
-    body = {"model": os.environ.get("TWEET_SEARCH_MODEL", "google/gemini-3-flash-preview"), "plugins": [{"id": "web", "max_results": 8}],
+    body = {"model": os.environ.get("TWEET_SEARCH_MODEL", "openai/gpt-6-luna"), "plugins": [{"id": "web", "max_results": 8}],
             "messages": [{"role": "user", "content": prompt}], "temperature": 0}
     try:
         r = http_json(url, body, {"Authorization": f"Bearer {key}"}, timeout=120)
