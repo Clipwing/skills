@@ -160,6 +160,11 @@ def main():
         texty = [b for b in fulls if b["type"] in ("list", "flow", "compare", "table", "beforeafter", "meter")]
         if len(fulls) >= 4 and len(texty) > len(fulls) / 2:   # Nerd 10.12: "why do we use only text visualisations?"
             E(f"{len(texty)} of {len(fulls)} cards are rows of text ({', '.join(b['type'] for b in texty)}): at most half; show products as their interfaces (chat, code, browser, notify, apps, logos), real sources, numbers, live scenes")
+        for k in ("timer", "meter", "compare", "beforeafter", "table", "flow"):   # Nerd 10.12: "топчемся на одном месте"
+            n = sum(1 for b in fulls if b["type"] == k)
+            if n > 1: E(f"{n} `{k}` cards: one per video; give the other moment another kind of picture")
+        plain_big = [b for b in fulls if b["type"] == "big" and not b.get("kicker")]
+        if len(plain_big) > 1: E(f"{len(plain_big)} `big` number cards besides the hook: at most one")
         said = [re.sub(r"[^a-z0-9']", "", w["w"].lower()) for w in words]
         for b in fulls:
             if b["type"] == "quote":   # only words she says herself (a quote no article backs is shown as she says it)

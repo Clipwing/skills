@@ -138,18 +138,18 @@ function uiNotify(g, t, b) {
 
 // ---------------------------------------------------------------- timers racing: big clocks, bars, the winner ticked
 function uiTimer(g, t, b) {
-  const rows = b.rows || [{ label: b.label, from: b.from || 0, to: b.to || 60, at: b.start + .2 }], w = UIW(), pad = 40 * U, rh = 150 * U, c = clear(L.card), ch = pad + rows.length * rh;
+  const rows = b.rows || [{ label: b.label, from: b.from || 0, to: b.to || 60, at: b.start + .2 }], w = UIW(), pad = 44 * U, rh = (rows.length === 1 ? 250 : rows.length === 2 ? 190 : 150) * U, big = rows.length === 1, c = clear(L.card), ch = pad + rows.length * rh;
   cardBase(c, w, ch, { r: 26 * U });
   const span = Math.max(...rows.map(r => (r.to ?? 60) - (r.from ?? 0))), run = Math.max(1.2, (b.end - b.start) - 1.2);
   rows.forEach((r, i) => {
     const y = pad + i * rh, a = r.at ?? (b.start + .2), d = r.dur ?? run * ((r.to - (r.from || 0)) / span), k = clamp((t - a) / d), sec = (r.from || 0) + ((r.to ?? 60) - (r.from || 0)) * k, done = k >= 1;
-    c.font = font(34 * U, 700); c.fillStyle = C.ink; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; txt(c, r.label || '', pad, y + 36 * U);
+    c.font = font(fitFont(c, r.label || '', w * .55, (big ? 50 : 40) * U, 700), 700); c.fillStyle = C.ink; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; txt(c, r.label || '', pad, y + (big ? 80 : 50) * U);
     const lbl = r.unit ? `${Math.round(sec)} ${r.unit}` : `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
-    c.font = `800 ${Math.round(58 * U)}px ${UIMONO}`; c.textAlign = 'right'; c.fillStyle = done && r.done ? C.green : C.ink; txt(c, lbl, w - pad - (done && r.done ? 50 * U : 0), y + 44 * U);
-    if (done && r.done) drawTick(c, w - pad - 18 * U, y + 26 * U, 16 * U, eOut(prog(t, a + d, .3)), C.green, false);
-    const by = y + 72 * U, bw = w - pad * 2;
-    c.fillStyle = '#F0EFEC'; roundRect(c, pad, by, bw, 26 * U, 13 * U); c.fill();
-    c.fillStyle = r.done ? MARK() : C.ink; roundRect(c, pad, by, Math.max(26 * U, bw * k * ((r.to - (r.from || 0)) / span)), 26 * U, 13 * U); c.fill();
+    c.font = `800 ${Math.round((big ? 120 : 76) * U)}px ${UIMONO}`; c.textAlign = 'right'; c.fillStyle = done && r.done ? C.green : C.ink; txt(c, lbl, w - pad - (done && r.done ? 70 * U : 0), y + (big ? 110 : 66) * U);
+    if (done && r.done) drawTick(c, w - pad - 26 * U, y + (big ? 70 : 40) * U, 24 * U, eOut(prog(t, a + d, .3)), C.green, false);
+    const bh = (big ? 52 : 36) * U, by = y + (big ? 160 : 100) * U, bw = w - pad * 2;
+    c.fillStyle = '#F0EFEC'; roundRect(c, pad, by, bw, bh, bh / 2); c.fill();
+    c.fillStyle = r.done ? MARK() : C.ink; roundRect(c, pad, by, Math.max(bh, bw * k * ((r.to - (r.from || 0)) / span)), bh, bh / 2); c.fill();
   });
   gl3d(g, G => drawCard(G, L.card, w, ch, pose(t, b, { flat: true })));
 }

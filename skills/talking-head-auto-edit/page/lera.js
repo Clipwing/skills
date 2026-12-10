@@ -118,18 +118,18 @@ function drawIcon(c, kind, x, y, s, k) {   // simple line pictures, drawn in ink
 }
 function leraBig(g, t, b) {
   if (b.kicker) return leraHook(g, t, b);
-  const cw = CW * .9, pad = 44 * U, c = clear(L.card), src = b.source ? 50 * U : 0, ch = pad + src + 230 * U + pad * .9;
+  const cw = CW * .9, pad = 44 * U, c = clear(L.card), src = b.source ? 60 * U : 0, ch = pad + src + 400 * U + pad * .9;   // as tall as the stack's slot (Nerd 10.12: no thin strips on an empty sheet)
   cardBase(c, cw, ch, { r: 22 * U });
-  if (b.source) { c.font = font(24 * U, 600); c.fillStyle = C.mute; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; txt(c, b.source, pad, midBase(c, pad + 12 * U)); }
+  if (b.source) { c.font = font(32 * U, 600); c.fillStyle = C.mute; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; txt(c, b.source, pad, midBase(c, pad + 16 * U)); }
   const k = eOut(prog(t, b.start + .15, b.count ?? 1.4)), y0 = pad + src, icon = b.icon && b.icon !== 'none';
-  if (icon) drawIcon(c, b.icon, pad + 4 * U, y0 + 20 * U, 170 * U, k);
+  if (icon) drawIcon(c, b.icon, pad + 4 * U, y0 + 40 * U, 260 * U, k);
   const v = b.value != null ? (b.prefix || '') + fmtNum((b.from ?? 0) + (b.value - (b.from ?? 0)) * k, b.decimals || 0) + (b.suffix || '') : (b.text || '');
-  const nx = pad + (icon ? 230 * U : 0), room = cw - nx - pad;
-  c.font = font(36 * U, 700); const uw = b.unit ? c.measureText(b.unit).width + 18 * U : 0;
-  const s = fitFont(c, v, room - uw, 150 * U, 800); c.font = font(s, 800); c.fillStyle = b.color || C.ink; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
-  const ny = y0 + 128 * U; txt(c, v, nx, ny);
-  if (b.unit) { const vw = c.measureText(v).width; c.font = font(36 * U, 700); c.fillStyle = C.ink; txt(c, b.unit, nx + vw + 14 * U, ny); }
-  if (b.label) { c.font = font(30 * U, 600); c.fillStyle = C.mute; txt(c, b.label, nx, ny + 52 * U); }
+  const nx = pad + (icon ? 300 * U : 0), room = cw - nx - pad;
+  c.font = font(64 * U, 700); const uw = b.unit ? c.measureText(b.unit).width + 18 * U : 0;
+  const s = fitFont(c, v, room - uw, 270 * U, 800); c.font = font(s, 800); c.fillStyle = b.color || C.ink; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+  const ny = y0 + 250 * U; txt(c, v, nx, ny);
+  if (b.unit) { const vw = c.measureText(v).width; c.font = font(64 * U, 700); c.fillStyle = C.ink; txt(c, b.unit, nx + vw + 18 * U, ny); }
+  if (b.label) { c.font = font(fitFont(c, b.label, cw - nx - pad, 44 * U, 600), 600); c.fillStyle = C.mute; txt(c, b.label, nx, ny + 84 * U); }
   if (b.strike && t > b.strike) { const sk = eIO(prog(t, b.strike, .3)); c.font = font(s, 800); const w = c.measureText(v).width; c.strokeStyle = C.red; c.lineWidth = 12 * U; c.lineCap = 'round'; c.beginPath(); c.moveTo(nx, ny - s * .32); c.lineTo(nx + w * sk, ny - s * .32); c.stroke(); }
   const st = b.stamp && (typeof b.stamp === 'string' ? { text: b.stamp } : b.stamp);
   if (st && st.text) {   // a rubber stamp thumps on at its word
@@ -144,17 +144,17 @@ function leraBig(g, t, b) {
 
 // ---------------------------------------------------------------- an illustration in bars: ink, never red
 function leraMeter(g, t, b) {
-  const bars = b.bars || [], cw = CW * .9, pad = 44 * U, rowH = 128 * U, head = 64 * U, ch = pad + head + bars.length * rowH, c = clear(L.card);
+  const bars = b.bars || [], cw = CW * .9, pad = 44 * U, rowH = (bars.length <= 2 ? 200 : bars.length <= 3 ? 170 : 140) * U, head = 76 * U, ch = pad + head + bars.length * rowH, c = clear(L.card);
   cardBase(c, cw, ch, { r: 22 * U });
-  c.font = font(24 * U, 600); c.fillStyle = C.mute; c.textBaseline = 'alphabetic'; c.textAlign = 'left'; txt(c, b.title || '', pad, midBase(c, pad + 12 * U));
-  c.textAlign = 'right'; txt(c, b.tag || 'illustrative', cw - pad, midBase(c, pad + 12 * U));
+  c.font = font(30 * U, 600); c.fillStyle = C.mute; c.textBaseline = 'alphabetic'; c.textAlign = 'left'; txt(c, b.title || '', pad, midBase(c, pad + 16 * U));
+  c.textAlign = 'right'; txt(c, b.tag || 'illustrative', cw - pad, midBase(c, pad + 16 * U));
   const hero = typeof b.hero === 'number' ? b.hero : 0;
   bars.forEach((x, i) => {
     const a = x.at ?? (b.start + .3 + i * .8), k = eIO(prog(t, a - .1, x.dur || 1.2)), v = clamp(x.value ?? 1) * k, y = pad + head + i * rowH + 20 * U;
-    c.font = font(36 * U, 700); c.fillStyle = C.ink; c.textAlign = 'left'; txt(c, x.label || '', pad, midBase(c, y));
-    if (x.note) { c.font = font(24 * U, 600); c.fillStyle = C.mute; c.textAlign = 'right'; txt(c, x.note, cw - pad, midBase(c, y)); }
-    const by = y + 34 * U, bw = cw - pad * 2, bh = 40 * U;
-    c.fillStyle = '#F0EFEC'; roundRect(c, pad, by, bw, bh, 10 * U); c.fill();
+    const lf = rowH / U >= 170 ? 54 : 46; c.font = font(fitFont(c, x.label || '', cw - pad * 2 - (x.note ? 220 * U : 0), lf * U, 700), 700); c.fillStyle = C.ink; c.textAlign = 'left'; txt(c, x.label || '', pad, midBase(c, y + 6 * U));
+    if (x.note) { c.font = font(32 * U, 600); c.fillStyle = C.mute; c.textAlign = 'right'; txt(c, x.note, cw - pad, midBase(c, y)); }
+    const by = y + 50 * U, bw = cw - pad * 2, bh = Math.min(64 * U, rowH * .34);
+    c.fillStyle = '#F0EFEC'; roundRect(c, pad, by, bw, bh, 14 * U); c.fill();
     if (k > 0) { c.fillStyle = x.color || (i === hero ? C.ink : MARK()); roundRect(c, pad, by, Math.max(14 * U, bw * v), bh, 10 * U); c.fill(); }
   });
   gl3d(g, G => drawCard(G, L.card, cw, ch, pose(t, b, { flat: true })));
@@ -263,8 +263,8 @@ function leraHook(g, t, b) {
 // (09.12: the two stacked compare cards read small in the stack): each side a title pill with its tone, then its
 // points as white rows landing on their words; the bad side's rows grey, the good side's ink
 function leraCompare(g, t, b) {
-  const sides = [b.left || {}, b.right || {}], cw = CW * .9, gap = 24 * U, colW = (cw - gap) / 2, rh = 92 * U, rg = 14 * U, fs = 34 * U;
-  const n = Math.max(1, ...sides.map(s => (s.items || []).length)), headH = 78 * U, ch = headH + 18 * U + n * rh + (n - 1) * rg + 8 * U, c = clear(L.card);
+  const sides = [b.left || {}, b.right || {}], cw = CW * .9, gap = 24 * U, colW = (cw - gap) / 2, rh = 140 * U, rg = 18 * U, fs = 50 * U;
+  const n = Math.max(1, ...sides.map(s => (s.items || []).length)), headH = 110 * U, ch = headH + 18 * U + n * rh + (n - 1) * rg + 8 * U, c = clear(L.card);
   const tone = (s, i) => s.tone || (b.neutral ? 'neutral' : i ? 'bad' : 'good');
   sides.forEach((s, i) => {
     const x = i * (colW + gap), tn = tone(s, i), col = tn === 'good' ? C.green : tn === 'bad' ? C.red : C.ink, hk = eOut(prog(t, s.at ?? (b.start + i * .5), .3));
@@ -272,16 +272,16 @@ function leraCompare(g, t, b) {
     c.fillStyle = tn === 'good' ? C.ink : '#FFFFFF'; roundRect(c, x, 0, colW, headH, 18 * U); c.fill();
     if (tn !== 'good') { c.strokeStyle = 'rgba(0,0,0,.08)'; c.lineWidth = 2 * U; roundRect(c, x + 1, 1, colW - 2, headH - 2, 18 * U); c.stroke(); }
     const lg = s.logo ? logoOf(s.logo) : brandIn(s.title); let tx = x + 28 * U;
-    if (lg) { drawLogoTile(c, lg, tx + 20 * U, headH / 2, 40 * U, { flat: true }); tx += 54 * U; }
+    if (lg) { drawLogoTile(c, lg, tx + 28 * U, headH / 2, 56 * U, { flat: true }); tx += 72 * U; }
     else { c.fillStyle = tn === 'good' ? MARK() : col; c.beginPath(); c.arc(tx + 8 * U, headH / 2, 8 * U, 0, 7); c.fill(); tx += 28 * U; }
-    const f = fitWrap(c, s.title || '', x + colW - 24 * U - tx, 36 * U, 800, SANS, 1, 22 * U); c.font = font(f.size, 800);
+    const f = fitWrap(c, s.title || '', x + colW - 24 * U - tx, 50 * U, 800, SANS, 1, 28 * U); c.font = font(f.size, 800);
     c.fillStyle = tn === 'good' ? '#fff' : C.ink; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; txt(c, f.lines[0], tx, midBase(c, headH / 2)); c.restore();
     (s.items || []).forEach((it, j) => {
       const k = eOut5(prog(t, (it.at ?? (b.start + .6 + j * .7)) - .08, .3)); if (k <= 0) return;
       const y = headH + 18 * U + j * (rh + rg);
       c.save(); c.globalAlpha = k; c.translate(0, (1 - k) * 14 * U);
       shadow(c, 14 * U, 5 * U, .06); c.fillStyle = '#fff'; roundRect(c, x, y, colW, rh, 16 * U); c.fill(); noShadow(c);
-      const f2 = fitWrap(c, it.text || '', colW - 48 * U, fs, 700, SANS, 2, 22 * U); c.font = font(f2.size, 700); c.fillStyle = tn === 'bad' ? C.ink2 : C.ink; c.textAlign = 'left';
+      const f2 = fitWrap(c, it.text || '', colW - 48 * U, fs, 700, SANS, 2, 30 * U); c.font = font(f2.size, 700); c.fillStyle = tn === 'bad' ? C.ink2 : C.ink; c.textAlign = 'left';
       f2.lines.forEach((ln, li) => txt(c, ln, x + 24 * U, midBase(c, y + rh / 2 + (li - (f2.lines.length - 1) / 2) * f2.size * 1.12)));
       c.restore();
     });
@@ -292,21 +292,21 @@ function leraCompare(g, t, b) {
 // ---------------------------------------------------------------- before / after as two wide rows
 // the before row white, its words struck through when the after row lands dark under it with its lime tag
 function leraBA(g, t, b) {
-  const bf = b.before || {}, af = b.after || {}, cw = CW * .9, rh = 150 * U, gap = 22 * U, ch = rh * 2 + gap + 8 * U, c = clear(L.card);
+  const bf = b.before || {}, af = b.after || {}, cw = CW * .9, rh = 230 * U, gap = 26 * U, ch = rh * 2 + gap + 8 * U, c = clear(L.card);
   // the before row is struck through only when the words call for it (`cue_word`: "replaced", "dead"), Nerd 10.12
   const aAt = af.at ?? (b.start + Math.min(2, (b.end - b.start) / 2)), ak = eOut5(prog(t, aAt - .08, .32)), bk = eOut5(prog(t, b.start, .3)), st = b.cue_word ? eIO(prog(t, aAt + .1, .35)) : 0;
   const row = (sd, y, dark, k, strike) => {
     if (k <= 0) return;
     c.save(); c.globalAlpha = k; c.translate(0, (1 - k) * 16 * U);
     shadow(c, 16 * U, 6 * U, .07); c.fillStyle = dark ? C.ink : '#fff'; roundRect(c, 0, y, cw, rh, 20 * U); c.fill(); noShadow(c);
-    const lab = String(sd.label || (dark ? 'After' : 'Before')).toUpperCase(); c.font = font(24 * U, 800); const lw = c.measureText(lab).width + 32 * U;
-    c.fillStyle = dark ? MARK() : '#EFEEEB'; roundRect(c, 30 * U, y + 24 * U, lw, 40 * U, 20 * U); c.fill();
-    c.fillStyle = C.ink; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; txt(c, lab, 46 * U, midBase(c, y + 44 * U));
-    const lg = sd.logo ? logoOf(sd.logo) : brandIn(sd.text); let tx = 30 * U;
-    if (lg) { drawLogoTile(c, lg, cw - 60 * U, y + rh / 2, 60 * U, { flat: true }); }
-    const f = fitWrap(c, sd.text || '', cw - 60 * U - (lg ? 90 * U : 0), 46 * U, 800, SANS, 1, 24 * U); c.font = font(f.size, 800);
-    c.fillStyle = dark ? '#fff' : (strike > 0 ? lerpColor(C.ink, '#9A968F', strike) : C.ink); const ty = y + rh * .68; txt(c, f.lines[0], tx, midBase(c, ty));
-    if (strike > 0) { const w = c.measureText(f.lines[0]).width; c.strokeStyle = C.red; c.lineWidth = 6 * U; c.lineCap = 'round'; c.beginPath(); c.moveTo(tx, ty); c.lineTo(tx + w * strike, ty); c.stroke(); }
+    const lab = String(sd.label || (dark ? 'After' : 'Before')).toUpperCase(); c.font = font(32 * U, 800); const lw = c.measureText(lab).width + 40 * U;
+    c.fillStyle = dark ? MARK() : '#EFEEEB'; roundRect(c, 36 * U, y + 30 * U, lw, 54 * U, 27 * U); c.fill();
+    c.fillStyle = C.ink; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; txt(c, lab, 56 * U, midBase(c, y + 57 * U));
+    const lg = sd.logo ? logoOf(sd.logo) : brandIn(sd.text); let tx = 36 * U;
+    if (lg) { drawLogoTile(c, lg, cw - 80 * U, y + rh / 2, 92 * U, { flat: true }); }
+    const f = fitWrap(c, sd.text || '', cw - 72 * U - (lg ? 130 * U : 0), 76 * U, 800, SANS, 1, 30 * U); c.font = font(f.size, 800);
+    c.fillStyle = dark ? '#fff' : (strike > 0 ? lerpColor(C.ink, '#9A968F', strike) : C.ink); const ty = y + rh * .7; txt(c, f.lines[0], tx, midBase(c, ty));
+    if (strike > 0) { const w = c.measureText(f.lines[0]).width; c.strokeStyle = C.red; c.lineWidth = 9 * U; c.lineCap = 'round'; c.beginPath(); c.moveTo(tx, ty); c.lineTo(tx + w * strike, ty); c.stroke(); }
     c.restore();
   };
   row(bf, 0, false, bk, st); row(af, rh + gap, true, ak, 0);

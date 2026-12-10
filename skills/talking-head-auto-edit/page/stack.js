@@ -371,21 +371,21 @@ SCENES.apps = function (g, t, b) {
   const rowOf = i => two && i >= perRow ? 1 : 0, colOf = i => rowOf(i) ? i - perRow : i, inRow = r => r ? nodes.length - perRow : perRow;
   const xs = nodes.map((n, i) => { const m = inRow(rowOf(i)); return cw * (m === 1 ? .5 : .17 + .66 * colOf(i) / (m - 1)); });
   const nys = nodes.map((n, i) => (two ? 420 * U + rowOf(i) * 200 * U : 480 * U));
-  c.strokeStyle = '#C9C7C2'; c.lineWidth = 3 * U;
+  c.strokeStyle = '#A8A59F'; c.lineWidth = 6 * U; c.lineCap = 'round';   // thin grey lines vanished on a phone (10.12)
   nodes.forEach((n, i) => {
     const k = eIO(prog(t, at(n, i) - .25, .4)); if (k <= 0) return;
     const fy = mid ?? hy, ny = nys[i]; c.beginPath(); c.moveTo(hx, fy + 34 * U); c.bezierCurveTo(hx, lerp(fy, ny, .6), xs[i], lerp(fy, ny, .4), lerp(hx, xs[i], k), lerp(fy + 34 * U, ny - 80 * U, k)); c.stroke();
   });
-  pill(hx, hy, b.center || 'AI agent', C.ink, '#fff', eOut(prog(t, b.start, .4)), 42 * U);
-  if (b.via) { c.beginPath(); c.moveTo(hx, hy + 36 * U); c.lineTo(hx, mid - 30 * U); c.stroke(); pill(hx, mid, b.via, '#D9F45B', C.ink, eOut(prog(t, b.viaAt ?? b.start + .3, .4)), 36 * U); }
+  pill(hx, hy, b.center || 'AI agent', C.ink, '#fff', eOut(prog(t, b.start, .4)), 52 * U);
+  if (b.via) { c.beginPath(); c.moveTo(hx, hy + 36 * U); c.lineTo(hx, mid - 30 * U); c.stroke(); pill(hx, mid, b.via, '#D9F45B', C.ink, eOut(prog(t, b.viaAt ?? b.start + .3, .4)), 44 * U); }
   nodes.forEach((n, i) => {
     const logo = logoOf(n.logo || n.text) || brandIn(n.text), k = prog(t, at(n, i), .45), ny = nys[i];
     if (logo && k > 0) {   // the app's real mark on a white tile, its name under it
       const ts = (two ? 110 : 132) * U, s2 = eBack(clamp(k)); c.save(); c.globalAlpha = clamp(k * 2); c.translate(xs[i], ny); c.scale(s2, s2);
-      drawLogoTile(c, logo, 0, 0, ts); const fs2 = Math.min(30 * U, fitFont(c, n.text, slot, 30 * U, 700)); c.font = font(fs2, 700); c.fillStyle = C.ink2; c.textAlign = 'center'; c.textBaseline = 'middle'; txt(c, n.text, 0, ts / 2 + 34 * U); c.restore();
+      drawLogoTile(c, logo, 0, 0, ts); const fs2 = Math.min(38 * U, fitFont(c, n.text, slot, 38 * U, 700)); c.font = font(fs2, 700); c.fillStyle = C.ink2; c.textAlign = 'center'; c.textBaseline = 'middle'; txt(c, n.text, 0, ts / 2 + 40 * U); c.restore();
       return;
     }
-    const net = networkOf(n.text) || { fill: n.color || '#fff', ink: n.color ? '#fff' : C.ink }; pill(xs[i], ny, n.text, networkFill(c, net, xs[i] - 80 * U, ny - 30 * U, xs[i] + 80 * U, ny + 30 * U), net.ink, k, 38 * U, slot);
+    const net = networkOf(n.text) || { fill: n.color || '#fff', ink: n.color ? '#fff' : C.ink }; pill(xs[i], ny, n.text, networkFill(c, net, xs[i] - 80 * U, ny - 30 * U, xs[i] + 80 * U, ny + 30 * U), net.ink, k, 48 * U, slot);
   });
   gl3d(g, G => G.plane(L.card, pose(t, b, { w: cw, h: ch, src: [0, 0, cw / L.card.width, ch / L.card.height], flat: true })));
 };
