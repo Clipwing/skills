@@ -157,6 +157,9 @@ def main():
         if fulls[0]["start"] > 1.6: E(f"the first card comes at {fulls[0]['start']:.1f} s: the hook card (`big` with `kicker`) comes right after the first sentence, by 1.6 s")
         if (dur or 0) >= 30 and len(says) < 2: E(f"{len(says)} `say` beat(s): give 3-4 short punchy sentences their `say` between two cards (one every ~10 s)")
         if lives > 2: E(f"{lives} live scenes: at most two, each for an idea that truly moves")
+        texty = [b for b in fulls if b["type"] in ("list", "flow", "compare", "table", "beforeafter", "meter")]
+        if len(fulls) >= 4 and len(texty) > len(fulls) / 2:   # Nerd 10.12: "why do we use only text visualisations?"
+            E(f"{len(texty)} of {len(fulls)} cards are rows of text ({', '.join(b['type'] for b in texty)}): at most half; show products as their interfaces (chat, code, browser, notify, apps, logos), real sources, numbers, live scenes")
         said = [re.sub(r"[^a-z0-9']", "", w["w"].lower()) for w in words]
         for b in fulls:
             if b["type"] == "quote":   # only words she says herself (a quote no article backs is shown as she says it)
