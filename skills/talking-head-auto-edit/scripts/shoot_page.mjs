@@ -107,7 +107,10 @@ try {
     await page.locator('#cw-quote').screenshot({ path: q });
     if (await page.locator('#cw-head').count()) { await page.locator('#cw-head').scrollIntoViewIfNeeded(); await page.locator('#cw-head').screenshot({ path: hd }); }
     if (existsSync(q) && statSync(q).size > 2000) result = { quote: q, head: existsSync(hd) ? hd : null, ...found };
-  } else console.error(`[page] the quote is not on ${url}`);
+  } else {   // what the page showed instead, so the log says why (09.12: Scientific American and Yahoo failed with no reason)
+    const seen = await page.evaluate(() => ({ n: (document.body.innerText || '').length, head: (document.body.innerText || '').replace(/\s+/g, ' ').slice(0, 140), title: document.title }));
+    console.error(`[page] the quote is not on ${url} (the page shows ${seen.n} characters: "${seen.title}" ${seen.head})`);
+  }
 } catch (e) {
   console.error(`[page] ${url}: ${e.message.split('\n')[0]}`);
 } finally {

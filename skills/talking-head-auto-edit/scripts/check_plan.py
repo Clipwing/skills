@@ -167,6 +167,8 @@ def main():
         for x, y in zip(stacked, stacked[1:]):   # the presenter alone for long in the middle (v4: 8 s of lines in a row)
             if y["start"] - x["end"] > 2.6: E(f"{y['start'] - x['end']:.1f} s on the presenter between {x['type']}@{x['start']} and {y['type']}@{y['start']}: at most ~2 s (one `say`); give the rest a card")
         for b in fulls:
+            if b["type"] == "big" and not b.get("kicker") and not isinstance(b.get("value"), (int, float)):
+                E(f"big@{b['start']}: Lera's big card is a number (`value` with its `unit`: \"500+ pages\") said in the words or in a found article; with no number use another card")
             if b["type"] == "list" and len(b.get("items") or []) < 3: E(f"list@{b['start']}: {len(b.get('items') or [])} row(s); a list is 3+ named things (else another card)")
             if b["type"] not in LERA_TYPES: E(f"{b['type']}@{b['start']}: not a card of Lera's look; use one of {', '.join(sorted(LERA_TYPES))}")
     elif len(fulls) >= 4 and (dur or 0) >= 35 and lives < 2:   # live scenes (Nerd 08.12): new elements for each video
