@@ -65,13 +65,22 @@ function leraArticle(g, t, b) {
     if (cur.length) lines.push(cur);
     if (lines.length <= 5 || fs <= 30 * U) break; fs *= .94;
   }
-  const lh = fs * 1.36, topH = (b.site || b.date) ? 58 * U : 8 * U, sayH = b.speaker ? lh : 0, ch = pad + topH + lines.length * lh + sayH + pad * .8;
+  // the page's own headline as it looks on the site (shoot_page.mjs head.png), between the source line and the quote:
+  // the article reads as the real page, not as text we typed (Nerd 10.12: "beautifully made articles")
+  const hi = b.head_img && IMG[b.head_img], hdH = hi ? Math.min(iw * hi.height / hi.width, 300 * U) + 26 * U : 0;
+  const lh = fs * 1.36, topH = ((b.site || b.date) ? 58 * U : 8 * U) + hdH, sayH = b.speaker ? lh : 0, ch = pad + topH + lines.length * lh + sayH + pad * .8;
   cardBase(c, cw, ch, { r: 22 * U });
   // the source: its mark, its name, the date
   const lg = b.site ? logoOf(b.site) : null; let x = pad;
   if (lg) { drawLogoTile(c, lg, pad + 17 * U, pad + 17 * U, 34 * U, { flat: true }); x += 48 * U; }
   c.font = font(26 * U, 700); c.fillStyle = C.ink; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; txt(c, b.site || '', x, midBase(c, pad + 17 * U));
   if (b.date) { const sw = c.measureText(b.site || '').width; c.font = font(26 * U, 500); c.fillStyle = C.mute; txt(c, ` · ${b.date}`, x + sw, midBase(c, pad + 17 * U)); }
+  if (hi) {
+    const ih = hdH - 26 * U, iy = pad + 50 * U, hk = eOut(prog(t, b.start - .02, .35));
+    c.save(); c.globalAlpha = hk; roundRect(c, pad, iy, iw, ih, 12 * U); c.clip();
+    const sc = iw / hi.width; c.drawImage(hi, pad, iy, iw, hi.height * sc); c.restore();
+    c.fillStyle = '#ECEAE5'; c.fillRect(pad, iy + ih + 12 * U, iw, 2 * U);
+  }
   // the highlight follows her voice when she reads the quote; otherwise it sweeps over the marked words once
   const times = quoteTimes(b, toks), marks = String(b.mark || '').toLowerCase().split(/\s+/).filter(Boolean);
   const lit = i => times ? eOut(prog(t, times[i] - .05, .18)) : (marks.length ? (marks.includes(norm(toks[i])) ? eIO(prog(t, b.start + .6 + i * .04, .3)) : 0) : eIO(prog(t, b.start + .8 + i * .05, .25)));

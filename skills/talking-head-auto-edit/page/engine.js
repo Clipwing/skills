@@ -307,10 +307,11 @@ function buildCues() {
     if (b.type === 'beforeafter') { add(b.before?.at ?? (b.start + .3), 'pop', { g: .6 }); add(b.after?.at ?? (b.start + 1.6), 'pop', { g: .75 }); }
     if (b.type === 'browser') { const u = b.url || ''; add(b.start + .3, 'key', { len: u.length / (b.cps || 22), n: u.length, g: .5 }); }
     if (b.toast) add(b.toast.at ?? (b.start + 1.2), 'chime', { g: .55 });
+    leraCues(b, add);      // the sounds of the clean look's own events (Nerd 10.12: a sound for every event)
     creatorCues(b, add);   // the overlays of creator.js (lockup, sticker, inset) and the creator look's punches
   }
   for (const k of TALK) if (k.snap) add(k.t, 'whoosh', { len: .25, g: .3 });
-  for (const a of PLAN.accents || []) add(a.t, a.type === 'flash' ? 'hit' : 'whoosh', { len: a.d || .6, g: .5 });
+  if ((PLAN.style || 'clean') !== 'clean') for (const a of PLAN.accents || []) add(a.t, a.type === 'flash' ? 'hit' : 'whoosh', { len: a.d || .6, g: .5 });
   return cues.sort((a, b) => a.t - b.t);
 }
 

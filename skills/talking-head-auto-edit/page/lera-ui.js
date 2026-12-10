@@ -203,3 +203,26 @@ function uiBrowser(g, t, b) {
   c.restore();
   gl3d(g, G => drawCard(G, L.card, w, ch, pose(t, b, { flat: true })));
 }
+
+// ---------------------------------------------------------------- sounds of the clean look's events (real-sfx kinds)
+// a sound where something happens on screen, at a level under the voice: the stamp thumps, the crack shatters, the
+// marker swipes, the phone chimes, the answer types, the run clicks and succeeds, the timer ticks, the page lands
+function leraCues(b, add) {
+  if (!V || (PLAN.style || 'clean') !== 'clean') return;
+  for (const h of b.heads || []) if (h && h.at != null) add(h.at, 'tick', { g: .35 });
+  if (b.type === 'big') {
+    if (b.crack != null) add(b.crack, 'shatter', { g: .45 });
+    const st = b.stamp && (typeof b.stamp === 'string' ? { text: b.stamp } : b.stamp); if (st && st.text) add(st.at ?? (b.start + 1.6), 'hit', { g: .55 });
+    if (b.kicker && b.label) add(b.label_at ?? (b.start + .7), 'paper', { g: .35 });
+  }
+  if (b.type === 'list' && typeof b.highlight === 'number') { const it = (b.items || [])[b.highlight]; if (it) add((it.at ?? b.start) + .05, 'hit', { g: .35 }); }
+  if (b.type === 'article' || (b.type === 'quote' && LERA_STACK())) { add(b.start + .05, 'paper', { g: .45 }); add(b.start + .7, 'paper', { g: .3 }); }
+  if (b.type === 'tweet') for (const p of (b.posts && b.posts.length ? b.posts : [b])) if (p.shot_mark) add(p.mark_at ?? ((p.at ?? b.start) + 1.5), 'paper', { g: .35 });
+  if (b.type === 'beforeafter' && b.cue_word) add((b.after?.at ?? (b.start + 1.6)) + .1, 'wipe', { g: .4 });
+  if (b.type === 'notify') (b.items || []).forEach((x, i) => add(x.at ?? (b.start + .3 + i * .9), 'chime', { g: .45 }));
+  if (b.type === 'chat') (b.messages || []).forEach((m, i) => { if (m.from !== 'me') { const n = String(m.text || '').split(/\s+/).length; add((m.at ?? (b.start + .3 + i * 1.4)) + .1, 'key', { len: m.dur ?? Math.min(2.6, n * .09), n, g: .3 }); } });
+  if (b.type === 'code') { if (b.run) add(b.run.at, 'click', { g: .5 }); if (b.result) add(b.result.at ?? (b.run ? b.run.at + 1.3 : b.end - 1.2), 'success', { g: .5 }); }
+  if (b.type === 'timer') (b.rows || []).forEach(r => { const a = r.at ?? b.start + .2; add(a, 'tock', { len: Math.min(3, b.end - a - .3), g: .3 }); if (r.done) add(Math.min(b.end - .3, a + 1.4), 'success', { g: .45 }); });
+  if (b.type === 'browser') add(b.start + .8, 'whoosh', { len: .4, g: .35 });
+}
+function LERA_STACK() { return V && !(typeof isSplitLook === 'function' && isSplitLook()); }
