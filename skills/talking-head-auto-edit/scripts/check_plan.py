@@ -158,7 +158,8 @@ def main():
             if L > (9.5 if b["type"] == "tweet" else 7.5): E(f"{b['type']}@{b['start']}: up {L:.1f} s; at most ~7 s a card (a post 9 s): split it or cut to a `say`")
         if fulls[0]["start"] > 1.6: E(f"the first card comes at {fulls[0]['start']:.1f} s: the hook card (`big` with `kicker`) comes right after the first sentence, by 1.6 s")
         if (dur or 0) >= 30 and len(says) < 2: E(f"{len(says)} `say` beat(s): give 3-4 short punchy sentences their `say` between two cards (one every ~10 s)")
-        if lives > 2: E(f"{lives} live scenes: at most two, each for an idea that truly moves")
+        if lives > 3: E(f"{lives} live scenes: at most three, each for an idea that truly moves")
+        if lives < 1 and len(fulls) >= 3: E("no live scene: give the main idea that moves (a process that runs, a thing that fills up, breaks, races; one by one vs all at once) a `live` card written for this video, with its brief and fallback (Nerd 11.12)")
         texty = [b for b in fulls if b["type"] in ("list", "flow", "compare", "table", "beforeafter", "meter")]
         if len(fulls) >= 4 and len(texty) > len(fulls) / 2:   # Nerd 10.12: "why do we use only text visualisations?"
             E(f"{len(texty)} of {len(fulls)} cards are rows of text ({', '.join(b['type'] for b in texty)}): at most half; show products as their interfaces (chat, code, browser, notify, apps, logos), real sources, numbers, live scenes")
