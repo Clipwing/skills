@@ -41,6 +41,33 @@ def card_texts(x):
                 yield from card_texts(v)
 
 
+
+# links: the longest text each cell of the links look holds (page/links.js, two lines at the smallest size it shrinks to)
+LINKS_MOST = {"node": 22, "pill": 24, "row": 34, "label": 24, "title": 16, "big": 12}
+def links_cells(b):
+    t, M = b.get("type"), LINKS_MOST
+    it = lambda xs: [x if isinstance(x, dict) else {"text": x} for x in (xs or [])]
+    name = lambda x: x.get("text") or x.get("title") or x.get("label") or ""
+    out = []
+    if t == "compare":
+        for side in ("left", "right"):
+            sd = b.get(side) or {}
+            out.append((f"{side} title", sd.get("title"), M["title"]))
+            out += [(f"{side} item", name(x), M["pill"]) for x in it(sd.get("items"))]
+    elif t in ("list", "checklist"): out += [("item", name(x), M["row"]) for x in it(b.get("items"))]
+    elif t == "flow": out += [("step", name(x), M["node"] if len(b.get("steps") or []) <= 3 else M["row"]) for x in it(b.get("steps"))]
+    elif t in ("apps", "mindmap"):
+        out.append(("centre", b.get("center"), M["node"])); out += [("node", name(x), M["node"]) for x in it(b.get("nodes"))]
+    elif t == "beforeafter": out += [(k, (b.get(k) or {}).get("text"), M["node"]) for k in ("before", "after")] + [(f"{k} label", (b.get(k) or {}).get("label"), M["label"] + 6) for k in ("before", "after")]
+    elif t == "roadmap": out += [("stop label", x.get("label"), M["label"]) for x in it(b.get("steps"))] + [("stop", name(x), 36) for x in it(b.get("steps"))]
+    elif t == "logos": out += [("name", name(x), 16) for x in it(b.get("items"))] + ([("group", (b.get("group") or {}).get("label"), M["node"])] if b.get("group") else [])
+    elif t == "cards": out += [("card", x.get("title"), M["title"] + 4) for x in it(b.get("items"))]
+    elif t in ("meter", "bars"): out += [("bar", name(x), M["row"]) for x in it(b.get("bars"))]
+    elif t == "poll": out += [("option", name(x), 16) for x in it(b.get("options"))]
+    elif t == "search": out += [("suggestion", x, M["row"] + 6) for x in (b.get("suggestions") or [])]
+    elif t == "table": out += [("cell", c, 14) for r in it(b.get("rows")) for c in (r.get("cells") or [])[1:]] + [("row name", (r.get("cells") or [""])[0], 20) for r in it(b.get("rows"))]
+    return out
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("plan"); ap.add_argument("--work")
     ap.add_argument("--aspect", default="", help="9:16 turns on the rules of Lera's look for the clean style")
@@ -189,6 +216,14 @@ def main():
         need = 2 if len(fulls) >= 4 else 1   # Nerd 11.12: "живых сцен хочется побольше, от двух в видео"
         if lives > 4: E(f"{lives} live scenes: at most four, each for an idea that truly moves")
         if lives < need and len(fulls) >= 3: E(f"{lives} live scene(s): give {need} of the ideas that move (a process that runs, a thing that fills up, breaks, races; one by one vs all at once) a `live` card written for this video, with its brief and fallback (Nerd 11.12: at least two)")
+        # links (Nerd 12.12: "never cut a text with three dots in a video, rewrite it so it fits its cell"): every
+        # text on a card fits its circle or pill at the size the look draws it; longer ones are rewritten, not cut
+        if plan.get("style") == "links":
+            for b in fulls:
+                for where, txt, most in links_cells(b):
+                    t = str(txt or "").strip()
+                    if len(t) > most:
+                        E(f"{b['type']}@{b['start']}: {where} \"{t}\" is {len(t)} characters; at most {most} fit its cell in the links look: rewrite it shorter (it is never cut)")
         # the card fits its words (Nerd 11.12: "визуализации должны по контексту подходить"): something on it is said
         # around it - a name, a number, a word of the sentence - checked in code, not only asked
         stem = lambda w: re.sub(r"[^a-z0-9]", "", w.lower())[:5]

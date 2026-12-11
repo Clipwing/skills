@@ -34,8 +34,17 @@ const BF = (s, w = 600) => font(s, w, SANS);
 function lab(g, s, x, y, o = {}) {   // a label; o: size, color, bold, align (center|left|right), base (middle)
   const P = LP(); g.save(); g.font = o.bold ? HF(o.size || 15) : BF(o.size || 15, o.weight || 600);
   g.fillStyle = o.color || P.tx; g.textAlign = o.align || 'center'; g.textBaseline = o.base || 'middle';
-  let s2 = String(s ?? '');
-  if (o.maxW) { while (s2.length > 3 && g.measureText(s2).width > o.maxW) s2 = s2.slice(0, -2) + '…'; }
+  const s2 = String(s ?? '');
+  // never cut a text (Nerd 12.12: "no three dots in a video"): shrink it, then break it over two lines
+  if (o.maxW && g.measureText(s2).width > o.maxW) {
+    let sz = o.size || 15; const min = Math.max(10, sz * .72), set = () => { g.font = o.bold ? HF(sz) : BF(sz, o.weight || 600); };
+    while (sz > min && g.measureText(s2).width > o.maxW) { sz -= .5; set(); }
+    if (g.measureText(s2).width > o.maxW) {
+      const ls = wrap(g, s2, o.maxW).slice(0, 2), lh = sz * 1.08;
+      ls.forEach((l, i) => txt(g, l, x, y + (i - (ls.length - 1) / 2) * lh));
+      g.restore(); return o.maxW;
+    }
+  }
   txt(g, s2, x, y); const w = g.measureText(s2).width; g.restore(); return w;
 }
 function lines(g, s, maxW, size, bold = true, maxLines = 3) {   // wrap at size, shrinking until it fits maxLines
@@ -99,10 +108,12 @@ const kLink = (t, at) => eOut(prog(t, at - .1, .45));
 // a pill: text on a rounded bar; style fill | hot | line | dash | deep; returns its width
 function pill(g, x, y, text, style = 'fill', k = 1, o = {}) {
   if (k <= 0) return 0; const P = LP(), h = o.h || 40, size = o.size || 17;
-  let sz = size; g.save(); g.font = HF(sz); let s = String(text ?? ''); const maxW = o.w || o.maxW || 340, pad = 32 + (o.logo ? h : 0) + (o.indent || 0);
-  while (sz > 12 && g.measureText(s).width + pad > maxW) { sz -= 1; g.font = HF(sz); }   // shrink first, cut only past 12
-  while (s.length > 3 && g.measureText(s).width + pad > maxW) s = s.slice(0, -2) + '…';
-  const w = o.w || g.measureText(s).width + 32 + (o.logo ? h - 6 : 0), x0 = o.align === 'left' ? x : x - w / 2;
+  let sz = size; g.save(); g.font = HF(sz); const s = String(text ?? ''), maxW = o.w || o.maxW || 340, pad = 32 + (o.logo ? h : 0) + (o.indent || 0);
+  while (sz > 13 && g.measureText(s).width + pad > maxW) { sz -= .5; g.font = HF(sz); }   // shrink first
+  // still too long: two lines inside the same pill, never cut (Nerd 12.12)
+  let two = null;
+  if (g.measureText(s).width + pad > maxW) { sz = Math.min(sz, (h - 10) / 2.2); g.font = HF(sz); two = wrap(g, s, maxW - pad).slice(0, 2); }
+  const w = o.w || (two ? maxW : g.measureText(s).width + 32 + (o.logo ? h - 6 : 0)), x0 = o.align === 'left' ? x : x - w / 2;
   g.globalAlpha *= clamp(k); g.translate(0, (1 - k) * 3);
   g.beginPath(); roundRect(g, x0, y - h / 2, w, h, h / 2);
   const ink = style === 'fill' ? P.st : style === 'hot' ? P.hotInk : style === 'dash' ? P.mut : P.tx;
@@ -111,7 +122,8 @@ function pill(g, x, y, text, style = 'fill', k = 1, o = {}) {
   else { g.lineWidth = 2.4; g.strokeStyle = P.line; if (style === 'dash') g.setLineDash([5, 5]); g.stroke(); g.setLineDash([]); }
   let tx0 = x0 + 16 + (o.indent || 0);
   if (o.logo) { const lg = logoOf(o.logo); const d = h - 8; g.beginPath(); g.arc(x0 + 4 + d / 2, y, d / 2, 0, Math.PI * 2); g.fillStyle = P.node; g.fill(); if (lg) drawLogoMark(g, lg, x0 + 4 + d * .2, y - d * .3, d * .6); tx0 = x0 + d + 14; }
-  g.fillStyle = ink; g.textAlign = 'left'; g.textBaseline = 'middle'; txt(g, s, tx0, y);
+  g.fillStyle = ink; g.textAlign = 'left'; g.textBaseline = 'middle';
+  if (two) two.forEach((l, i) => txt(g, l, tx0, y + (i - (two.length - 1) / 2) * sz * 1.1)); else txt(g, s, tx0, y);
   g.restore(); return w;
 }
 // a count-up number: the value eased out over 0.7 s from its `at`
