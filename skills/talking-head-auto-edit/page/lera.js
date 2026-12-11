@@ -123,7 +123,7 @@ function leraBig(g, t, b) {
   if (b.source) { c.font = font(32 * U, 600); c.fillStyle = C.mute; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; txt(c, b.source, pad, midBase(c, pad + 16 * U)); }
   const k = eOut(prog(t, b.start + .15, b.count ?? 1.4)), y0 = pad + src, icon = b.icon && b.icon !== 'none';
   if (icon) drawIcon(c, b.icon, pad + 4 * U, y0 + 40 * U, 260 * U, k);
-  const v = b.value != null ? (b.prefix || '') + fmtNum((b.from ?? 0) + (b.value - (b.from ?? 0)) * k, b.decimals || 0) + (b.suffix || '') : (b.text || '');
+  const v = b.value != null && isYear(b) ? String(b.value) : b.value != null ? (b.prefix || '') + fmtNum((b.from ?? 0) + (b.value - (b.from ?? 0)) * k, b.decimals || 0) + (b.suffix || '') : (b.text || '');
   const nx = pad + (icon ? 300 * U : 0), room = cw - nx - pad;
   c.font = font(64 * U, 700); const uw = b.unit ? c.measureText(b.unit).width + 18 * U : 0;
   const s = fitFont(c, v, room - uw, 270 * U, 800); c.font = font(s, 800); c.fillStyle = b.color || C.ink; c.textAlign = 'left'; c.textBaseline = 'alphabetic';

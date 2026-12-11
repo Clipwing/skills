@@ -596,7 +596,7 @@ SCENES.big = function (g, t, b) {
   stage(g, t, b);
   if (LERA() && b.look !== 'card') return leraBig(g, t, b);
   const cw = CW * .84, ch = 420 * U, c = clear(L.card); cardBase(c, cw, ch);
-  const k = eOut(prog(t, b.start + .15, b.count ?? 1.1)), v = b.value != null ? (b.prefix || '') + fmtNum((b.from ?? 0) + (b.value - (b.from ?? 0)) * k, b.decimals || 0) + (b.suffix || '') : (b.text || '');
+  const k = eOut(prog(t, b.start + .15, b.count ?? 1.1)), v = b.value != null && isYear(b) ? String(b.value) : b.value != null ? (b.prefix || '') + fmtNum((b.from ?? 0) + (b.value - (b.from ?? 0)) * k, b.decimals || 0) + (b.suffix || '') : (b.text || '');
   const s = fitFont(c, v, cw - 80 * U, 170 * U, 800); c.font = font(s, 800); c.fillStyle = b.color || C.ink; c.textAlign = 'center'; c.textBaseline = 'middle'; txt(c, v, cw / 2, ch * .45);
   if (b.label) { c.font = font(34 * U, 600); c.fillStyle = C.mute; txt(c, b.label, cw / 2, ch * .8); }
   if (b.strike && t > b.strike) { const sk = eIO(prog(t, b.strike, .3)), w = c.measureText(v).width; c.strokeStyle = C.red; c.lineWidth = 12 * U; c.lineCap = 'round'; c.beginPath(); c.moveTo(cw / 2 - w / 2, ch * .45); c.lineTo(cw / 2 - w / 2 + w * sk, ch * .45); c.stroke(); }

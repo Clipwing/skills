@@ -168,6 +168,8 @@ function shadow(g, blur, oy, a = .18) { g.shadowColor = `rgba(20,16,10,${a})`; g
 function noShadow(g) { g.shadowColor = 'transparent'; g.shadowBlur = 0; g.shadowOffsetY = 0; }
 function hexA(hex, a) { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; }
 function shade(hex, k) { const n = parseInt(hex.slice(1), 16), f = c => Math.round(clamp(k < 0 ? c * (1 + k) : c + (255 - c) * k, 0, 255)); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; }
+// a year said as a number reads "2012", never counted up to "2,012" (abc r4, 11.12)
+function isYear(b) { const v = b && b.value; return Number.isInteger(v) && v >= 1900 && v <= 2100 && !String(b.unit || b.suffix || '').trim(); }
 function fmtNum(v, d) { return v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }); }
 function drawTick(g, x, y, r, k, col, cross) {
   if (k <= 0) return; const s = eBack(clamp(k)); g.save(); g.translate(x, y); g.scale(s, s);
