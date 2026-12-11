@@ -47,7 +47,7 @@ Rules (the renderer and the checker hold you to them):
   (`A.panel` with `A.C.paper2` or a tint of the accent), give a diagram's boxes real size (200 x 90 and up), fill the
   empty half with the number, the label or the result the words give; text 28-56 units (titles 34-44), dark ink (`A.ink`) on the white card,
   at most ~12 words on screen, everything inside 30 units of the edges. Real names from the words.
-- **The look's colours**: `A.accent` for the point, `A.C.green` / `A.C.red` for good / bad, `A.mute` for secondary text,
+- **The look's colours**: `A.accent` for the point, `A.C.green` / `A.C.red` for good / bad, `A.mute` for secondary text (in Lera's look, Clean 9:16, they are the lime marker and ink: never write a hex red, green or blue there),
   greys `rgba(0,0,0,.08-.15)` for tracks and outlines. Panels with `A.panel` (soft shadow 0.1-0.25).
 - Under ~4000 characters.
 
@@ -122,12 +122,12 @@ tools.forEach((name, i) => {
   A.text(name, x + 18, y + gh / 2, { size: 24, weight: 700, family: 'mono', maxW: gw - 50 }); c.restore();
 });
 const full = filled / tools.length, q = A.word('ask') ?? A.dur - 1.2;
-A.bar(bx, A.h - 40, bw - 150, 14, full, full > 0.85 ? C.red : C.accent);
-A.text(Math.round(full * 100) + '%', A.w - 70, A.h - 33, { size: 28, align: 'right', color: full > 0.85 ? C.red : A.ink });
+A.bar(bx, A.h - 40, bw - 150, 14, full, full > 0.85 ? A.ink : A.accent);
+A.text(Math.round(full * 100) + '%', A.w - 70, A.h - 33, { size: 28, align: 'right', color: A.ink });
 // the question arrives and bounces off the full memory
 const kq = A.prog(t, q, 0.6); if (kq > 0) {
   const y = by - 40 + Math.sin(kq * Math.PI) * 60;
   c.save(); c.translate(A.w / 2, y); c.rotate(Math.sin(t * 20) * 0.03 * (1 - kq));
-  A.panel(-170, -30, 340, 60, { fill: C.red, r: 30, shadow: 0.25 }); A.text('your question', 0, 2, { size: 28, align: 'center', color: '#fff' }); c.restore();
+  A.panel(-170, -30, 340, 60, { fill: A.ink, r: 30, shadow: 0.25 }); A.text('your question', 0, 2, { size: 28, align: 'center', color: '#fff' }); c.restore();
 }
 ```

@@ -230,9 +230,9 @@ function leraChecklist(g, t, b) {
     c.strokeStyle = k > .5 ? C.ink : '#CFCBC4'; c.lineWidth = 4 * U; roundRect(c, pad, y - box / 2, box, box, 14 * U); c.stroke();
     drawTick(c, pad + box / 2, y, box * .34, k, bad ? C.red : C.ink, bad);
     const tx = pad + box + 34 * U, f = fitFont(c, it.text || '', cw - tx - pad, (n <= 3 ? 54 : 46) * U, 800);
-    c.font = font(f, 800); c.fillStyle = k >= 1 && !it.keep ? (bad ? C.ink2 : C.mute) : C.ink; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+    c.font = font(f, 800); c.fillStyle = k >= 1 && bad ? C.mute : C.ink; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
     txt(c, it.text || '', tx, midBase(c, y));
-    if (k > 0 && !bad && it.strike !== false) {
+    if (k > 0 && bad && it.strike !== false) {   // only a crossed-out row is struck (abc r6: a ticked "ABC conjecture" read as disproved)
       const w = c.measureText(it.text || '').width * eOut(prog(t, a + .15, .35));
       c.strokeStyle = C.mute; c.lineWidth = 5 * U; c.beginPath(); c.moveTo(tx, y); c.lineTo(tx + w, y); c.stroke();
     }

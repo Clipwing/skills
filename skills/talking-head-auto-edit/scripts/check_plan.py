@@ -168,7 +168,7 @@ def main():
         if not str(b.get("mark") or "").strip(): E(f"say@{b['start']}: give its key word(s) as `mark`")
         for f in fulls:
             if f["start"] < b["end"] - .1 and f["end"] > b["start"] + .1: E(f"say@{b['start']} overlaps {f['type']}@{f['start']}: a `say` sits in a gap between two cards")
-    lives = sum(1 for b in beats if b.get("type") == "live")
+    lives = sum(1 for b in beats if b.get("type") == "live" or b.get("was_live"))   # a scene that failed its stills and became its fallback card still counts (abc r6 11.12)
     if lera and len(fulls) >= 3:
         avg = sum(b["end"] - b["start"] for b in fulls) / len(fulls)
         if not 2.5 <= avg <= 5.5: E(f"cards are up {avg:.1f} s on average; Lera's pace is ~4 s (2-7 s each): {'merge' if avg < 2.5 else 'split'} them, a new card when the sentence moves to a new thing")

@@ -23,8 +23,12 @@ function liveFn(b) {
 function liveApi(c, b, w, h, t) {
   const fam = f => f === 'serif' ? SERIF : f === 'mono' ? 'ui-monospace, Menlo, monospace' : f === 'head' ? HEAD : SANS;
   const setFont = (size, weight = 800, family = 'sans') => { c.font = `${weight} ${Math.round(size)}px ${fam(family)}`; };
+  // Lera's look (Clean 9:16): ink, lime and greys only, whatever the scene asks for (abc r6 11.12: a scene kept its
+  // red through three rewrites): good is the lime marker, bad is ink, the other colours are greys
+  const lera = typeof LERA_STACK === 'function' && LERA_STACK() && (PLAN.style || 'clean') === 'clean';
+  const LC = lera ? { ...C, red: C.ink, green: MARK(), yellow: MARK(), blue: C.ink2, accent: MARK() } : C;
   const A = {
-    w, h, dur: b.end - b.start, C, accent: C.accent, ink: C.ink, mute: C.mute,
+    w, h, dur: b.end - b.start, C: LC, accent: LC.accent, ink: C.ink, mute: C.mute,
     ease: { out: eOut, in: eIn, inOut: eIO, back: eBack, out5: eOut5 },
     prog: (tt, start, d) => prog(tt, start, d), clamp, lerp, noise: (x, s = 0) => noise1(x, s),
     font: setFont,
@@ -47,7 +51,7 @@ function liveApi(c, b, w, h, t) {
     chip(x, y, s, color = C.accent, o = {}) { return chip(c, x, y, String(s), color, { size: o.size || 26, fill: o.fill }); },
     // a real logo (as fetched for the plan's `logos`) centred at (x, y), `size` wide; false when there is none
     logo(name, x, y, size = 90, o = {}) { const lg = logoOf(name); if (!lg) return false; drawLogoTile(c, lg, x, y, size, o); return true; },
-    tick(x, y, r, k, color = C.green, cross = false) { drawTick(c, x, y, r, k, color, cross); },
+    tick(x, y, r, k, color = LC.green, cross = false) { drawTick(c, x, y, r, k, color, cross); },
     // a progress bar filled to k (0..1)
     bar(x, y, ww, hh, k, color = C.accent, back = 'rgba(0,0,0,.08)') {
       c.save(); c.fillStyle = back; roundRect(c, x, y, ww, hh, hh / 2); c.fill(); c.fillStyle = color; roundRect(c, x, y, Math.max(hh, ww * clamp(k)), hh, hh / 2); c.fill(); c.restore();
