@@ -106,7 +106,8 @@ building. Each `at` lies inside the card, 0.8 s before its end at the latest.
 | `say` | `mark` (the key word(s)), `size?` (100), `y?` | Lera's short line back on the presenter between two cards (0.7-2 s): the words said in it light up big over the full-frame presenter, the `mark` on the lime band; the gap it sits in stays open |
 | `tiles` | `items: [{text, at, logo?, dark?}]`, `join?` ("or"), `y?` (0.17), `size?` (1.3) | app badges (real logo + name) over the full-frame presenter, above the head; captions stay on |
 
-Full-frame captions: bold white, words still to come dim, key words from `captions.marks`
+Captions are ALWAYS ONE LINE on screen, in every look (Nerd 11.12): the running captions, `say` and `punch`; a longer
+sentence shows its lines one after another as they are said, never two or three at once. Full-frame captions: bold white, words still to come dim, key words from `captions.marks`
 (`["slower"]` or `[{"w": "slower", "t": 1.78}]`) on a lime block.
 
 | type | fields | looks like |

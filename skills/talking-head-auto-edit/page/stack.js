@@ -455,9 +455,10 @@ OVER.punch = function (g, t, b) {
   const tmp = scratch('punchMeasure', 8, 8).getContext('2d'), f = fitWrap(tmp, text, maxW, size, 800, SANS, 3, 40 * U);
   const markKey = mark.toLowerCase().replace(/[^a-z0-9' ]/g, '');
   // the block starts under the chin (capY) and never runs off the bottom
-  // Lera's look: one line at a time (Lera 11.12: "сабы должны быть в одну строку"): the line being said, by her words
+  // one line at a time in every look (Lera 11.12: "сабы должны быть в одну строку"; Nerd 11.12: "всегда в одну
+  // строчку, ни 2 ни 3 нельзя"): the line being said, by her words
   let lines = f.lines;
-  if (typeof LERA_STACK === 'function' && LERA_STACK() && (PLAN.style || 'clean') === 'clean' && lines.length > 1) {
+  if (lines.length > 1) {
     const until = next ? next.a : b.end, said = (typeof WORDS !== 'undefined' ? WORDS : []).filter(w => w.s >= cur.a - .15 && w.s < until);
     const n = said.filter(w => t >= w.s - .06).length, per = lines.map(ln => ln.split(' ').length);
     let li = 0, acc = 0; for (; li < lines.length - 1; li++) { acc += per[li]; if (n <= acc) break; }
