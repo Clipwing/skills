@@ -26,9 +26,12 @@ function liveApi(c, b, w, h, t) {
   // Lera's look (Clean 9:16): ink, lime and greys only, whatever the scene asks for (abc r6 11.12: a scene kept its
   // red through three rewrites): good is the lime marker, bad is ink, the other colours are greys
   const lera = typeof LERA_STACK === 'function' && LERA_STACK() && (PLAN.style || 'clean') === 'clean';
-  const LC = lera ? { ...C, red: C.ink, green: MARK(), yellow: MARK(), blue: C.ink2, accent: MARK() } : C;
+  // the links look (links.js): drawn on the dark teal stage, so the ink is light; coral is the one signal
+  const lk = typeof LINKS === 'function' && LINKS() ? LP() : null;
+  const LC = lk ? { ...C, ink: lk.tx, ink2: lk.mut, mute: lk.mut, paper: lk.deep, paper2: lk.deep, line: lk.line, accent: lk.hot, red: lk.hot, green: lk.tx, yellow: lk.hot, blue: lk.line, stage: lk.st }
+    : lera ? { ...C, red: C.ink, green: MARK(), yellow: MARK(), blue: C.ink2, accent: MARK() } : C;
   const A = {
-    w, h, dur: b.end - b.start, C: LC, accent: LC.accent, ink: C.ink, mute: C.mute,
+    w, h, dur: b.end - b.start, C: LC, accent: LC.accent, ink: LC.ink, mute: LC.mute,
     ease: { out: eOut, in: eIn, inOut: eIO, back: eBack, out5: eOut5 },
     prog: (tt, start, d) => prog(tt, start, d), clamp, lerp, noise: (x, s = 0) => noise1(x, s),
     font: setFont,
@@ -37,7 +40,7 @@ function liveApi(c, b, w, h, t) {
     text(s, x, y, o = {}) {
       s = String(s ?? ''); let size = o.size || 40; setFont(size, o.weight ?? 800, o.family);
       if (o.maxW) { const mw = c.measureText(s).width; if (mw > o.maxW) { size *= o.maxW / mw; setFont(size, o.weight ?? 800, o.family); } }
-      c.fillStyle = o.color || C.ink; c.textAlign = o.align || 'left'; c.textBaseline = o.base || 'middle';
+      c.fillStyle = o.color || LC.ink; c.textAlign = o.align || 'left'; c.textBaseline = o.base || 'middle';
       txt(c, s, x, y); return c.measureText(s).width;
     },
     // lines that fit maxW at up to `size` (smaller when they must), at most `lines` of them: {lines, size}
@@ -45,7 +48,7 @@ function liveApi(c, b, w, h, t) {
     rect(x, y, ww, hh, r = 16) { roundRect(c, x, y, ww, hh, r); },
     // a panel: {fill, r, shadow (0..1), stroke}
     panel(x, y, ww, hh, o = {}) {
-      c.save(); if (o.shadow) shadow(c, 30, 10, o.shadow); c.fillStyle = o.fill || '#fff'; roundRect(c, x, y, ww, hh, o.r ?? 18); c.fill(); noShadow(c);
+      c.save(); if (o.shadow) shadow(c, 30, 10, o.shadow); c.fillStyle = o.fill || (lk ? lk.deep : '#fff'); roundRect(c, x, y, ww, hh, o.r ?? 18); c.fill(); noShadow(c);
       if (o.stroke) { c.strokeStyle = o.stroke; c.lineWidth = o.lw || 2; roundRect(c, x, y, ww, hh, o.r ?? 18); c.stroke(); } c.restore();
     },
     chip(x, y, s, color = C.accent, o = {}) { return chip(c, x, y, String(s), color, { size: o.size || 26, fill: o.fill }); },
@@ -53,14 +56,14 @@ function liveApi(c, b, w, h, t) {
     logo(name, x, y, size = 90, o = {}) { const lg = logoOf(name); if (!lg) return false; drawLogoTile(c, lg, x, y, size, o); return true; },
     tick(x, y, r, k, color = LC.green, cross = false) { drawTick(c, x, y, r, k, color, cross); },
     // a progress bar filled to k (0..1)
-    bar(x, y, ww, hh, k, color = C.accent, back = 'rgba(0,0,0,.08)') {
+    bar(x, y, ww, hh, k, color = LC.accent, back = lk ? 'rgba(255,255,255,.12)' : 'rgba(0,0,0,.08)') {
       c.save(); c.fillStyle = back; roundRect(c, x, y, ww, hh, hh / 2); c.fill(); c.fillStyle = color; roundRect(c, x, y, Math.max(hh, ww * clamp(k)), hh, hh / 2); c.fill(); c.restore();
     },
     // an arrow from (x1, y1) to (x2, y2), drawn to k; {color, lw, head, curve (px of bend)}
     arrow(x1, y1, x2, y2, k = 1, o = {}) {
       if (k <= 0) return; const bend = o.curve || 0, mx = (x1 + x2) / 2 - (y2 - y1) * bend / Math.hypot(x2 - x1, y2 - y1 || 1), my = (y1 + y2) / 2 + (x2 - x1) * bend / Math.hypot(x2 - x1 || 1, y2 - y1);
       const pt = u => [(1 - u) * (1 - u) * x1 + 2 * (1 - u) * u * mx + u * u * x2, (1 - u) * (1 - u) * y1 + 2 * (1 - u) * u * my + u * u * y2];
-      c.save(); c.strokeStyle = o.color || C.ink; c.lineWidth = o.lw || 5; c.lineCap = 'round'; c.beginPath(); c.moveTo(x1, y1);
+      c.save(); c.strokeStyle = o.color || LC.ink; c.lineWidth = o.lw || 5; c.lineCap = 'round'; c.beginPath(); c.moveTo(x1, y1);
       const n = 24, kk = clamp(k); for (let i = 1; i <= n * kk; i++) c.lineTo(...pt(i / n)); const [ex, ey] = pt(kk), [px, py] = pt(Math.max(0, kk - .05)); c.lineTo(ex, ey); c.stroke();
       if (kk > .9 && o.head !== false) { const a = Math.atan2(ey - py, ex - px), al = (o.lw || 5) * 3.4; c.beginPath(); c.moveTo(ex - Math.cos(a - .5) * al, ey - Math.sin(a - .5) * al); c.lineTo(ex, ey); c.lineTo(ex - Math.cos(a + .5) * al, ey - Math.sin(a + .5) * al); c.stroke(); }
       c.restore();

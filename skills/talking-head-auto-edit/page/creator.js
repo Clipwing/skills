@@ -22,6 +22,7 @@ function lockupSize(g, l1, l2, maxW, size) {
   return { s1, s2, h: (l1 ? s1 * .9 : 0) + (l2 ? s2 * 1.12 : 0) };
 }
 function drawLockup(g, l1, l2, cx, top, maxW, size, k1, k2, opt = {}) {
+  if (typeof LINKS === 'function' && LINKS()) return linksLockup(g, l1, l2, cx, top, maxW, size, k1, k2);   // links.js
   const m = lockupSize(g, l1, l2, maxW, size);
   g.save(); g.textAlign = 'center'; g.textBaseline = 'middle';
   if (l1 && k1 > 0) {
@@ -395,6 +396,7 @@ const SP = (() => {
   return { top: H * .15, bottom: H * .52, h: H * .085, win: { x: wx, y: wy, w: ww, h: wh, r: 40 * U } };
 })();
 async function drawSplit(g, t, b) {
+  if (typeof LINKS === 'function' && LINKS()) return drawLinks(g, t, b);   // the links look draws its own top half (links.js)
   const prev = BEATS.filter(x => x._full && x !== b && touching(x, b)).pop(), next = BEATS.find(x => x._full && x !== b && touching(b, x));
   stageBg(g, t);
   const tz = b.toast ? 130 * U : 0, box = await stackBox(b), sv = clear(L.st), zw = W * .93, zh = SP.bottom - SP.top - tz;

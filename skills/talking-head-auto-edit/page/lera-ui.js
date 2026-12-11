@@ -210,7 +210,7 @@ function uiBrowser(g, t, b) {
 // a sound where something happens on screen, at a level under the voice: the stamp thumps, the crack shatters, the
 // marker swipes, the phone chimes, the answer types, the run clicks and succeeds, the timer ticks, the page lands
 function leraCues(b, add) {
-  if (!V || (PLAN.style || 'clean') !== 'clean') return;
+  if (!V || !['clean', 'links'].includes(PLAN.style || 'clean')) return;   // links: the same cards, the same sounds
   for (const h of b.heads || []) if (h && h.at != null) add(h.at, 'tick', { g: .35 });
   if (typeof LERA_MORE_CUES !== 'undefined' && LERA_MORE_CUES[b.type])
     for (const [at, kind] of LERA_MORE_CUES[b.type](b)) add(at, kind, { g: .35 });
@@ -220,7 +220,7 @@ function leraCues(b, add) {
     if (b.kicker && b.label) add(b.label_at ?? (b.start + .7), 'paper', { g: .35 });
   }
   if (b.type === 'list' && typeof b.highlight === 'number') { const it = (b.items || [])[b.highlight]; if (it) add((it.at ?? b.start) + .05, 'hit', { g: .35 }); }
-  if (b.type === 'article' || (b.type === 'quote' && LERA_STACK())) { add(b.start + .05, 'paper', { g: .45 }); add(b.start + .7, 'paper', { g: .3 }); }
+  if (b.type === 'article' || (b.type === 'quote' && (LERA_STACK() || (typeof LINKS === 'function' && LINKS())))) { add(b.start + .05, 'paper', { g: .45 }); add(b.start + .7, 'paper', { g: .3 }); }
   if (b.type === 'tweet') for (const p of (b.posts && b.posts.length ? b.posts : [b])) if (p.shot_mark) add(p.mark_at ?? ((p.at ?? b.start) + 1.5), 'paper', { g: .35 });
   if (b.type === 'beforeafter' && b.cue_word) add((b.after?.at ?? (b.start + 1.6)) + .1, 'wipe', { g: .4 });
   if (b.type === 'notify') (b.items || []).forEach((x, i) => add(x.at ?? (b.start + .3 + i * .9), 'chime', { g: .45 }));

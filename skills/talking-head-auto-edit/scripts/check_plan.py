@@ -68,7 +68,7 @@ def main():
         L = b["end"] - b["start"]
         if b["type"] in FULL and L < 1.2: Wn(f"{tag}: {L:.1f} s is too short to read")
         # Lera's look (Clean, 09.12): a card holds while it builds, up to ~12 s, its header moving on with `heads`
-        if b["type"] in FULL and b["type"] != "endscreen" and L > (13 if plan.get("style", "clean") == "clean" else 9): Wn(f"{tag}: {L:.1f} s on one card: split it or cut back to the presenter")
+        if b["type"] in FULL and b["type"] != "endscreen" and L > (13 if plan.get("style", "clean") in ("clean", "links") else 9): Wn(f"{tag}: {L:.1f} s on one card: split it or cut back to the presenter")
         for h in b.get("heads") or []:
             if not (isinstance(h, dict) and str(h.get("head") or "").strip() and isinstance(h.get("at"), (int, float)) and b["start"] < h["at"] < b["end"] - .8):
                 E(f"{tag}: each of `heads` is {{\"at\": a word's time inside the card (0.8 s before its end at the latest), \"head\": \"line|boxed line\"}}")
@@ -160,7 +160,7 @@ def main():
         E("no `accents` (light leaks, flashes) in the creator look")
     # Lera's look (Nerd 09.12, her 41 s video second by second): the first card at ~1 s, cards up 2-7 s (~4 s on
     # average), 3-4 short `say` lines back on the presenter between cards, no abstract live cards
-    lera = plan.get("style", "clean") == "clean" and a.aspect == "9:16"
+    lera = plan.get("style", "clean") in ("clean", "links") and a.aspect == "9:16"   # links: Lera's set, drawn as graphs
     says = [b for b in beats if b.get("type") == "say"]
     for b in says:
         L = b["end"] - b["start"]

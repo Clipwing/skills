@@ -1,0 +1,36 @@
+# The `links` look (styles/links)
+
+Nerd 11.12: picked from ten directions on the design canvas "Creator cards — concepts" (page "J. Связи — экраны", 48
+screens). A third look beside `clean` and `creator`; it plans exactly like Lera's clean 9:16 (the same cards, the same
+rules, real sources, live scenes, the context check) and draws every card as a small graph (`page/links.js`).
+
+## The picture
+
+- **Stage**: deep teal `#0F3B3A`, flat (no glow, no vignette). The presenter in a window at the bottom with a coral rim,
+  her head breaking out of its top edge (the creator split, `drawPopWindow`).
+- **Header** over every card, top left: line 1 (context) small in `#A9C4C0`, line 2 (the claim) in Rethink Sans 800,
+  light `#EAF2EF`. No band, no box, no tracked capitals.
+- **Graph**: brands are white circles with their real logos; ideas are outlined circles (`#5B8E8A`); relations are
+  arrows with a label on them ("owns", "runs on", "became"). Exactly ONE coral (`#F07F5F`) thing at a time: the link or
+  node the presenter is talking about now. A number is set huge in Rethink Sans with its unit and source.
+- **Type**: Rethink Sans 800 for heads, nodes and numbers; Onest for labels. No mono except code.
+
+## Motion (Hallmark, github.com/Nutlope/hallmark, craft § 5, applied to video)
+
+- Every element arrives on its own word (`at`) with ONE motion: a fade with a short rise, eased out over ~0.4 s. Never
+  a scale, a bounce, a blur or a spin on top of it.
+- A link draws from its source to its target (eased out over 0.45 s); its arrowhead grows over the last third.
+- Numbers count up eased out (0.7 s); a ring or a bar fills the same way.
+- The card leaves with a short fade (eased in, ~0.2 s); the header stays when the next card shares it.
+
+## Hallmark's bans that apply to cards
+
+No eyebrow or label in tracked capitals, no decorative dots or "·" strings, no one accented word inside a head, no
+painted paper, tape, stamps or fake OS windows, no emoji as icons, no invented numbers, no card inside a card.
+
+## Live scenes in this look
+
+Written for each video like in clean (references/live-scenes.md), drawn straight on the teal stage (no white card):
+`A.ink` is the light text colour, `A.accent` coral, `A.C.line` the outline teal, `A.C.paper` the deep panel. The scene
+must look like the rest of the look: nodes, arrows with labels, big Rethink type; coral for one thing only. Its stills
+are checked for the look and for what is said (edit.py `live_look`).

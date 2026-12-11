@@ -29,7 +29,7 @@ const WS = { win: { x: W * .045, y: H * .12, w: W * .40, h: H * .76, r: 28 * U }
 L.st = layer();          // scenes draw on a transparent stage while the stack draws them
 // Lera's look: a `quote` (the presenter's own words of someone's quote) is a stacked card too
 const leraLook = () => V && !(typeof isSplitLook === 'function' && isSplitLook()) && (typeof STYLE === 'undefined' || !STYLE || STYLE.name !== 'creator');
-const isStack = b => !!b && b.stack !== false && !(b.type === 'tweet' && (b.screen || b.montage)) && (V ? PLAN.stack !== false && (STACK_TYPES.has(b.type) || (b.type === 'quote' && leraLook())) : PLAN.wide !== false && WIDE_TYPES.has(b.type));
+const isStack = b => !!b && b.stack !== false && !(b.type === 'tweet' && (b.screen || b.montage)) && (V ? PLAN.stack !== false && (STACK_TYPES.has(b.type) || (b.type === 'quote' && (leraLook() || (typeof LINKS === 'function' && LINKS())))) : PLAN.wide !== false && WIDE_TYPES.has(b.type));
 const touching = (a, b) => a && b && Math.abs(a.end - b.start) < .05;
 
 // where a scene's content sits in its full frame: measured once per beat, on a late frame (the card fully built)

@@ -21,5 +21,6 @@ keyed by `STYLE.name`; keep the default path unchanged so `clean` films render t
   presenter's window, `page/creator.js`); without it the clean stack.
 - `plan` (optional): defaults for the plan (`vfx`, `jumpzoom`, ...); the plan's own values win.
 
-Available: `clean` (default), `creator` (Nerd 07.12: the presenter keeps the frame; lockups behind the head, floating
+Available: `clean` (default), `links` (Nerd 11.12: Lera's clean plan drawn as graphs on a teal split, `page/links.js`,
+`references/style-links.md`), `creator` (Nerd 07.12: the presenter keeps the frame; lockups behind the head, floating
 words, stickers, an inset for a new part, cards on a dark split; `references/style-creator.md`).

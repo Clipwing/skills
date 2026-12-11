@@ -26,7 +26,9 @@ The look described here is the `clean` style, the default. Other looks for talki
 `"style": "<name>"`. Ask which look the user wants only when more than one is available. Available: `clean` and
 `creator` (the presenter keeps the frame: title lockups tucked behind the head, words floating beside it, stickers and
 doodles, an inset for a new part, cards on a dark split over the presenter; read `references/style-creator.md` before
-planning in it). The overlays `lockup`, `sticker` and `inset` work in every style.
+planning in it), and `links` (9:16: planned exactly like clean, every card drawn as a small graph of real logos,
+ideas and labelled arrows on a teal split over the presenter; `references/style-links.md`). The overlays `lockup`,
+`sticker` and `inset` work in every style.
 
 ## What you need
 

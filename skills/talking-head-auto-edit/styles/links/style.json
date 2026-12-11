@@ -1,0 +1,74 @@
+{
+  "name": "links",
+  "label": "Links",
+  "description": "Every card is a small graph on a deep teal stage: brands as white circles with their real logos, ideas as outlined circles, relations as labelled arrows, one coral link for what is being said. The presenter in a window at the bottom, her head breaking out of its top edge. Rules: references/style-links.md.",
+  "rules": "references/style-links.md",
+  "layout": "split",
+  "fonts": {
+    "head": "RethinkSans-800.woff2",
+    "body": "Onest-600.woff2"
+  },
+  "colors": {
+    "paper": "#FFFFFF",
+    "paper2": "#F4F4F2",
+    "ink": "#121212",
+    "ink2": "#3A3733",
+    "mute": "#8B8782",
+    "line": "#DCD8D1",
+    "green": "#22A447",
+    "red": "#E5484D",
+    "accent": "#F07F5F",
+    "mark": "#F07F5F",
+    "markInk": "#2A100A",
+    "yellow": "#FFD43B",
+    "blue": "#2F6BFF",
+    "pills": [
+      "#7B61FF",
+      "#FF4FA3",
+      "#FFB020",
+      "#FF7A1A",
+      "#22C55E",
+      "#14B8E6"
+    ],
+    "hub": "#3BA9F5",
+    "chart": "#1F9E96",
+    "chart2": "#7B61FF",
+    "chart3": "#FF7A1A",
+    "stage": "#0F3B3A"
+  },
+  "links": {
+    "stage": "#0F3B3A",
+    "text": "#EAF2EF",
+    "mute": "#A9C4C0",
+    "line": "#5B8E8A",
+    "hot": "#F07F5F",
+    "hotInk": "#2A100A",
+    "deep": "#0B2E2D",
+    "node": "#FFFFFF"
+  },
+  "captions": {
+    "look": "float",
+    "words": 3,
+    "size": 70,
+    "y": 0.66,
+    "mark": "#F07F5F",
+    "markInk": "#2A100A",
+    "upper": false
+  },
+  "plan": {
+    "vfx": {
+      "punch": false
+    }
+  },
+  "sound": {
+    "music": "library",
+    "tracks": [
+      "MA_RingSound_DustyBeats_Main.mp3",
+      "Here_We_Go_source_3264074.mp3",
+      "MA_Fleming_Coastin_71sec.mp3",
+      "MA_IgorVitte_Gloss_Main.mp3"
+    ],
+    "music_db": -16,
+    "duck": 5
+  }
+}
