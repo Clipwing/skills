@@ -51,6 +51,14 @@ Rules (the renderer and the checker hold you to them):
   greys `rgba(0,0,0,.08-.15)` for tracks and outlines. Panels with `A.panel` (soft shadow 0.1-0.25).
 - Under ~4000 characters.
 
+## In the links look
+
+There is no white card: the scene is drawn straight on the deep teal stage (`references/style-links.md`). `A.ink` is
+the light text colour, `A.mute` the secondary one, `A.C.line` the teal outline, `A.C.paper` the deep panel (`A.panel`'s
+default), `A.accent` coral for one thing only. Draw it as the look draws its cards: brands as white circles with their
+logo, ideas as outlined circles, relations as arrows with a short label; each element fades in with a short rise on its
+word. The colour rules for Lera's look below do not apply here.
+
 ## A, the helpers
 
 | helper | does |

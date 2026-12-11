@@ -502,7 +502,7 @@ LK.checklist = (g, t, b, A) => {
     pill(g, 22, y, nameOf(x), done ? 'fill' : 'dash', k, { align: 'left', size: 17, h: 44, w: 300, indent: 26 });
     if (tk > 0) { g.save(); g.strokeStyle = done ? P.hot : P.mut; g.lineWidth = 3.6; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath();
       if (done) { g.moveTo(34, y); g.lineTo(34 + 6 * Math.min(1, tk * 2), y + 6 * Math.min(1, tk * 2)); if (tk > .5) g.lineTo(40 + 12 * (tk - .5) * 2, y + 6 - 13 * (tk - .5) * 2); }
-      else { g.moveTo(34, y - 7); g.lineTo(34 + 14 * tk, y - 7 + 14 * tk); }
+      else { const a = clamp(tk * 2), c2 = clamp(tk * 2 - 1); g.moveTo(34, y - 7); g.lineTo(34 + 14 * a, y - 7 + 14 * a); if (c2 > 0) { g.moveTo(48, y - 7); g.lineTo(48 - 14 * c2, y - 7 + 14 * c2); } }
       g.stroke(); g.restore(); }
   });
 };
