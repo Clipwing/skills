@@ -12,7 +12,7 @@ import argparse, json, sys
 
 KNOWN = {"list", "compare", "search", "stat", "bars", "donut", "table", "roadmap", "mindmap", "post", "phone", "code",
          "notify", "cards", "meter", "apps", "tweet", "chat", "flow", "timer", "browser", "calendar", "big",
-         "beforeafter", "logos", "punch", "quote", "title", "swap", "article", "lockup", "sticker", "inset", "live"}
+         "beforeafter", "logos", "punch", "quote", "title", "swap", "article", "lockup", "sticker", "inset", "live", "poll", "checklist"}
 # variety (Nerd 07.12: "much more variety"): a type in the last 40 s costs more, a second use of a type costs, a new
 # type earns more than before (was .6, .3, 25 s, .4 after 3 uses, .08)
 SAME_AS_LAST, RECENT, RECENT_S, OVERUSED, NEW = .8, .3, 40.0, .25, .15

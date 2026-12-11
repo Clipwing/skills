@@ -9,10 +9,12 @@ summary: how often something changes on screen. Exit code 1 when there is an ERR
 import argparse, json, re, sys
 from pathlib import Path
 
-FULL = {"title", "list", "compare", "search", "stat", "mindmap", "quote", "image", "bars", "donut", "table", "roadmap", "photo", "video", "split", "post", "phone", "endscreen", "code", "notify", "cards", "meter", "apps", "tweet", "chat", "flow", "timer", "browser", "calendar", "big", "beforeafter", "logos", "swap", "article", "live"}
+FULL = {"title", "list", "compare", "search", "stat", "mindmap", "quote", "image", "bars", "donut", "table", "roadmap", "photo", "video", "split", "post", "phone", "endscreen", "code", "notify", "cards", "meter", "apps", "tweet", "chat", "flow", "timer", "browser", "calendar", "big", "beforeafter", "logos", "swap", "article", "live", "poll", "checklist"}
 # the cards drawn in Lera's look (page/lera.js and the real sources); the rest read small in her stack (09.12)
 LERA_TYPES = {"list", "flow", "big", "meter", "article", "quote", "tweet", "compare", "beforeafter", "logos", "apps", "live",
-              "chat", "code", "browser", "notify", "timer", "table"}
+              "chat", "code", "browser", "notify", "timer", "table",
+              # Nerd 11.12: back in her set, drawn in her look (page/lera-more.js), and two new ones
+              "stat", "roadmap", "cards", "calendar", "donut", "search", "poll", "checklist"}
 OVER = {"words", "callout", "subscribe", "punch", "say", "tiles", "lockup", "sticker", "inset"}   # lockup / sticker / inset: creator.js
 MARKS = ("shock", "question", "exclaim", "sparkle", "hearts")   # sweat went (Lera 08.12: "a strange drop")
 FLAT_STICKERS = ("burst", "warning", "loading", "error", "check", "cross", "sticky", "tag", "bubble", "arrow")   # bubble: Lera 08.12; arrow: Nerd 08.12
@@ -160,7 +162,8 @@ def main():
         texty = [b for b in fulls if b["type"] in ("list", "flow", "compare", "table", "beforeafter", "meter")]
         if len(fulls) >= 4 and len(texty) > len(fulls) / 2:   # Nerd 10.12: "why do we use only text visualisations?"
             E(f"{len(texty)} of {len(fulls)} cards are rows of text ({', '.join(b['type'] for b in texty)}): at most half; show products as their interfaces (chat, code, browser, notify, apps, logos), real sources, numbers, live scenes")
-        for k in ("timer", "meter", "compare", "beforeafter", "table", "flow"):   # Nerd 10.12: "топчемся на одном месте"
+        for k in ("timer", "meter", "compare", "beforeafter", "table", "flow", "stat", "roadmap", "cards", "calendar", "donut",
+                  "search", "poll", "checklist"):   # Nerd 10.12: "топчемся на одном месте"
             n = sum(1 for b in fulls if b["type"] == k)
             if n > 1: E(f"{n} `{k}` cards: one per video; give the other moment another kind of picture")
         plain_big = [b for b in fulls if b["type"] == "big" and not b.get("kicker")]
@@ -188,6 +191,9 @@ def main():
             if b["type"] == "big" and not b.get("kicker") and not isinstance(b.get("value"), (int, float)):
                 E(f"big@{b['start']}: Lera's big card is a number (`value` with its `unit`: \"500+ pages\") said in the words or in a found article; with no number use another card")
             if b["type"] == "list" and len(b.get("items") or []) < 3: E(f"list@{b['start']}: {len(b.get('items') or [])} row(s); a list is 3+ named things (else another card)")
+            if b["type"] == "poll" and not b.get("source"): E(f"poll@{b['start']}: a poll shows real results: `source` (who ran it, where) from her words or a found page; with no real poll use another card")
+            if b["type"] == "poll" and len(b.get("options") or []) < 2: E(f"poll@{b['start']}: 2+ options")
+            if b["type"] == "checklist" and len(b.get("items") or []) < 3: E(f"checklist@{b['start']}: {len(b.get('items') or [])} row(s); a checklist is 3+ things")
             if b["type"] not in LERA_TYPES: E(f"{b['type']}@{b['start']}: not a card of Lera's look; use one of {', '.join(sorted(LERA_TYPES))}")
     elif len(fulls) >= 4 and (dur or 0) >= 35 and lives < 2:   # live scenes (Nerd 08.12): new elements for each video
         E(f"{lives} live scene(s): give 2-3 of the ideas that move (a process, filling up, one by one...) a `live` card with its brief and fallback")

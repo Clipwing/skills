@@ -212,6 +212,8 @@ function uiBrowser(g, t, b) {
 function leraCues(b, add) {
   if (!V || (PLAN.style || 'clean') !== 'clean') return;
   for (const h of b.heads || []) if (h && h.at != null) add(h.at, 'tick', { g: .35 });
+  if (typeof LERA_MORE_CUES !== 'undefined' && LERA_MORE_CUES[b.type])
+    for (const [at, kind] of LERA_MORE_CUES[b.type](b)) add(at, kind, { g: .35 });
   if (b.type === 'big') {
     if (b.crack != null) add(b.crack, 'shatter', { g: .45 });
     const st = b.stamp && (typeof b.stamp === 'string' ? { text: b.stamp } : b.stamp); if (st && st.text) add(st.at ?? (b.start + 1.6), 'hit', { g: .55 });

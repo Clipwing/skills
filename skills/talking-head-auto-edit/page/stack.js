@@ -10,7 +10,7 @@
 'use strict';
 
 const STACK_TYPES = new Set(['list', 'compare', 'search', 'stat', 'bars', 'donut', 'table', 'roadmap', 'mindmap', 'post',
-  'image', 'phone', 'code', 'notify', 'cards', 'meter', 'apps', 'tweet', 'chat', 'flow', 'timer', 'browser', 'calendar', 'big', 'beforeafter', 'logos', 'swap', 'article', 'live']);
+  'image', 'phone', 'code', 'notify', 'cards', 'meter', 'apps', 'tweet', 'chat', 'flow', 'timer', 'browser', 'calendar', 'big', 'beforeafter', 'logos', 'swap', 'article', 'live', 'poll', 'checklist']);
 // the tiers, in pixels of the 1080 x 1920 frame (measured off Lera's reels)
 const ST = (() => {
   const ww = W * .89, wh = ww * 9 / 16, wy = H * .606;
@@ -24,7 +24,7 @@ const CW = 1080 * U;
 // 16:9 (03.12): the same UI cards go into a split: the presenter in a window on the left, the header and the card on
 // the right. The classic 16:9 scenes (list, compare, roadmap...) keep their full-screen look. `PLAN.wide: false` or
 // `stack: false` on a beat keeps a UI card full-screen in 16:9.
-const WIDE_TYPES = new Set(['code', 'notify', 'cards', 'meter', 'apps', 'tweet', 'article', 'chat', 'flow', 'timer', 'browser', 'calendar', 'big', 'beforeafter', 'logos', 'swap', 'live']);
+const WIDE_TYPES = new Set(['code', 'notify', 'cards', 'meter', 'apps', 'tweet', 'article', 'chat', 'flow', 'timer', 'browser', 'calendar', 'big', 'beforeafter', 'logos', 'swap', 'live', 'poll', 'checklist']);
 const WS = { win: { x: W * .045, y: H * .12, w: W * .40, h: H * .76, r: 28 * U }, cx: W * .725, hw: W * .44, h1: H * .14, h2: H * .215, top: H * .29, bottom: H * .93, zw: W * .44 };
 L.st = layer();          // scenes draw on a transparent stage while the stack draws them
 // Lera's look: a `quote` (the presenter's own words of someone's quote) is a stacked card too
@@ -313,6 +313,7 @@ SCENES.notify = function (g, t, b) {
 // cards: a deck of coloured cards ("1/3 Be useful"), each new one lands on top of the last with a tick
 SCENES.cards = function (g, t, b) {
   stage(g, t, b);
+  if (LERA() && b.look !== 'card') return leraDeck(g, t, b);   // Lera's look (lera-more.js)
   const items = b.items || [], cw = CW * .76, ch = cw * .52, at = (it, i) => it.at ?? (b.start + .2 + i * 1.2);
   const cols = ['#FFD84D', '#9ED2FF', '#FF9ED2', '#B6F09C', '#C9B6FF'];
   const p = pose(t, b, { flat: true });
@@ -573,6 +574,7 @@ SCENES.browser = function (g, t, b) {
 // calendar: a week (or month) grid; marks land on days as they are said (a post every week, a habit, a deadline)
 SCENES.calendar = function (g, t, b) {
   stage(g, t, b);
+  if (LERA() && b.look !== 'card') return leraCalendar(g, t, b);   // Lera's look (lera-more.js)
   const days = b.days || ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], weeks = b.weeks || 4, cw = CW * .86, pad = 36 * U, head = b.title ? 90 * U : 40 * U;
   const cell = (cw - pad * 2) / days.length, ch = head + 50 * U + weeks * cell + pad, c = clear(L.card); cardBase(c, cw, ch);
   if (b.title) { c.font = font(36 * U, 800); c.fillStyle = C.ink; c.textBaseline = 'middle'; c.textAlign = 'left'; txt(c, b.title, pad, head / 2 + 8 * U); }

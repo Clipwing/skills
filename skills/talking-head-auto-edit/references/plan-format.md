@@ -158,8 +158,10 @@ holds with a slow orbit and push-in and hands over with a soft blur. `vfx.depth`
 | `quote` | `text`, `mark?` (word(s) highlighted), `kicker?`, `speaker?` (her retelling of someone's words: set without quote marks, "… says X."; quote marks only with `verbatim: true`, when the words are checked against a source) | one sentence, heavy ink on white, landing whole a few frames after the kicker; the `mark` words get a yellow marker. It leaves ~0.5 s after the sentence is said. The one-line takeaway |
 | `list` | `title`, `icon?` (emoji), `highlight?`, `items: [{text, at, bad?, note?, logo?}]`. In the Clean stack (Lera's look) the rows are white pills numbered 1, 2, 3 landing on their words, no title (the header says it); `highlight: <row index>` turns the row the story lands on dark with a lime "+" and its `note` ("claimed Nov 20") | numbered checklist card: the spoken row lights up and its number turns into a tick (`bad`: red cross); a counter and a progress bar |
 | `compare` | `left` / `right`: `{title, icon?, mock?, tone?, items: [{text, at}]}`, `neutral?` | two cards facing each other with a VS badge. Tones: good / bad (one ✓ or ✕ badge in the header, never one per row) or `neutral: true` (two options, no verdict). `mock`: a small abstract picture of the format: `short`, `long`, `thread`, `video`, `carousel`, `chart` |
-| `search` | `query`, `suggestions: [...]`, `cps?` | a search bar typing over a grid of thumbnails cut from the presenter's own take, in a clean app window on white |
+| `search` | `query`, `suggestions: [...]`, `cps?`, `engine?` ("google"), `highlight?` (index) | a search bar typing over a grid of thumbnails cut from the presenter's own take, in a clean app window on white |
 | `stat` | `value`, `prefix?`, `suffix?`, `decimals?`, `label`, `trend: up/down/spike/steady/flat`, `note?` (pinned on the peak), `delta?`, `xlabels?`, `tiles?: [{label, value, delta?}]` (max 2) | analytics: the number counts, the chart draws, small tiles float at other depths |
+| `poll` | `question`, `options: [{text, value, at?}]`, `reveal?`, `votes?` ("12,408 votes"), `source` (who ran it, where: required) | a social poll: the shares fill, the winner dark, the rest on the marker. Only a real poll she cites, its numbers from her words or a found page (checked: `source`) |
+| `checklist` | `title?`, `items: [{text, at, done?: false}]` (3+) | boxes ticked on their words (the text struck and greyed), `done: false` crossed out: what to check, what not to do |
 | `bars` | `title`, `bars: [{label, value, at, display?, color?}]`, `hero?` (index), `prefix?`/`suffix?` | bar chart: bars grow on their words; `display` replaces the number ("25 min"); the hero bar glows, the rest go grey |
 | `donut` | `title`, `parts: [{label, value, at, color?}]`, `center?` | donut chart with a legend and percentages |
 | `table` | `title?`, `columns: [...]`, `rows: [{cells: [...], at}]`, `highlightCol?`, `highlightAt?` | a table whose rows land on their words; a cell "✓" / "✗" becomes an icon |
@@ -220,3 +222,11 @@ presenter (word plates and the headline included: they sit above the head) and o
 - Never more than ~14 s of cards without the presenter; never a card for a sentence that is about the presenter.
 - Chapter headings (`title` with `kicker`) when the script has sections.
 - End on the presenter saying the last line (no end screen unless the user asks for one).
+
+
+### Lera's look (clean 9:16): the whole set (Nerd 11.12)
+Her cards: list, flow, big, meter, compare, beforeafter, table, logos, apps; the real sources tweet, article, quote;
+the interfaces chat, code, browser, notify, timer; `live`; and, drawn in her look since 11.12, stat (the number counts
+and its curve draws on the marker), roadmap (numbered stops down a line), cards (a deck "2 / 3"), calendar, donut,
+search (the query typed, suggestions with the rest in bold), poll and checklist. Each of these at most once a video.
+Not hers: mindmap (drawn as apps), bars (as meter).

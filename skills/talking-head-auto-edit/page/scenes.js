@@ -213,6 +213,7 @@ const SCENES = {
 
   // a search bar typing over a grid of video thumbnails (stills of the presenter's own take), in a browser window on white
   async search(g, t, b) {
+    if (LERA() && b.look !== 'card') { stage(g, t, b); return leraSearch(g, t, b); }   // Lera's look (lera-more.js)
     const ui = clear(L.ui);
     ui.fillStyle = '#FFFFFF'; ui.fillRect(0, 0, W, H);
     await thumbGrid(ui);
@@ -248,6 +249,7 @@ const SCENES = {
   // analytics: a KPI card (the number counts, the chart draws, a note pins the moment) and small tiles at other depths
   stat(g, t, b) {
     stage(g, t, b);
+    if (LERA() && b.look !== 'card') return leraStat(g, t, b);   // Lera's look (lera-more.js)
     const cw = V ? W * .88 : W * .6, ch = V ? H * .44 : H * .66, c = clear(L.card); cardBase(c, cw, ch, { r: 30 * U });
     const pad = 56 * U, k0 = prog(t, b.start + .05, .5), col = b.color || C.chart;
     withReveal(c, k0, () => { const f = fitWrap(c, b.label || '', cw - pad * 2, 36 * U, 700, SANS, 1); c.font = font(f.size, 700); c.fillStyle = C.mute; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; txt(c, f.lines[0], pad, pad + 30 * U); }, 8 * U);
@@ -359,6 +361,7 @@ const SCENES = {
   // donut: segments sweep in, a legend lists them, the centre shows the headline number
   donut(g, t, b) {
     stage(g, t, b);
+    if (LERA() && b.look !== 'card') return leraDonut(g, t, b);   // Lera's look (lera-more.js)
     const parts = b.parts || [], cw = STK() ? SW * .94 : (V && !STK()) ? W * .88 : W * .62, ch = STK() ? SW * .66 : (V && !STK()) ? H * .52 : H * .66, c = clear(L.card); cardBase(c, cw, ch);
     const pad = 60 * U, total = parts.reduce((s, p) => s + p.value, 0) || 1;
     withReveal(c, prog(t, b.start, .45), () => { const f = fitWrap(c, b.title || '', cw - pad * 2, 50 * U, 800, SANS, 1); c.font = font(f.size, 800); c.fillStyle = C.ink; c.textAlign = 'left'; c.textBaseline = 'middle'; txt(c, f.lines[0], pad, pad + 24 * U); });
@@ -407,6 +410,7 @@ const SCENES = {
   // the line reaches it (never before). Names alternate above and below the path with the same spacing on both sides.
   roadmap(g, t, b) {
     stage(g, t, b);
+    if (LERA() && b.look !== 'card') return leraRoadmap(g, t, b);   // Lera's look (lera-more.js)
     const steps = b.steps || [], n = steps.length, sp = Math.min(520 * U, W * .78 / Math.max(1, n - 1)), bw = W, bh = H * .78, c = clear(L.card);
     const y = bh * .55, x0 = (W - sp * (n - 1)) / 2, xs = steps.map((s2, i) => x0 + i * sp), col = b.color || C.accent;
     const at = steps.map((s2, i) => s2.at ?? (b.start + .5 + i * 1));
