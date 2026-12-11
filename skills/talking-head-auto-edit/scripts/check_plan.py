@@ -174,8 +174,17 @@ def main():
         if not 2.5 <= avg <= 5.5: E(f"cards are up {avg:.1f} s on average; Lera's pace is ~4 s (2-7 s each): {'merge' if avg < 2.5 else 'split'} them, a new card when the sentence moves to a new thing")
         for b in fulls:
             L = b["end"] - b["start"]
-            if L > (9.5 if b["type"] == "tweet" else 7.5): E(f"{b['type']}@{b['start']}: up {L:.1f} s; at most ~7 s a card (a post 9 s): split it or cut to a `say`")
-        if fulls[0]["start"] > 1.6: E(f"the first card comes at {fulls[0]['start']:.1f} s: the hook card (`big` with `kicker`) comes right after the first sentence, by 1.6 s")
+            if L > (9.5 if b["type"] in ("tweet", "article") else 7.5): E(f"{b['type']}@{b['start']}: up {L:.1f} s; at most ~7 s a card (a post or an article 9 s): split it or cut to a `say`")
+        # the video opens on its real source when one was found (Nerd 11.12: the article opening 303 at night read
+        # stronger than a big "hacked" tile): a post or an article by 3 s, any other first card by 1.6 s
+        src = [b for b in fulls if b["type"] in ("tweet", "article")]
+        first_src = fulls[0]["type"] in ("tweet", "article")
+        if fulls[0]["start"] > (3.0 if first_src else 1.6):
+            E(f"the first card comes at {fulls[0]['start']:.1f} s: the first card comes right after the first sentence, by {'3' if first_src else '1.6'} s")
+        if src and not first_src and src[0]["start"] <= 15:
+            E(f"{src[0]['type']}@{src[0]['start']}: the video opens on its real source - make that {src[0]['type']} the first card (by 3 s, its header on the subject), not a `{fulls[0]['type']}`; a `big` hook card only when no post or article was found")
+        elif src and not first_src and fulls[0]["type"] == "big" and fulls[0].get("kicker"):
+            Wn(f"a `big` hook card opens the video though a {src[0]['type']} was found (@{src[0]['start']}): open on the source when it is about the video's subject")
         if (dur or 0) >= 30 and len(says) < 2: E(f"{len(says)} `say` beat(s): give 3-4 short punchy sentences their `say` between two cards (one every ~10 s)")
         need = 2 if len(fulls) >= 4 else 1   # Nerd 11.12: "живых сцен хочется побольше, от двух в видео"
         if lives > 4: E(f"{lives} live scenes: at most four, each for an idea that truly moves")
@@ -189,8 +198,8 @@ def main():
             shown = {stem(w) for txt in card_texts(b) for w in re.findall(r"[A-Za-z0-9][\w'.%-]*", txt)
                      if len(w) >= 4 or w[:1].isdigit()} - {"", "with", "that", "this", "from", "your", "they", "have", "what"}
             near = {stem(w["w"]) for w in words if b["start"] - 2 <= w["s"] <= b["end"] + 1.5}
-            if shown and not shown & near:
-                E(f"{b['type']}@{b['start']}: nothing on it is said around it ({', '.join(sorted(shown)[:6])}...): a card shows the words of its sentence (their names, numbers, the thing itself), not a loose idea")
+            if shown and not shown & near:   # a warning, not an error (Nerd 11.12: it pushed the cards to repeat the words)
+                Wn(f"{b['type']}@{b['start']}: nothing on it is said around it ({', '.join(sorted(shown)[:6])}...): a card shows the words of its sentence (their names, numbers, the thing itself), not a loose idea")
         texty = [b for b in fulls if b["type"] in ("list", "flow", "compare", "table", "beforeafter", "meter")]
         if len(fulls) >= 4 and len(texty) > len(fulls) / 2:   # Nerd 10.12: "why do we use only text visualisations?"
             E(f"{len(texty)} of {len(fulls)} cards are rows of text ({', '.join(b['type'] for b in texty)}): at most half; show products as their interfaces (chat, code, browser, notify, apps, logos), real sources, numbers, live scenes")

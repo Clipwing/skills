@@ -75,9 +75,10 @@ Lera's own video ("Claude just cracked abc", strong on every platform) is the ba
 lit as she reads it | 26.5-28.5 a second quote | 28.5-30 `say` | 30-34.5 `big` 500+ pages + stamp | 34.5-37
 illustrative bars | 37-38 `say` | 38-41 the last line as `punch`.
 
-- **The first card at ~1 s** shows the subject: its product's interface, its real post, or a hook card (`big` with
-  `kicker` {text, logo}: the subject's own mark and line, the key thing as `text` on the tile, `label` on the lime band;
-  no header). Pick what fits THIS video; her cracked tile fit hers because she said "cracked".
+- **The first card** shows the subject. When a real post or article about it was found, the video OPENS ON IT (by
+  3 s, checked: a source found for the first 15 s must be the first card; Nerd 11.12). Otherwise, by 1.6 s, its
+  product's interface or a hook card (`big` with `kicker` {text, logo}: the subject's own mark and line, the key thing
+  as `text` on the tile, `label` on the lime band; no header). Her cracked tile fit hers because she said "cracked".
 - **Effects only by the words**: `crack`, `stamp`, `strike` and a struck before-row need `cue_word`, the word said
   there that calls for it (checked). Nothing decorative.
 - **Pace**: a card is up 2-7 s (a post up to 9 s), ~4 s on average (checked 2.5-5.5); inside it something lands every
@@ -91,7 +92,7 @@ illustrative bars | 37-38 `say` | 38-41 the last line as `punch`.
   as text under the source's mark, name and date, lit word by word as she reads it (else its `mark`).
 - **Specifics only**: `list` rows of the named things with the hero row; `big` with `unit`, `icon`, `source`,
   `stamp`; a contrast without real numbers is `meter` with `values: false`; products and apps as their interfaces
-  (`chat`, `code`, `browser`, `notify`); at least two live scenes (one in a short video), at most four (the ideas that move, written for this video; Nerd 11.12); every card shows words said around it (checked); no stickers, no light leaks.
+  (`chat`, `code`, `browser`, `notify`); at least two live scenes (one in a short video), at most four (the ideas that move, written for this video; Nerd 11.12); every card fits its sentence (a name, a number, the thing said; a warning, not a rule: an image of the idea is fine); no stickers, no light leaks.
 
 ### Changing the header on a held card
 
