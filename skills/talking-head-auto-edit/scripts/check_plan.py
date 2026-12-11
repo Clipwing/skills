@@ -187,6 +187,9 @@ def main():
                 near = {re.sub(r"[^a-z0-9']", "", w["w"].lower()) for w in words if b["start"] - .5 <= w["s"] <= b["end"] + .5}
                 if not cw or not any(cw[:5] and x.startswith(cw[:5]) for x in near):
                     E(f"{b['type']}@{b['start']}: {', '.join(fx)} needs `cue_word`, a word said there that calls for it (\"cracked\", \"disputed\", \"replaced\"); without one, drop the effect")
+            v = b.get("value")
+            if b["type"] == "big" and isinstance(v, (int, float)) and v == int(v) and 1900 <= v <= 2100 and not str(b.get("unit") or b.get("suffix") or "").strip():
+                E(f"big@{b['start']}: {int(v)} is a year, not a measure (it reads \"2,012\"); a year goes on a row's note, a `calendar` or a `beforeafter` label")
             if b["type"] == "big" and re.search(r"\bago\b", f"{b.get('unit', '')} {b.get('suffix', '')} {b.get('label', '')}".lower()):
                 E(f"big@{b['start']}: \"{b.get('value')} {b.get('unit', '')}\" is a date, not a measure; big shows a count or a size (pages, people, %, $) - a date goes on a row's note")
             if b["type"] == "big" and not b.get("kicker") and not isinstance(b.get("value"), (int, float)):
