@@ -455,9 +455,18 @@ OVER.punch = function (g, t, b) {
   const tmp = scratch('punchMeasure', 8, 8).getContext('2d'), f = fitWrap(tmp, text, maxW, size, 800, SANS, 3, 40 * U);
   const markKey = mark.toLowerCase().replace(/[^a-z0-9' ]/g, '');
   // the block starts under the chin (capY) and never runs off the bottom
-  let y = Math.min(typeof capY === 'function' ? capY(t, size * 1.2, b.y || .72) : H * (b.y || .72), H * .92 - (f.lines.length - 1) * lh);
+  // Lera's look: one line at a time (Lera 11.12: "сабы должны быть в одну строку"): the line being said, by her words
+  let lines = f.lines;
+  if (typeof LERA_STACK === 'function' && LERA_STACK() && (PLAN.style || 'clean') === 'clean' && lines.length > 1) {
+    const until = next ? next.a : b.end, said = (typeof WORDS !== 'undefined' ? WORDS : []).filter(w => w.s >= cur.a - .15 && w.s < until);
+    const n = said.filter(w => t >= w.s - .06).length, per = lines.map(ln => ln.split(' ').length);
+    let li = 0, acc = 0; for (; li < lines.length - 1; li++) { acc += per[li]; if (n <= acc) break; }
+    if (!said.length) li = Math.min(lines.length - 1, Math.floor(clamp((t - cur.a) / Math.max(.1, until - cur.a)) * lines.length));
+    lines = [lines[li]];
+  }
+  let y = Math.min(typeof capY === 'function' ? capY(t, size * 1.2, b.y || .72) : H * (b.y || .72), H * .92 - (lines.length - 1) * lh);
   g.save(); g.textBaseline = 'middle'; g.textAlign = 'left';
-  f.lines.forEach(ln => {
+  lines.forEach(ln => {
     g.font = font(f.size, 800); const sp = g.measureText(' ').width, ws = ln.split(' '), wd = ws.map(w => g.measureText(w).width);
     let px = W / 2 - (wd.reduce((a, c) => a + c, 0) + sp * (ws.length - 1)) / 2;
     ws.forEach((w, i) => {
