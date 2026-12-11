@@ -6,11 +6,22 @@
 //  - meter with values: false: an illustration in ink, never red, marked "illustrative"
 //  - heads: [{at, head}] on any stacked beat changes the header while the card stays (the story moves on, the card
 //    keeps building)
-const MARK = () => (typeof STYLE !== 'undefined' && STYLE?.captions?.mark) || '#FFD84D';
+const MARK = () => (typeof STYLE !== 'undefined' && STYLE?.captions?.mark) || '#C6EE2B';
 function lerpColor(a, b, k) {
   const h = x => [1, 3, 5].map(i => parseInt(x.slice(i, i + 2), 16)), A = h(a), B = h(b);
   return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * clamp(k)).toString(16).padStart(2, '0')).join('');
 }
+
+// the marker's edge (Nerd 11.12, option D): in Lera's look every fill in the marker colour gets a thin ink outline, so
+// the lime reads on white and grey
+(() => { const P = CanvasRenderingContext2D.prototype, f0 = P.fill;
+  const isMark = g => typeof g.fillStyle === 'string' && g.fillStyle.toLowerCase() === MARK().toLowerCase()
+    && typeof PLAN !== 'undefined' && (PLAN.style || 'clean') === 'clean' && typeof V !== 'undefined' && V;
+  P.fill = function (...a) {
+    f0.apply(this, a);
+    if (isMark(this)) { this.save(); this.strokeStyle = '#121212'; this.lineWidth = 2.5 * U; this.shadowColor = 'transparent'; this.setLineDash([]); this.stroke(...a.filter(x => typeof x !== 'string')); this.restore(); }
+  };
+})();
 const LERA = () => STK() && V && !(typeof isSplitLook === 'function' && isSplitLook());
 
 // ---------------------------------------------------------------- list as rows

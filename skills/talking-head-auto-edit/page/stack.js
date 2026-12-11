@@ -315,7 +315,7 @@ SCENES.cards = function (g, t, b) {
   stage(g, t, b);
   if (LERA() && b.look !== 'card') return leraDeck(g, t, b);   // Lera's look (lera-more.js)
   const items = b.items || [], cw = CW * .76, ch = cw * .52, at = (it, i) => it.at ?? (b.start + .2 + i * 1.2);
-  const cols = ['#FFD84D', '#9ED2FF', '#FF9ED2', '#B6F09C', '#C9B6FF'];
+  const cols = ['#C6EE2B', '#9ED2FF', '#FF9ED2', '#B6F09C', '#C9B6FF'];
   const p = pose(t, b, { flat: true });
   gl3d(g, G => {
     items.forEach((it, i) => {
