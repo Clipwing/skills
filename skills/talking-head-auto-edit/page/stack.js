@@ -266,10 +266,10 @@ SCENES.code = function (g, t, b) {
     const ra = b.run.at ?? b.end - 1.5, k = eIO(prog(t, ra, b.run.dur || 1)), y = ch - 50 * U;
     if (t >= ra - .2) {
       const rl = '▶ ' + (b.run.label || 'Run'); c.font = font(20 * U, 800); const rw = Math.max(84 * U, c.measureText(rl).width + 32 * U);   // as wide as its label
-      c.fillStyle = '#D9F45B'; roundRect(c, pad, y - 18 * U, rw, 36 * U, 18 * U); c.fill();
+      c.fillStyle = MARK(); roundRect(c, pad, y - 18 * U, rw, 36 * U, 18 * U); c.fill();
       c.fillStyle = '#121212'; c.textBaseline = 'middle'; c.textAlign = 'center'; txt(c, rl, pad + rw / 2, y + 1);
       c.fillStyle = 'rgba(255,255,255,.12)'; roundRect(c, pad + rw + 20 * U, y - 4 * U, cw - pad * 2 - rw - 20 * U, 8 * U, 4 * U); c.fill();
-      c.fillStyle = '#D9F45B'; roundRect(c, pad + rw + 20 * U, y - 4 * U, Math.max(8 * U, (cw - pad * 2 - rw - 20 * U) * k), 8 * U, 4 * U); c.fill();
+      c.fillStyle = MARK(); roundRect(c, pad + rw + 20 * U, y - 4 * U, Math.max(8 * U, (cw - pad * 2 - rw - 20 * U) * k), 8 * U, 4 * U); c.fill();
     }
   }
   const p = pose(t, b);
@@ -379,7 +379,7 @@ SCENES.apps = function (g, t, b) {
     const fy = mid ?? hy, ny = nys[i]; c.beginPath(); c.moveTo(hx, fy + 34 * U); c.bezierCurveTo(hx, lerp(fy, ny, .6), xs[i], lerp(fy, ny, .4), lerp(hx, xs[i], k), lerp(fy + 34 * U, ny - 80 * U, k)); c.stroke();
   });
   pill(hx, hy, b.center || 'AI agent', C.ink, '#fff', eOut(prog(t, b.start, .4)), 52 * U);
-  if (b.via) { c.beginPath(); c.moveTo(hx, hy + 36 * U); c.lineTo(hx, mid - 30 * U); c.stroke(); pill(hx, mid, b.via, '#D9F45B', C.ink, eOut(prog(t, b.viaAt ?? b.start + .3, .4)), 44 * U); }
+  if (b.via) { c.beginPath(); c.moveTo(hx, hy + 36 * U); c.lineTo(hx, mid - 30 * U); c.stroke(); pill(hx, mid, b.via, MARK(), C.ink, eOut(prog(t, b.viaAt ?? b.start + .3, .4)), 44 * U); }
   nodes.forEach((n, i) => {
     const logo = logoOf(n.logo || n.text) || brandIn(n.text), k = prog(t, at(n, i), .45), ny = nys[i];
     if (logo && k > 0) {   // the app's real mark on a white tile, its name under it
@@ -463,7 +463,7 @@ OVER.punch = function (g, t, b) {
     ws.forEach((w, i) => {
       const mk = markKey && w.replace(new RegExp(NB, 'g'), ' ').toLowerCase().replace(/[^a-z0-9' ]/g, '') === markKey;
       g.save(); g.globalAlpha = env * k; g.translate(0, (1 - k) * 18 * U);
-      if (mk) { const mkk = eOut(prog(t, cur.a + .1, .25)); g.fillStyle = C.mark || '#D9F45B'; roundRect(g, px - f.size * .12, y - f.size * .6, (wd[i] + f.size * .24) * mkk, f.size * 1.18, f.size * .12); g.fill(); g.fillStyle = mkk > .5 ? (C.markInk || C.ink) : '#fff'; }
+      if (mk) { const mkk = eOut(prog(t, cur.a + .1, .25)); g.fillStyle = C.mark || MARK(); roundRect(g, px - f.size * .12, y - f.size * .6, (wd[i] + f.size * .24) * mkk, f.size * 1.18, f.size * .12); g.fill(); g.fillStyle = mkk > .5 ? (C.markInk || C.ink) : '#fff'; }
       else { g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 20 * U; g.shadowOffsetY = 3 * U; g.fillStyle = '#fff'; }
       txt(g, w.replace(new RegExp(NB, 'g'), ' '), px, y + f.size * .03); g.restore(); px += wd[i] + sp;
     });
@@ -518,7 +518,7 @@ SCENES.flow = function (g, t, b) {
       if (vertical) { const x = cw / 2, y0 = q.y + bh + 8 * U, y1 = p.y - 10 * U; c.moveTo(x, y0); c.lineTo(x, lerp(y0, y1, ak)); c.stroke(); if (ak > .95) { c.beginPath(); c.moveTo(x - 12 * U, y1 - 14 * U); c.lineTo(x, y1); c.lineTo(x + 12 * U, y1 - 14 * U); c.stroke(); } }
       else { const y = p.y + bh / 2, x0 = q.x + bw + 8 * U, x1 = p.x - 10 * U; c.moveTo(x0, y); c.lineTo(lerp(x0, x1, ak), y); c.stroke(); if (ak > .95) { c.beginPath(); c.moveTo(x1 - 14 * U, y - 12 * U); c.lineTo(x1, y); c.lineTo(x1 - 14 * U, y + 12 * U); c.stroke(); } } }
     c.save(); c.globalAlpha = .35 + .65 * k; c.translate(p.x + bw / 2, p.y + bh / 2); c.scale(.94 + .06 * k, .94 + .06 * k);
-    shadow(c, 24 * U, 8 * U, done ? .14 : .05); c.fillStyle = active ? (s.color || '#D9F45B') : '#fff'; roundRect(c, -bw / 2, -bh / 2, bw, bh, 24 * U); c.fill(); noShadow(c);
+    shadow(c, 24 * U, 8 * U, done ? .14 : .05); c.fillStyle = active ? (s.color || MARK()) : '#fff'; roundRect(c, -bw / 2, -bh / 2, bw, bh, 24 * U); c.fill(); noShadow(c);
     c.strokeStyle = 'rgba(0,0,0,.08)'; c.lineWidth = 2 * U; c.stroke();
     const lg = logoOf(s.logo || s.text), lx = lg ? 70 * U : 0;
     if (lg) drawLogoTile(c, lg, -bw / 2 + 56 * U, 0, 72 * U, { flat: true });
@@ -648,7 +648,7 @@ SCENES.logos = function (g, t, b) {
     const fh = ch - gh - 10 * U; c.save(); c.globalAlpha = gk; shadow(c, 30 * U, 10 * U, .1); c.fillStyle = '#fff'; roundRect(c, 6 * U, 6 * U, cw - 12 * U, fh, 34 * U); c.fill(); noShadow(c);
     c.strokeStyle = C.line; c.lineWidth = 3 * U; c.stroke(); c.restore();
     if (b.group.label) { const lk = eBack(prog(t, (b.group.at ?? (b.end - 1.6)) + .3, .4)); if (lk > 0) { c.save(); c.font = font(38 * U, 800); const lw = c.measureText(b.group.label).width + 60 * U;
-      c.translate(cw / 2, fh + 70 * U); c.scale(lk, lk); c.fillStyle = '#D9F45B'; roundRect(c, -lw / 2, -36 * U, lw, 72 * U, 36 * U); c.fill();
+      c.translate(cw / 2, fh + 70 * U); c.scale(lk, lk); c.fillStyle = MARK(); roundRect(c, -lw / 2, -36 * U, lw, 72 * U, 36 * U); c.fill();
       c.fillStyle = C.ink; c.textAlign = 'center'; c.textBaseline = 'middle'; txt(c, b.group.label, 0, 2 * U); c.restore(); } }
   }
   items.forEach((it, i) => {

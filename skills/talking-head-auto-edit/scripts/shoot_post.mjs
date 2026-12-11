@@ -69,7 +69,7 @@ try {
       for (const { n, from } of nodes) {
         const a = Math.max(at, from), b = Math.min(end, from + n.textContent.length); if (a >= b) continue;
         const r = document.createRange(); r.setStart(n, a - from); r.setEnd(n, b - from);
-        const m = document.createElement('mark'); m.style.cssText = 'background:#D9F45B;color:inherit;box-shadow:0 0 0 2px #D9F45B;border-radius:2px'; r.surroundContents(m);
+        const m = document.createElement('mark'); m.style.cssText = 'background:#FFD84D;color:inherit;box-shadow:0 0 0 2px #FFD84D;border-radius:2px'; r.surroundContents(m);
       }
       return true;
     }, mark);

@@ -6,7 +6,7 @@
 //  - meter with values: false: an illustration in ink, never red, marked "illustrative"
 //  - heads: [{at, head}] on any stacked beat changes the header while the card stays (the story moves on, the card
 //    keeps building)
-const MARK = () => (typeof STYLE !== 'undefined' && STYLE?.captions?.mark) || '#D9F45B';
+const MARK = () => (typeof STYLE !== 'undefined' && STYLE?.captions?.mark) || '#FFD84D';
 function lerpColor(a, b, k) {
   const h = x => [1, 3, 5].map(i => parseInt(x.slice(i, i + 2), 16)), A = h(a), B = h(b);
   return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * clamp(k)).toString(16).padStart(2, '0')).join('');

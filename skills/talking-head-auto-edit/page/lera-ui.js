@@ -159,7 +159,7 @@ function uiTable(g, t, b) {
   const cols = b.columns || [], rows = (b.rows || []).map((r, i) => ({ ...r, at: r.at ?? (b.start + .4 + i * .7) })), w = UIW(), pad = 34 * U, rh = 88 * U, hh = 84 * U, c = clear(L.card);
   const ch = pad + hh + rows.length * rh + pad * .4, first = w * .4, cw2 = (w - pad * 2 - first) / Math.max(1, cols.length - 1), hl = b.highlightCol;
   cardBase(c, w, ch, { r: 26 * U });
-  if (hl != null && hl > 0) { const hk = eIO(prog(t, b.highlightAt ?? (b.start + 1), .4)); c.fillStyle = hexA('#D9F45B', .45 * hk); roundRect(c, pad + first + cw2 * (hl - 1), pad - 6 * U, cw2, hh + rows.length * rh + 6 * U, 18 * U); c.fill(); }
+  if (hl != null && hl > 0) { const hk = eIO(prog(t, b.highlightAt ?? (b.start + 1), .4)); c.fillStyle = hexA(MARK(), .45 * hk); roundRect(c, pad + first + cw2 * (hl - 1), pad - 6 * U, cw2, hh + rows.length * rh + 6 * U, 18 * U); c.fill(); }
   c.font = font(30 * U, 800); c.fillStyle = C.ink; c.textBaseline = 'alphabetic';
   cols.forEach((h, j) => { c.textAlign = j ? 'center' : 'left'; txt(c, h, j ? pad + first + cw2 * (j - .5) : pad, midBase(c, pad + hh / 2)); });
   c.fillStyle = '#E7E4DE'; c.fillRect(pad, pad + hh - 2 * U, w - pad * 2, 3 * U);
