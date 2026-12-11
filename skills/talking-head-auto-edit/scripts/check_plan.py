@@ -195,6 +195,14 @@ def main():
         if not str(b.get("mark") or "").strip(): E(f"say@{b['start']}: give its key word(s) as `mark`")
         for f in fulls:
             if f["start"] < b["end"] - .1 and f["end"] > b["start"] + .1: E(f"say@{b['start']} overlaps {f['type']}@{f['start']}: a `say` sits in a gap between two cards")
+    # links (Nerd 12.12: "never cut a text with three dots in a video, rewrite it so it fits its cell"): every
+    # text on a card fits its circle or pill at the size the look draws it; longer ones are rewritten, not cut
+    if plan.get("style") == "links":
+        for b in fulls:
+            for where, txt, most in links_cells(b):
+                t = str(txt or "").strip()
+                if len(t) > most:
+                    E(f"{b['type']}@{b['start']}: {where} \"{t}\" is {len(t)} characters; at most {most} fit its cell in the links look: rewrite it shorter (it is never cut)")
     lives = sum(1 for b in beats if b.get("type") == "live" or b.get("was_live"))   # a scene that failed its stills and became its fallback card still counts (abc r6 11.12)
     if lera and len(fulls) >= 3:
         avg = sum(b["end"] - b["start"] for b in fulls) / len(fulls)
@@ -216,14 +224,6 @@ def main():
         need = 2 if len(fulls) >= 4 else 1   # Nerd 11.12: "живых сцен хочется побольше, от двух в видео"
         if lives > 4: E(f"{lives} live scenes: at most four, each for an idea that truly moves")
         if lives < need and len(fulls) >= 3: E(f"{lives} live scene(s): give {need} of the ideas that move (a process that runs, a thing that fills up, breaks, races; one by one vs all at once) a `live` card written for this video, with its brief and fallback (Nerd 11.12: at least two)")
-        # links (Nerd 12.12: "never cut a text with three dots in a video, rewrite it so it fits its cell"): every
-        # text on a card fits its circle or pill at the size the look draws it; longer ones are rewritten, not cut
-        if plan.get("style") == "links":
-            for b in fulls:
-                for where, txt, most in links_cells(b):
-                    t = str(txt or "").strip()
-                    if len(t) > most:
-                        E(f"{b['type']}@{b['start']}: {where} \"{t}\" is {len(t)} characters; at most {most} fit its cell in the links look: rewrite it shorter (it is never cut)")
         # the card fits its words (Nerd 11.12: "визуализации должны по контексту подходить"): something on it is said
         # around it - a name, a number, a word of the sentence - checked in code, not only asked
         stem = lambda w: re.sub(r"[^a-z0-9]", "", w.lower())[:5]
