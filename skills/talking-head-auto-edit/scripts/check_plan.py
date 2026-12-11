@@ -22,6 +22,25 @@ STICKERS = ("marks", "rip", "stamp", "burst", "bubble", "warning", "loading", "e
 TRANS = {"cut", "blur", "zoom", "leak", "flash", "fade", "whip", "slide", "push3d"}   # whip/slide/push3d play as blur
 
 
+CARD_SKIP = {"code", "brief", "url", "shot", "shot_mark", "quote_img", "head_img", "type", "verified", "domain", "logo",
+             "icon", "color", "tag", "trend", "engine", "cue_word", "fallback", "look", "style"}
+
+
+def card_texts(x):
+    """Every text a card shows (its header, rows, steps, labels, values), for the context check."""
+    if isinstance(x, str):
+        yield x
+    elif isinstance(x, (int, float)) and not isinstance(x, bool):
+        yield str(x)
+    elif isinstance(x, list):
+        for v in x:
+            yield from card_texts(v)
+    elif isinstance(x, dict):
+        for k, v in x.items():
+            if k not in CARD_SKIP and k not in ("start", "end", "at", "mark_at", "viaAt", "reveal", "count", "from", "decimals", "height", "hero", "highlight", "value_at"):
+                yield from card_texts(v)
+
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("plan"); ap.add_argument("--work")
     ap.add_argument("--aspect", default="", help="9:16 turns on the rules of Lera's look for the clean style")
@@ -158,8 +177,20 @@ def main():
             if L > (9.5 if b["type"] == "tweet" else 7.5): E(f"{b['type']}@{b['start']}: up {L:.1f} s; at most ~7 s a card (a post 9 s): split it or cut to a `say`")
         if fulls[0]["start"] > 1.6: E(f"the first card comes at {fulls[0]['start']:.1f} s: the hook card (`big` with `kicker`) comes right after the first sentence, by 1.6 s")
         if (dur or 0) >= 30 and len(says) < 2: E(f"{len(says)} `say` beat(s): give 3-4 short punchy sentences their `say` between two cards (one every ~10 s)")
-        if lives > 3: E(f"{lives} live scenes: at most three, each for an idea that truly moves")
-        if lives < 1 and len(fulls) >= 3: E("no live scene: give the main idea that moves (a process that runs, a thing that fills up, breaks, races; one by one vs all at once) a `live` card written for this video, with its brief and fallback (Nerd 11.12)")
+        need = 2 if len(fulls) >= 4 else 1   # Nerd 11.12: "живых сцен хочется побольше, от двух в видео"
+        if lives > 4: E(f"{lives} live scenes: at most four, each for an idea that truly moves")
+        if lives < need and len(fulls) >= 3: E(f"{lives} live scene(s): give {need} of the ideas that move (a process that runs, a thing that fills up, breaks, races; one by one vs all at once) a `live` card written for this video, with its brief and fallback (Nerd 11.12: at least two)")
+        # the card fits its words (Nerd 11.12: "визуализации должны по контексту подходить"): something on it is said
+        # around it - a name, a number, a word of the sentence - checked in code, not only asked
+        stem = lambda w: re.sub(r"[^a-z0-9]", "", w.lower())[:5]
+        for b in fulls:
+            if b["type"] in ("tweet", "article", "quote", "live", "logos", "browser", "chat", "code", "notify"):
+                continue
+            shown = {stem(w) for txt in card_texts(b) for w in re.findall(r"[A-Za-z0-9][\w'.%-]*", txt)
+                     if len(w) >= 4 or w[:1].isdigit()} - {"", "with", "that", "this", "from", "your", "they", "have", "what"}
+            near = {stem(w["w"]) for w in words if b["start"] - 2 <= w["s"] <= b["end"] + 1.5}
+            if shown and not shown & near:
+                E(f"{b['type']}@{b['start']}: nothing on it is said around it ({', '.join(sorted(shown)[:6])}...): a card shows the words of its sentence (their names, numbers, the thing itself), not a loose idea")
         texty = [b for b in fulls if b["type"] in ("list", "flow", "compare", "table", "beforeafter", "meter")]
         if len(fulls) >= 4 and len(texty) > len(fulls) / 2:   # Nerd 10.12: "why do we use only text visualisations?"
             E(f"{len(texty)} of {len(fulls)} cards are rows of text ({', '.join(b['type'] for b in texty)}): at most half; show products as their interfaces (chat, code, browser, notify, apps, logos), real sources, numbers, live scenes")

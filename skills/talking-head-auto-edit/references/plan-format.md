@@ -91,7 +91,7 @@ illustrative bars | 37-38 `say` | 38-41 the last line as `punch`.
   as text under the source's mark, name and date, lit word by word as she reads it (else its `mark`).
 - **Specifics only**: `list` rows of the named things with the hero row; `big` with `unit`, `icon`, `source`,
   `stamp`; a contrast without real numbers is `meter` with `values: false`; products and apps as their interfaces
-  (`chat`, `code`, `browser`, `notify`); at least one live scene, at most three (the main idea that moves, written for this video; Nerd 11.12); no stickers, no light leaks.
+  (`chat`, `code`, `browser`, `notify`); at least two live scenes (one in a short video), at most four (the ideas that move, written for this video; Nerd 11.12); every card shows words said around it (checked); no stickers, no light leaks.
 
 ### Changing the header on a held card
 
