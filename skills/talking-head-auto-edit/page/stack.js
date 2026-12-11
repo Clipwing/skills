@@ -356,6 +356,7 @@ SCENES.meter = function (g, t, b) {
 // apps: a hub ("AI agent") wired to the apps it uses; each app pops in on its word in its own colour
 SCENES.apps = function (g, t, b) {
   stage(g, t, b);
+  if (LERA() && b.look !== 'card' && (b.nodes || []).filter(n => logoOf(n.logo || n.text) || brandIn(n.text)).length * 2 < (b.nodes || []).length) return leraHub(g, t, b);   // ideas, not apps: rows
   const nodes = b.nodes || [], cw = CW * .86, ch = (b.nodes || []).length >= 5 ? 760 * U : 660 * U, c = clear(L.card), at = (n, i) => n.at ?? (b.start + .4 + i * .6);
   c.clearRect(0, 0, cw, ch);
   const hx = cw / 2, hy = 90 * U, mid = b.via ? 240 * U : null;

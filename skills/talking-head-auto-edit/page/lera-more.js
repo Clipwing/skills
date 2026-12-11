@@ -249,3 +249,32 @@ const LERA_MORE_CUES = {
 // the two new types: drawn the same way wherever they land
 SCENES.poll = function (g, t, b) { stage(g, t, b); return leraPoll(g, t, b); };
 SCENES.checklist = function (g, t, b) { stage(g, t, b); return leraChecklist(g, t, b); };
+
+// apps whose nodes are ideas, not apps (abc r5 11.12: "Number theory" with three names in tiny print under it): the hub
+// on top, the parts as wide white rows hanging off a spine, each landing on its word, a known brand with its logo
+function leraHub(g, t, b) {
+  const nodes = (b.nodes || []).slice(0, 6), n = nodes.length || 1, cw = LM.cw(), pad = 40 * U;
+  const hubH = 110 * U, rh = (n <= 3 ? 120 : 100) * U, gap = 18 * U, ch = pad + hubH + 40 * U + n * (rh + gap), c = clear(L.card);
+  const k0 = eOut(prog(t, b.start, .4)), sx = 70 * U;
+  c.font = font(fitFont(c, b.center || '', cw - 160 * U, 54 * U, 800), 800); const hw = Math.min(cw, c.measureText(b.center || '').width + 90 * U);
+  c.save(); c.globalAlpha = k0; c.fillStyle = C.ink; roundRect(c, 0, pad, hw, hubH, hubH / 2); c.fill();
+  c.fillStyle = '#FFFFFF'; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; txt(c, b.center || '', 45 * U, midBase(c, pad + hubH / 2)); c.restore();
+  const top = pad + hubH, ats = nodes.map((x, i) => at0(b, x, i, .6)), last = ats.reduce((m, a, i) => (t >= a - .25 ? i : m), -1);
+  if (last >= 0) {
+    const y1 = top + 40 * U + last * (rh + gap) + rh / 2;
+    c.strokeStyle = C.ink; c.lineWidth = 7 * U; c.lineCap = 'round'; c.beginPath(); c.moveTo(sx, top); c.lineTo(sx, top + (y1 - top) * eOut(prog(t, ats[0] - .25, .3))); c.stroke();
+  }
+  nodes.forEach((x, i) => {
+    const k = eOut5(prog(t, ats[i] - .08, .32)); if (k <= 0) return;
+    const y = top + 40 * U + i * (rh + gap), bx = sx + 50 * U, bw = cw - bx;
+    c.save(); c.globalAlpha = k; c.translate((1 - k) * 30 * U, 0);
+    c.strokeStyle = C.ink; c.lineWidth = 7 * U; c.beginPath(); c.moveTo(sx, y + rh / 2); c.lineTo(bx, y + rh / 2); c.stroke();
+    shadow(c, 16 * U, 5 * U, .07); c.fillStyle = '#FFFFFF'; roundRect(c, bx, y, bw, rh, 18 * U); c.fill(); noShadow(c);
+    const lg = x.logo ? logoOf(x.logo) : (logoOf(x.text) || brandIn(x.text)), tx = bx + 32 * U + (lg ? 74 * U : 0);
+    if (lg) drawLogoTile(c, lg, bx + 32 * U + 28 * U, y + rh / 2, 56 * U, { flat: true });
+    c.font = font(fitFont(c, x.text || '', bw - (tx - bx) - 30 * U, (n <= 3 ? 50 : 44) * U, 800), 800); c.fillStyle = C.ink; c.textAlign = 'left';
+    txt(c, x.text || '', tx, midBase(c, y + rh / 2));
+    c.restore();
+  });
+  leraEnd(g, t, b, cw, ch);
+}
