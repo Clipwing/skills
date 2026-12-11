@@ -194,16 +194,19 @@ OVER.say = function (g, t, b) {
   const words = ws0.length ? ws0.map(w => ({ w: String(w.w).trim(), s: w.s })) : String(b.text || '').split(/\s+/).filter(Boolean).map((w, i) => ({ w, s: b.start + i * .25 }));
   if (!words.length) return;
   const marks = String(b.mark || '').toLowerCase().split(/\s+/).map(norm).filter(Boolean), isMark = w => marks.includes(norm(w));
-  const size = (b.size || 100) * U, maxW = W * .84, lh = size * 1.16;
+  const size = (b.size || 92) * U, maxW = W * .86, lh = size * 1.16;
   g.save(); g.font = font(size, 800); const sp = g.measureText(' ').width;
   const lines = []; let cur = [], cw = 0;
-  words.forEach(x => { const ww = g.measureText(x.w).width; if (cur.length && cw + sp + ww > maxW) { lines.push(cur); cur = []; cw = 0; } cur.push({ ...x, ww }); cw += (cw ? sp : 0) + ww; });
+  words.forEach(x => { const ww = g.measureText(x.w).width, end = cur.length && /[.!?]$/.test(cur[cur.length - 1].w);   // a new sentence starts a new line
+    if (cur.length && (end || cw + sp + ww > maxW)) { lines.push(cur); cur = []; cw = 0; } cur.push({ ...x, ww }); cw += (cw ? sp : 0) + ww; });
   if (cur.length) lines.push(cur);
-  const env = 1 - eIn(prog(t, b.end - .12, .12));
-  let y = (b.y ? H * b.y : (typeof capY === 'function' ? capY(t, size * 1.2, .66) : H * .66)) - (lines.length - 1) * lh / 2;
-  y = Math.min(y, H * .9 - (lines.length - 1) * lh);
+  // one line at a time (Lera 11.12: "сабы должны быть в одну строку", a `say` wrapped to three): the line being said
+  const li = Math.max(0, lines.reduce((m, ln, i) => (t >= ln[0].s - .06 ? i : m), 0)), shown = [lines[li]];
+  const env = 1 - eIn(prog(t, b.end - .12, .12)) * (li === lines.length - 1 ? 1 : 0);
+  let y = b.y ? H * b.y : (typeof capY === 'function' ? capY(t, size * 1.2, .66) : H * .66);
+  y = Math.min(y, H * .9);
   g.textBaseline = 'middle'; g.textAlign = 'left';
-  lines.forEach(ln => {
+  shown.forEach(ln => {
     let x = W / 2 - (ln.reduce((a, q) => a + q.ww, 0) + sp * (ln.length - 1)) / 2;
     ln.forEach(q => {
       const on = eOut(prog(t, q.s - .06, .14)), mk = isMark(q.w);

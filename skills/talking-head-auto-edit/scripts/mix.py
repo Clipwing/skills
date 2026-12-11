@@ -69,8 +69,19 @@ def main():
         inputs += ["-i", a.sfx]
         graph.append(f"[{si}:a]aresample=48000,aformat=channel_layouts=stereo,volume={a.sfx_db}dB[sfx]")
         mix.append("[sfx]")
-    graph.append("".join(mix) + f"amix=inputs={len(mix)}:duration=first:normalize=0,"
-                 f"loudnorm=I={a.lufs}:TP=-1.5:LRA=11,aresample=48000[aout]")
+    # one linear gain to the target loudness, measured first (Lera 11.12: "будто мой голос обработался": a one-pass
+    # loudnorm rides the level like an automatic gain control, heard on a clean take): the voice keeps its dynamics
+    pre = ";".join(graph + ["".join(mix) + f"amix=inputs={len(mix)}:duration=first:normalize=0"
+                            f",loudnorm=I={a.lufs}:TP=-1.5:LRA=20:print_format=json[m]"])
+    r = subprocess.run(["ffmpeg", "-hide_banner", "-y", *inputs, "-filter_complex", pre, "-map", "[m]", "-f", "null", "-"],
+                       capture_output=True, text=True)
+    try:
+        m = json.loads(r.stderr[r.stderr.rindex("{"):r.stderr.rindex("}") + 1])
+        norm = (f"loudnorm=I={a.lufs}:TP=-1.5:LRA=20:linear=true:measured_I={m['input_i']}:measured_TP={m['input_tp']}"
+                f":measured_LRA={m['input_lra']}:measured_thresh={m['input_thresh']}:offset={m['target_offset']}")
+    except (ValueError, KeyError):
+        norm = f"loudnorm=I={a.lufs}:TP=-1.5:LRA=20:linear=true"
+    graph.append("".join(mix) + f"amix=inputs={len(mix)}:duration=first:normalize=0,{norm},aresample=48000[aout]")
     cmd = ["ffmpeg", "-v", "error", "-y", *inputs, "-filter_complex", ";".join(graph),
            "-map", "0:v", "-map", "[aout]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest",
            "-movflags", "+faststart", a.out]

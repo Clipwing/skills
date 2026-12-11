@@ -120,6 +120,10 @@ def trim_long_words(words):
     is put at its end when it starts right on the word before (the pause came first), else at its start."""
     out = []
     for i, w in enumerate(words):
+        core = w["w"].strip(".,;:!?\"'()")
+        if re.search(r"\d|[./@%$#&+]|^[A-Z]{2,}$", core):   # "531", "index.md", "AI": said far longer than their letters
+            out.append(w)   # (Lera 11.12: "резануло мою речь" - their ends were cut as if they held a pause)
+            continue
         n = len(re.sub(r"[^\w]", "", w["w"])) or 1
         need = min(1.1, .22 + .085 * n)
         if w["e"] - w["s"] > need + .3:
@@ -130,18 +134,22 @@ def trim_long_words(words):
     return out
 
 
-def audio_pauses(src, t0, t1, max_pause, pad, words, db=-35):
+def audio_pauses(src, t0, t1, max_pause, pad, words, db=-40):
     """Pauses heard in the sound track (Nerd 11.11: check by the audio, word timings run early or late): silences
-    longer than max_pause at `db`, minus `pad` of air on each side, never over the middle of a word."""
+    longer than max_pause at `db`, minus `pad` of air on each side, never over any part of a word (11.12: -40 dB, the
+    soft end of a word fell under -35 dB and was cut)."""
     r = subprocess.run(["ffmpeg", "-hide_banner", "-ss", f"{t0:.3f}", "-to", f"{t1:.3f}", "-i", str(src), "-vn",
                         "-af", f"silencedetect=n={db}dB:d={max_pause:.2f}", "-f", "null", "-"], capture_output=True, text=True)
     st = [float(x) + t0 for x in re.findall(r"silence_start: (-?[\d.]+)", r.stderr)]
     en = [float(x) + t0 for x in re.findall(r"silence_end: ([\d.]+)", r.stderr)]
-    mids = [(w["s"] + w["e"]) / 2 for w in words]
     out = []
     for a_, b in zip(st, en):
         a_, b = a_ + pad, b - pad
-        if b - a_ > .05 and not any(a_ < m < b for m in mids):
+        for w in words:   # never over any part of a word: a soft ending under the threshold is still speech (Lera 11.12:
+            if w["s"] < a_ < w["e"] + .06:   # "около 0:10 резануло мою речь" - the end of "index.md" and of "531" went)
+                a_ = w["e"] + .06
+        b = min([b] + [w["s"] - .04 for w in words if w["s"] >= a_ - .06])   # and it stops before the next word
+        if b - a_ > .05:
             out.append((a_, b))
     return out
 

@@ -47,7 +47,7 @@ Rules (the renderer and the checker hold you to them):
   (`A.panel` with `A.C.paper2` or a tint of the accent), give a diagram's boxes real size (200 x 90 and up), fill the
   empty half with the number, the label or the result the words give; text 28-56 units (titles 34-44), dark ink (`A.ink`) on the white card,
   at most ~12 words on screen, everything inside 30 units of the edges. Real names from the words.
-- **The look's colours**: `A.accent` for the point, `A.C.green` / `A.C.red` for good / bad, `A.mute` for secondary text (in Lera's look, Clean 9:16, they are the lime marker and ink: never write a hex red, green or blue there),
+- **The look's colours**: `A.accent` for the point, `A.C.green` / `A.C.red` for good / bad, `A.mute` for secondary text (in Lera's look, Clean 9:16, they are the lime marker and ink: never write a hex red, green or blue there; the lime is a fill under ink, never lime text, numbers or icons on white or grey: Lera 11.12),
   greys `rgba(0,0,0,.08-.15)` for tracks and outlines. Panels with `A.panel` (soft shadow 0.1-0.25).
 - Under ~4000 characters.
 
