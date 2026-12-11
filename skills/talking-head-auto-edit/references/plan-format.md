@@ -78,8 +78,10 @@ illustrative bars | 37-38 `say` | 38-41 the last line as `punch`.
 - **The first card** shows the subject. When a real post or article about it was found, the video OPENS ON IT (by
   3 s, checked: a source found for the first 15 s must be the first card; Nerd 11.12). Otherwise, by 1.6 s, its
   product's interface or a hook card (`big` with `kicker` {text, logo}: the subject's own mark and line, the key thing
-  as `text` on the tile, `label` on the lime band; no header). Her cracked tile fit hers because she said "cracked".
-- **Effects only by the words**: `crack`, `stamp`, `strike` and a struck before-row need `cue_word`, the word said
+  as `text` on the tile, `label` on the lime band; no header). The word stays whole: no `crack` in her look (Nerd
+  11.12, references/taste.md: the effect breaks the word instead of setting it big).
+- **Taste**: references/taste.md (Nerd's weak/strong pairs and the Hallmark rules) decides which card fits a sentence.
+- **Effects only by the words**: `stamp`, `strike` and a struck before-row need `cue_word`, the word said
   there that calls for it (checked). Nothing decorative.
 - **Pace**: a card is up 2-7 s (a post up to 9 s), ~4 s on average (checked 2.5-5.5); inside it something lands every
   second or two on its word (rows, bars, a count, a stamp, a highlight); `heads` move the header on over the same card.

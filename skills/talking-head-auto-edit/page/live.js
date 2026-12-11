@@ -83,6 +83,22 @@ function liveApi(c, b, w, h, t) {
   return A;
 }
 
+// lime text is unreadable on white or grey (Nerd's pairs 11.12, references/taste.md: "2 commits" in lime): while a live
+// scene draws in Lera's look, text in the marker colour is drawn in ink unless what lies under it is dark (lime on
+// an ink panel reads)
+let LIVE_INK = false;
+(() => { const P = CanvasRenderingContext2D.prototype, f0 = P.fillText;
+  P.fillText = function (s, x, y, ...rest) {
+    if (LIVE_INK && typeof this.fillStyle === 'string' && this.fillStyle.toLowerCase() === MARK().toLowerCase()) {
+      let dark = false;
+      try { const m = this.getTransform(), px = m.a * x + m.c * y + m.e, py = m.b * x + m.d * y + m.f, d = this.getImageData(Math.round(px), Math.round(py), 1, 1).data;
+        dark = d[3] > 128 && (.2126 * d[0] + .7152 * d[1] + .0722 * d[2]) < 110; } catch (e) { /* tainted or off the canvas: ink */ }
+      if (!dark) { const was = this.fillStyle; this.fillStyle = C.ink; f0.call(this, s, x, y, ...rest); this.fillStyle = was; return; }
+    }
+    return f0.call(this, s, x, y, ...rest);
+  };
+})();
+
 SCENES.live = function (g, t, b) {
   stage(g, t, b);
   const cw = CW * .88, ch = clamp(b.height || 560, 320, 760) * U, c = clear(L.card);
@@ -90,8 +106,10 @@ SCENES.live = function (g, t, b) {
   const fn = liveFn(b);
   if (fn) {
     c.save(); c.beginPath(); roundRect(c, 0, 0, cw, ch, 28 * U); c.clip(); c.scale(U, U);
+    LIVE_INK = typeof LERA_STACK === 'function' && LERA_STACK() && (PLAN.style || 'clean') === 'clean';
     try { fn(c, t - b.start, liveApi(c, b, cw / U, ch / U, t)); }
     catch (e) { if (!b._err) { b._err = 1; console.error(`LIVE ${b.i} at ${(t - b.start).toFixed(2)}s: ${e.message}`); } }
+    finally { LIVE_INK = false; }
     c.restore();
     // a scene that leaves its card mostly white once it is going reads as empty (Nerd 08.12, the Cursor video's
     // harness scene): measured on a small copy, reported once as an error the edit step sends back to its writer

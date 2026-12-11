@@ -234,6 +234,13 @@ def main():
                 E(f"big@{b['start']}: \"{b.get('value')} {b.get('unit', '')}\" is a date, not a measure; big shows a count or a size (pages, people, %, $) - a date goes on a row's note")
             if b["type"] == "big" and not b.get("kicker") and not isinstance(b.get("value"), (int, float)):
                 E(f"big@{b['start']}: Lera's big card is a number (`value` with its `unit`: \"500+ pages\") said in the words or in a found article; with no number use another card")
+            # taste (references/taste.md, Nerd's pairs 11.12): a crack breaks the hook word instead of setting it big; a
+            # name or a title set as a quote with a marker over all of it reads as a label, not a quote
+            if b.get("crack"): E(f"{b['type']}@{b['start']}: no `crack` in Lera's look (Nerd 11.12): set the word whole and big, the label on the lime band")
+            if b["type"] == "quote" and len(str(b.get("text") or "").split()) < 5:
+                E(f"quote@{b['start']}: \"{b.get('text')}\" is a name or a label, not a quote (5+ words, a sentence someone says); a short phrase goes on a `big` tile with its `kicker` (\"index.md even says\")")
+            if b["type"] == "quote" and b.get("mark") and len(str(b["mark"]).split()) >= max(3, len(str(b.get("text") or "").split()) - 1):
+                E(f"quote@{b['start']}: the marker covers the whole line; mark the 2-5 key words inside it")
             if b["type"] == "list" and len(b.get("items") or []) < 3: E(f"list@{b['start']}: {len(b.get('items') or [])} row(s); a list is 3+ named things (else another card)")
             if b["type"] == "poll" and not b.get("source"): E(f"poll@{b['start']}: a poll shows real results: `source` (who ran it, where) from her words or a found page; with no real poll use another card")
             if b["type"] == "poll" and len(b.get("options") or []) < 2: E(f"poll@{b['start']}: 2+ options")
