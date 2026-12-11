@@ -99,8 +99,9 @@ const kLink = (t, at) => eOut(prog(t, at - .1, .45));
 // a pill: text on a rounded bar; style fill | hot | line | dash | deep; returns its width
 function pill(g, x, y, text, style = 'fill', k = 1, o = {}) {
   if (k <= 0) return 0; const P = LP(), h = o.h || 40, size = o.size || 17;
-  g.save(); g.font = HF(size); let s = String(text ?? ''); const maxW = o.maxW || 340;
-  while (s.length > 3 && g.measureText(s).width + 32 + (o.logo ? h : 0) > maxW) s = s.slice(0, -2) + '…';
+  let sz = size; g.save(); g.font = HF(sz); let s = String(text ?? ''); const maxW = o.w || o.maxW || 340, pad = 32 + (o.logo ? h : 0) + (o.indent || 0);
+  while (sz > 12 && g.measureText(s).width + pad > maxW) { sz -= 1; g.font = HF(sz); }   // shrink first, cut only past 12
+  while (s.length > 3 && g.measureText(s).width + pad > maxW) s = s.slice(0, -2) + '…';
   const w = o.w || g.measureText(s).width + 32 + (o.logo ? h - 6 : 0), x0 = o.align === 'left' ? x : x - w / 2;
   g.globalAlpha *= clamp(k); g.translate(0, (1 - k) * 3);
   g.beginPath(); roundRect(g, x0, y - h / 2, w, h, h / 2);
@@ -221,7 +222,7 @@ LK.big = (g, t, b, A) => {
   const top = A.y + 18;
   if (src) {
     const k = kIn(t, at - .05);
-    if (logoOf(src)) { brand(g, 46, top, 44, src, k); link(g, 46, top, 150, cy - 40, 22, 0, kLink(t, at + .2), { w: 2.2 }); }
+    if (logoOf(src)) { brand(g, 46, top, 44, src, k); if (!b.kicker) link(g, 46, top, 150, cy - 40, 22, 0, kLink(t, at + .2), { w: 2.2 }); }
     arrive(g, k, () => lab(g, b.kicker ? (b.kicker.text || src) : b.source, logoOf(src) ? 78 : 22, top, { align: 'left', size: 15, color: P.mut, maxW: 290 }));
   }
   const num = b.value != null ? countText(b, t, at) : String(b.text || '');
@@ -294,7 +295,7 @@ LK.apps = (g, t, b, A) => hub(g, t, b, A, b.center || '', b.nodes || []);
 LK.mindmap = (g, t, b, A) => hub(g, t, b, A, b.center || '', b.nodes || []);
 // a quote: the speaker or the source on top, a thread down into the words, the words lit as they are read
 function quoteBlock(g, t, b, A, words, who, whoSub, whoLogo) {
-  const P = LP(), k0 = kIn(t, b.start + .05), tx = String(words || '').replace(/\s+/g, ' ').trim();
+  const P = LP(), k0 = kIn(t, b.start + .05), tx = String(words || '').replace(/\s+/g, ' ').trim().replace(/^["“”']+|["“”']+$/g, '');
   if (whoLogo && logoOf(whoLogo)) brand(g, 40, A.y + 20, 44, whoLogo, k0); else node(g, 40, A.y + 20, 44, initials(who, 44), 'fill', k0, { size: 15 });
   arrive(g, k0, () => { lab(g, who || '', 72, A.y + 12, { align: 'left', size: 16, bold: true, maxW: 300 }); if (whoSub) lab(g, whoSub, 72, A.y + 31, { align: 'left', size: 13, color: P.mut, maxW: 300 }); });
   const top = A.y + 56, { ls, sz } = lines(g, '“' + tx + '”', 300, 25, true, Math.max(3, Math.floor((A.h - 60) / 29)));
@@ -429,7 +430,7 @@ LK.roadmap = (g, t, b, A) => {
     const at = atOf(b, s, i, .8), k = kIn(t, at);
     if (i) link(g, xs[i - 1], y, xs[i], y, 13, 13, kLink(t, at), { hot: i === cur });
     node(g, xs[i], y, 26, '', i === cur ? 'hot' : i < cur ? 'fill' : 'line', k);
-    arrive(g, k, () => { if (s.label) lab(g, s.label, xs[i], y - 30, { size: 15, bold: true, color: i === cur ? P.hot : P.tx, maxW: 100 });
+    arrive(g, k, () => { if (s.label) { const w2 = lines(g, s.label, n > 3 ? 82 : 104, 15, true, 2); w2.ls.forEach((l, j) => lab(g, l, xs[i], y - 26 - (w2.ls.length - 1 - j) * w2.sz * 1.1, { size: w2.sz, bold: true, color: i === cur ? P.hot : P.tx })); }
       const { ls, sz } = lines(g, s.text || '', 96, 14, false, 3); ls.forEach((l, j) => lab(g, l, xs[i], y + 34 + j * sz * 1.2, { size: sz, color: i === cur ? P.tx : P.mut })); });
   });
 };
