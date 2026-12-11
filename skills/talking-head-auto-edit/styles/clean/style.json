@@ -27,7 +27,8 @@
     "chart": "#1F9E96",
     "chart2": "#7B61FF",
     "chart3": "#FF7A1A",
-    "stage": "#EEEEEC"
+    "stage": "#EEEEEC",
+    "mark": "#C6EE2B"
   },
   "captions": {
     "words": 3,
@@ -35,7 +36,7 @@
     "size": 76,
     "highlight": true,
     "look": "soft",
-    "mark": "#C6EE2B",
+    "mark": "#D9F45B",
     "upper": false
   },
   "sound": {

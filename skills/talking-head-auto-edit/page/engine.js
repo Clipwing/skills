@@ -217,7 +217,7 @@ function softCaptions(g, t, c) {
   let x = -total / 2;
   text.forEach((w, i) => {
     const said = t >= c.words[i].s - .03, mark = markedWord(c.words[i]);
-    if (mark && said) { const k = eOut(prog(t, c.words[i].s - .03, .15)); g.save(); g.fillStyle = PLAN.captions?.mark || '#C6EE2B'; roundRect(g, x - size * .14, -size * .62, (widths[i] + size * .28) * k, size * 1.2, size * .14); g.fill(); g.restore(); }
+    if (mark && said) { const k = eOut(prog(t, c.words[i].s - .03, .15)); g.save(); g.fillStyle = PLAN.captions?.mark || '#D9F45B'; roundRect(g, x - size * .14, -size * .62, (widths[i] + size * .28) * k, size * 1.2, size * .14); g.fill(); g.restore(); }
     g.save(); if (!(mark && said)) { g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 18 * U; g.shadowOffsetY = 3 * U; }
     g.fillStyle = mark && said ? C.ink : '#fff'; txt(g, w, x, size * .03); g.restore();
     x += widths[i] + sp;

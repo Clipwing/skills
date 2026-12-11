@@ -472,7 +472,7 @@ OVER.punch = function (g, t, b) {
     ws.forEach((w, i) => {
       const mk = markKey && w.replace(new RegExp(NB, 'g'), ' ').toLowerCase().replace(/[^a-z0-9' ]/g, '') === markKey;
       g.save(); g.globalAlpha = env * k; g.translate(0, (1 - k) * 18 * U);
-      if (mk) { const mkk = eOut(prog(t, cur.a + .1, .25)); g.fillStyle = C.mark || MARK(); roundRect(g, px - f.size * .12, y - f.size * .6, (wd[i] + f.size * .24) * mkk, f.size * 1.18, f.size * .12); g.fill(); g.fillStyle = mkk > .5 ? (C.markInk || C.ink) : '#fff'; }
+      if (mk) { const mkk = eOut(prog(t, cur.a + .1, .25)); g.fillStyle = (PLAN.style || 'clean') === 'clean' && typeof CAP_MARK === 'function' ? CAP_MARK() : (C.mark || MARK()); roundRect(g, px - f.size * .12, y - f.size * .6, (wd[i] + f.size * .24) * mkk, f.size * 1.18, f.size * .12); g.fill(); g.fillStyle = mkk > .5 ? (C.markInk || C.ink) : '#fff'; }
       else { g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 20 * U; g.shadowOffsetY = 3 * U; g.fillStyle = '#fff'; }
       txt(g, w.replace(new RegExp(NB, 'g'), ' '), px, y + f.size * .03); g.restore(); px += wd[i] + sp;
     });

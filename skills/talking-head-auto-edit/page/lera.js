@@ -6,7 +6,10 @@
 //  - meter with values: false: an illustration in ink, never red, marked "illustrative"
 //  - heads: [{at, head}] on any stacked beat changes the header while the card stays (the story moves on, the card
 //    keeps building)
-const MARK = () => (typeof STYLE !== 'undefined' && STYLE?.captions?.mark) || '#C6EE2B';
+// two limes (Nerd 11.12): the cards' marker (colors.mark, deeper, with the ink outline below) and the captions' own
+// (captions.mark, the light lime they always had, no outline)
+const MARK = () => (typeof STYLE !== 'undefined' && STYLE?.colors?.mark) || '#C6EE2B';
+const CAP_MARK = () => (typeof PLAN !== 'undefined' && PLAN.captions?.mark) || (typeof STYLE !== 'undefined' && STYLE?.captions?.mark) || '#D9F45B';
 function lerpColor(a, b, k) {
   const h = x => [1, 3, 5].map(i => parseInt(x.slice(i, i + 2), 16)), A = h(a), B = h(b);
   return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * clamp(k)).toString(16).padStart(2, '0')).join('');
@@ -222,7 +225,7 @@ OVER.say = function (g, t, b) {
     ln.forEach(q => {
       const on = eOut(prog(t, q.s - .06, .14)), mk = isMark(q.w);
       g.save(); g.globalAlpha = env * (.45 + .55 * on);
-      if (mk && on > 0) { g.fillStyle = MARK(); roundRect(g, x - size * .1, y - size * .6, (q.ww + size * .2) * on, size * 1.16, size * .1); g.fill(); }
+      if (mk && on > 0) { g.fillStyle = CAP_MARK(); roundRect(g, x - size * .1, y - size * .6, (q.ww + size * .2) * on, size * 1.16, size * .1); g.fill(); }
       if (mk && on > .5) g.fillStyle = C.ink;
       else { g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 18 * U; g.shadowOffsetY = 3 * U; g.fillStyle = '#fff'; }
       txt(g, q.w, x, y + size * .03); g.restore(); x += q.ww + sp;
