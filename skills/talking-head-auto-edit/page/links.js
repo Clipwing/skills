@@ -326,15 +326,18 @@ function quoteBlock(g, t, b, A, words, who, whoSub, whoLogo) {
 LK.article = (g, t, b, A) => quoteBlock(g, t, b, A, b.quote_text || b.title || '', b.speaker || b.site || '', [b.speaker ? b.site : '', b.date].filter(Boolean).join(', '), b.site);
 LK.quote = (g, t, b, A) => quoteBlock(g, t, b, A, b.text || '', b.speaker || '', '', b.speaker);
 // a real post: X's own shot of it (dark, as on X), full width, nothing drawn around it (Lera 12.12: "a real tweet",
-// our author circle and thread around it looked strange). A long post scrolls through its whole text while it is up:
-// a short hold on its top, an even read down, a hold on its end; marked words on the marker
+// our author circle and thread around it looked strange). It is read, never flicked through (Nerd 14.12: the whole
+// long post scrolled in 7 s, "nothing can be read"): its top is held while it lands, then it moves down at reading
+// pace, about a line a second, and stops where the card ends; the rest of a long post stays below. Marked words on
+// the marker.
 LK.tweet = (g, t, b, A) => {
   const posts = b.posts && b.posts.length ? b.posts : [b];
   const cur = [...posts].reverse().find(p => t >= (p.at ?? b.start)) || posts[0], img = cur.shot && IMG[cur.shot];
   if (!img) return quoteBlock(g, t, b, A, cur.text || '', cur.author || '', cur.handle || '', cur.logo || cur.author);
-  const at = cur.at ?? b.start, next = posts[posts.indexOf(cur) + 1], till = next ? (next.at ?? b.end) : b.end;
+  const at = cur.at ?? b.start;
   const x = 22, w = 361, top = A.y + 4, maxH = A.h - 8, s = w / img.width, h = img.height * s, shown = Math.min(h, maxH);
-  const hold = Math.min(1.4, (till - at) * .2), scroll = h > maxH ? (h - maxH) * eIO(prog(t, at + hold, Math.max(.8, till - at - 2 * hold))) : 0;
+  const hold = 2.2, pace = 20, run = Math.max(0, t - at - hold);   // 20 mock units a second: a line of the post a second
+  const scroll = h > maxH ? Math.min(h - maxH, pace * (run - .5 * Math.min(run, 1))) : 0;   // eased in over its first second
   const k = kIn(t, at + .05);
   g.save(); g.globalAlpha *= k; g.translate(0, (1 - k) * 3);
   g.beginPath(); roundRect(g, x, top, w, shown, 14); g.clip();

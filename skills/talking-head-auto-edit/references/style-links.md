@@ -31,9 +31,10 @@ painted paper, tape, stamps or fake OS windows, no emoji as icons, no invented n
 ## Real posts and no text slides (Lera 12.12)
 
 - A `tweet` is X's own post (its dark embed, shot by scripts/shoot_post.mjs with `POST_THEME=dark`), full width,
-  nothing drawn around it. A long post is shot with its whole text (no "Show more") and scrolls through it while it is
-  up: a short hold on its top, an even read, a hold on its end. It comes on the words that bring it in and stays while
-  it is talked about, up to 13 s.
+  nothing drawn around it. A long post is shot with its whole text (no "Show more"), and it is read, never flicked
+  through (Nerd 14.12): its top is held ~2 s, then it moves at reading pace (about a line a second) and stops where the
+  card ends; the rest of a long post stays below. It comes on the words that bring it in and stays while it is talked
+  about, up to 13 s.
 - No slides of phrases: a `compare` shows its sides by logos or numbers, and at most one card of words alone (both
   checked by check_plan). A `quote` is fine: the source's own words, lit as they are said.
 
