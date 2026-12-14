@@ -203,23 +203,38 @@ def main():
                 t = str(txt or "").strip()
                 if len(t) > most:
                     E(f"{b['type']}@{b['start']}: {where} \"{t}\" is {len(t)} characters; at most {most} fit its cell in the links look: rewrite it shorter (it is never cut)")
+        # a screen of words only reads as a slide (Lera 12.12: "avoid such text screens", the compare of two columns of
+        # phrases): a compare shows its two sides by their logos or numbers, and at most one other card is words alone.
+        # A quote or an article stays: it is the source's own words, lit as they are said (Lera: "as a quote it's fine")
+        wordy = [b for b in fulls if b["type"] in ("compare", "list", "checklist", "cards", "beforeafter", "flow")
+                 and "logo" not in json.dumps(b) and not re.search(r"\d", " ".join(str(x[1] or "") for x in links_cells(b)))]
+        for b in wordy:
+            if b["type"] == "compare":
+                E(f"compare@{b['start']}: two columns of words only, a text slide in the links look: show the two sides by their logos (`logo`) or their numbers, or make it a `beforeafter`/`swap` of two logos, a `meter`, a `live` scene")
+        rest = [b for b in wordy if b["type"] != "compare"]
+        if len(rest) > 1:
+            E(f"{', '.join(b['type'] + '@' + str(b['start']) for b in rest)}: {len(rest)} cards of words only; at most one in the links look: give the others logos, numbers or a picture (a `logos`, `meter`, `stat`, `live` card)")
     lives = sum(1 for b in beats if b.get("type") == "live" or b.get("was_live"))   # a scene that failed its stills and became its fallback card still counts (abc r6 11.12)
     if lera and len(fulls) >= 3:
         avg = sum(b["end"] - b["start"] for b in fulls) / len(fulls)
         if not 2.5 <= avg <= 5.5: E(f"cards are up {avg:.1f} s on average; Lera's pace is ~4 s (2-7 s each): {'merge' if avg < 2.5 else 'split'} them, a new card when the sentence moves to a new thing")
         for b in fulls:
             L = b["end"] - b["start"]
-            if L > (9.5 if b["type"] in ("tweet", "article") else 7.5): E(f"{b['type']}@{b['start']}: up {L:.1f} s; at most ~7 s a card (a post or an article 9 s): split it or cut to a `say`")
+            # a post stays up while it is talked about, scrolling through its whole text (Lera 12.12: "ideally the tweet
+            # holds till ~0:13"): up to 13 s; an article 9 s, any other card 7 s
+            most = {"tweet": 13.5, "article": 9.5}.get(b["type"], 7.5)
+            if L > most: E(f"{b['type']}@{b['start']}: up {L:.1f} s; at most ~7 s a card (an article 9 s, a post 13 s): split it or cut to a `say`")
         # the video opens on its real source when one was found (Nerd 11.12: the article opening 303 at night read
-        # stronger than a big "hacked" tile): a post or an article by 3 s, any other first card by 1.6 s
+        # stronger than a big "hacked" tile), and the source comes up on the words that bring it in (Lera 12.12: the post
+        # came at 2.9 s, before "Last night" at 5.4): the first card by 3 s, the post or the article the first or the
+        # second card, so a hook card may come before it
         src = [b for b in fulls if b["type"] in ("tweet", "article")]
-        first_src = fulls[0]["type"] in ("tweet", "article")
-        if fulls[0]["start"] > (3.0 if first_src else 1.6):
-            E(f"the first card comes at {fulls[0]['start']:.1f} s: the first card comes right after the first sentence, by {'3' if first_src else '1.6'} s")
-        if src and not first_src and src[0]["start"] <= 15:
-            E(f"{src[0]['type']}@{src[0]['start']}: the video opens on its real source - make that {src[0]['type']} the first card (by 3 s, its header on the subject), not a `{fulls[0]['type']}`; a `big` hook card only when no post or article was found")
-        elif src and not first_src and fulls[0]["type"] == "big" and fulls[0].get("kicker"):
-            Wn(f"a `big` hook card opens the video though a {src[0]['type']} was found (@{src[0]['start']}): open on the source when it is about the video's subject")
+        if fulls[0]["start"] > 3.0:
+            E(f"the first card comes at {fulls[0]['start']:.1f} s: the first card comes right after the first sentence, by 3 s")
+        if src and src[0] not in fulls[:2] and src[0]["start"] <= 15:
+            E(f"{src[0]['type']}@{src[0]['start']}: the video opens on its real source - make that {src[0]['type']} the first or the second card, on the words that bring it in, not after a `{fulls[1]['type'] if len(fulls) > 1 else fulls[0]['type']}`")
+        elif src and src[0] is not fulls[0] and fulls[0]["type"] == "big" and fulls[0].get("kicker") and src[0]["start"] - fulls[0]["start"] > 6:
+            Wn(f"a `big` hook card opens the video though a {src[0]['type']} was found (@{src[0]['start']}): bring the source in sooner, on the words that bring it in")
         if (dur or 0) >= 30 and len(says) < 2: E(f"{len(says)} `say` beat(s): give 3-4 short punchy sentences their `say` between two cards (one every ~10 s)")
         need = 2 if len(fulls) >= 4 else 1   # Nerd 11.12: "живых сцен хочется побольше, от двух в видео"
         if lives > 4: E(f"{lives} live scenes: at most four, each for an idea that truly moves")

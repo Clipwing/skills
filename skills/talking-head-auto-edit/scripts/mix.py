@@ -75,12 +75,19 @@ def main():
                             f",loudnorm=I={a.lufs}:TP=-1.5:LRA=20:print_format=json[m]"])
     r = subprocess.run(["ffmpeg", "-hide_banner", "-y", *inputs, "-filter_complex", pre, "-map", "[m]", "-f", "null", "-"],
                        capture_output=True, text=True)
+    # Lera 12.12, again "like a processed voice": loudnorm's linear mode silently turns dynamic (a compressor) when the
+    # gain to the target would push the peaks past -1.5 dBTP (abc 12.12: a take at -18.9 LUFS with peaks at -4 dB, +4.9 dB
+    # to -14 -> loudnorm rode the whole voice). So: one plain gain, the smaller of "to the target" and "to the peaks", and no
+    # limiter (a peak limiter 2 dB deep still took 2 dB of crest off that take): a take that can't reach the target stays
+    # a little quieter (-16 instead of -14 LUFS; the platforms level it) and sounds exactly as it was recorded.
     try:
         m = json.loads(r.stderr[r.stderr.rindex("{"):r.stderr.rindex("}") + 1])
-        norm = (f"loudnorm=I={a.lufs}:TP=-1.5:LRA=20:linear=true:measured_I={m['input_i']}:measured_TP={m['input_tp']}"
-                f":measured_LRA={m['input_lra']}:measured_thresh={m['input_thresh']}:offset={m['target_offset']}")
+        room = -1.5 - float(m["input_tp"])
+        gain = min(a.lufs - float(m["input_i"]), room)
+        print(f"[mix] gain {gain:+.1f} dB (at {float(m['input_i']):.1f} LUFS, peaks {float(m['input_tp']):.1f} dBTP)")
+        norm = f"volume={gain:.2f}dB"
     except (ValueError, KeyError):
-        norm = f"loudnorm=I={a.lufs}:TP=-1.5:LRA=20:linear=true"
+        norm = "anull"
     graph.append("".join(mix) + f"amix=inputs={len(mix)}:duration=first:normalize=0,{norm},aresample=48000[aout]")
     cmd = ["ffmpeg", "-v", "error", "-y", *inputs, "-filter_complex", ";".join(graph),
            "-map", "0:v", "-map", "[aout]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest",

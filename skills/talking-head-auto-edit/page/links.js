@@ -325,21 +325,21 @@ function quoteBlock(g, t, b, A, words, who, whoSub, whoLogo) {
 }
 LK.article = (g, t, b, A) => quoteBlock(g, t, b, A, b.quote_text || b.title || '', b.speaker || b.site || '', [b.speaker ? b.site : '', b.date].filter(Boolean).join(', '), b.site);
 LK.quote = (g, t, b, A) => quoteBlock(g, t, b, A, b.text || '', b.speaker || '', '', b.speaker);
-// a real post: its author on top, the thread down to the shot of the post (as X shows it), marked words on the marker
+// a real post: X's own shot of it (dark, as on X), full width, nothing drawn around it (Lera 12.12: "a real tweet",
+// our author circle and thread around it looked strange). A long post scrolls through its whole text while it is up:
+// a short hold on its top, an even read down, a hold on its end; marked words on the marker
 LK.tweet = (g, t, b, A) => {
-  const P = LP(), posts = b.posts && b.posts.length ? b.posts : [b];
+  const posts = b.posts && b.posts.length ? b.posts : [b];
   const cur = [...posts].reverse().find(p => t >= (p.at ?? b.start)) || posts[0], img = cur.shot && IMG[cur.shot];
   if (!img) return quoteBlock(g, t, b, A, cur.text || '', cur.author || '', cur.handle || '', cur.logo || cur.author);
-  const k0 = kIn(t, cur.at ?? b.start), who = cur.author || '', av = cur.logo || who;
-  if (logoOf(av)) brand(g, 40, A.y + 18, 40, av, k0); else node(g, 40, A.y + 18, 40, initials(who, 40), 'fill', k0, { size: 14 });
-  arrive(g, k0, () => { lab(g, who, 70, A.y + 10, { align: 'left', size: 15, bold: true, maxW: 290 }); lab(g, [cur.handle, cur.date].filter(Boolean).join(', '), 70, A.y + 28, { align: 'left', size: 12, color: P.mut, maxW: 290 }); });
-  const top = A.y + 46, maxH = A.h - 50, w = 300, s = w / img.width, h = img.height * s, shown = Math.min(h, maxH);
-  link(g, 40, A.y + 18, 40, top + Math.min(shown, 60), 22, 0, kLink(t, (cur.at ?? b.start) + .1));
-  const dur = Math.max(1, b.end - (cur.at ?? b.start)), scroll = h > maxH ? (h - maxH) * eIO(prog(t, (cur.at ?? b.start) + 1, dur - 1.5)) : 0;
-  g.save(); g.globalAlpha *= kIn(t, (cur.at ?? b.start) + .1); g.translate(0, (1 - kIn(t, (cur.at ?? b.start) + .1)) * 3);
-  g.beginPath(); roundRect(g, 66, top, w, shown, 12); g.clip();
-  g.drawImage(img, 66, top - scroll, w, h);
-  const mk = markK(cur, t); if (mk > 0) { g.globalAlpha *= mk; g.drawImage(IMG[cur.shot_mark], 66, top - scroll, w, h); }
+  const at = cur.at ?? b.start, next = posts[posts.indexOf(cur) + 1], till = next ? (next.at ?? b.end) : b.end;
+  const x = 22, w = 361, top = A.y + 4, maxH = A.h - 8, s = w / img.width, h = img.height * s, shown = Math.min(h, maxH);
+  const hold = Math.min(1.4, (till - at) * .2), scroll = h > maxH ? (h - maxH) * eIO(prog(t, at + hold, Math.max(.8, till - at - 2 * hold))) : 0;
+  const k = kIn(t, at + .05);
+  g.save(); g.globalAlpha *= k; g.translate(0, (1 - k) * 3);
+  g.beginPath(); roundRect(g, x, top, w, shown, 14); g.clip();
+  g.drawImage(img, x, top - scroll, w, h);
+  const mk = markK(cur, t); if (mk > 0 && IMG[cur.shot_mark]) { g.globalAlpha *= mk; g.drawImage(IMG[cur.shot_mark], x, top - scroll, w, h); }
   g.restore();
 };
 // chat: who asked and who answered, as two nodes and a thread; the answer streams in
