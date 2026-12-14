@@ -6,7 +6,8 @@
 //
 //   node scripts/shoot_page.mjs URL OUTDIR --quote "exact words from the page" [--find "words that locate the paragraph"]
 //
-// Writes OUTDIR/head.png and OUTDIR/quote.png and prints a JSON line {head, quote, title, site}. Exit 1 when the page
+// Writes OUTDIR/head.png, OUTDIR/quote.png and OUTDIR/top.png (the site's own top bar with its logo, when it has
+// one) and prints a JSON line {head, quote, top, title, site}. Exit 1 when the page
 // can't be opened or the quote is not on it.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, existsSync, statSync } from 'node:fs';
@@ -35,7 +36,7 @@ function findChrome() {
   return null;
 }
 const HIDE = `iframe,[class*="ad-"],[id*="ad-"],[class*="cookie"],[id*="cookie"],[class*="consent"],[id*="consent"],#onetrust-banner-sdk,
-  .piano,[class*="newsletter"],[class*="paywall"],[class*="subscribe"],[aria-modal="true"]{display:none!important}
+  .piano,[class*="newsletter"],[class*="paywall"],[class*="subscribe"],[aria-modal="true"],[class*="qc-cmp"],[id*="qc-cmp"],.fc-consent-root,[id^="sp_message"],[id*="didomi"],[class*="didomi"]{display:none!important}
   mark.cw-hl{background:#E9FF4F;color:inherit;padding:0 2px;border-radius:3px}`;
 
 const pw = await playwright();
@@ -47,11 +48,28 @@ try {
   await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 });
   await page.waitForTimeout(3500);
   await page.addStyleTag({ content: HIDE });
+  mkdirSync(outDir, { recursive: true });
+  // the site's own top bar (its logo) as its phone layout shows it, shot before sticky bars are cleared below, so the card shows where the words come from
+  // (Lera 12.12: "we should see the site it's from, with its header and logo"); none when no logo sits up there
+  const tp = join(outDir, 'top.png');
+  try {
+    const bar = await page.evaluate(() => {
+      const vis = x => { const b = x.getBoundingClientRect(), cs = getComputedStyle(x); return b.width > 16 && b.height > 10 && b.top >= 0 && b.top < 140 && cs.visibility !== 'hidden' && cs.opacity !== '0'; };
+      const logo = [...document.querySelectorAll('header a[href] img, header a[href] svg, a[href="/"] img, a[href="/"] svg, a[href="/"], [class*="logo" i] img, [class*="logo" i] svg, [class*="logo" i]')].find(vis);
+      if (!logo) return null;
+      let el = logo; while (el.parentElement && el.parentElement !== document.body && el.parentElement.getBoundingClientRect().height < 130) el = el.parentElement;
+      const r = el.getBoundingClientRect(); return { y: Math.max(0, r.top), h: Math.min(130, r.bottom) - Math.max(0, r.top) };
+    });
+    if (bar && bar.h >= 30) await page.screenshot({ path: tp, clip: { x: 0, y: bar.y, width: 430, height: bar.h } });
+  } catch { /* the card goes without the site's bar */ }
   // anything floating over the page (a consent dialog's dimmed backdrop, a sticky bar) would be in the shot: gone,
   // and the page itself un-dimmed (04.12: a TNW overlay greyed the quote)
   await page.evaluate(() => {
     for (const el of document.querySelectorAll('body *')) { const cs = getComputedStyle(el);
-      if ((cs.position === 'fixed' || cs.position === 'sticky') && !el.querySelector('p, h1')) el.style.setProperty('display', 'none', 'important'); }
+      // a consent dialog holds paragraphs too (12.12: guru3d's "We Care About Your Privacy" was shot in place of the quote)
+      const floats = cs.position === 'fixed' || cs.position === 'sticky';
+      const consent = floats && /cookie|consent|privacy|personal data|partners|we care about/i.test((el.textContent || '').slice(0, 3000)) && !el.querySelector('article, main');   // its own h1 too (12.12: Google's fc-consent-root on Wccftech)
+      if (floats && (consent || !el.querySelector('p, h1'))) el.style.setProperty('display', 'none', 'important'); }
     for (const el of [document.documentElement, document.body]) { el.style.setProperty('filter', 'none', 'important'); el.style.setProperty('opacity', '1', 'important');
       el.style.setProperty('overflow', 'visible', 'important'); }
     document.body.style.setProperty('background', '#fff', 'important');
@@ -71,7 +89,7 @@ try {
         const have = toks(sent); if (have.length < 6 || have.length > want.length * 1.6 + 4) continue;
         let i = 0, hit = 0; for (const w of have) { const j = want.indexOf(w, i); if (j >= 0) { hit++; i = j + 1; } }
         const score = hit / Math.max(want.length, have.length);
-        if (score >= .8 && (!best || score > best.score)) best = { el, text: sent.trim(), score };
+        if (score >= .65 && (!best || score > best.score)) best = { el, text: sent.trim(), score };   // 12.12: Gizmodo's own sentence at ~70 % was dropped at .8
       }
       if (!best) return null;
       p = best.el; real = best.text; quote = real;
@@ -82,7 +100,10 @@ try {
     while ((n = walker.nextNode())) {
       const i = norm(n.textContent).indexOf(words);
       if (i >= 0) { const raw = n.textContent, start = raw.toLowerCase().indexOf(quote.toLowerCase().slice(0, 12));
-        if (start >= 0) { const r = document.createRange(); r.setStart(n, start); r.setEnd(n, Math.min(raw.length, start + quote.length));
+        // the marker starts and ends on whole words (job 411, 12.12: Wccftech's stopped at "whe|ther")
+        let a0 = start, a1 = Math.min(raw.length, start + quote.length);
+        while (a0 > 0 && /[\w'’]/.test(raw[a0 - 1])) a0--; while (a1 < raw.length && /[\w'’]/.test(raw[a1])) a1++;
+        if (start >= 0) { const r = document.createRange(); r.setStart(n, a0); r.setEnd(n, a1);
           const m = document.createElement('mark'); m.className = 'cw-hl'; r.surroundContents(m); done = true; break; } }
     }
     if (!done) { const m = document.createElement('mark'); m.className = 'cw-hl'; while (p.firstChild) m.appendChild(p.firstChild); p.appendChild(m); }
@@ -104,9 +125,17 @@ try {
   }, [find, quote]);
   if (found) {
     const q = join(outDir, 'quote.png'), hd = join(outDir, 'head.png');
-    await page.locator('#cw-quote').screenshot({ path: q });
-    if (await page.locator('#cw-head').count()) { await page.locator('#cw-head').scrollIntoViewIfNeeded(); await page.locator('#cw-head').screenshot({ path: hd }); }
-    if (existsSync(q) && statSync(q).size > 2000) result = { quote: q, head: existsSync(hd) ? hd : null, ...found };
+    // an element's shot waits for the page to settle; a page that never does (a font or an ad still loading: 12.12,
+    // unchainedcrypto timed out after 30 s on every Mac) is shot as the part of the screen the element covers
+    const shot = async (sel, path) => {
+      const el = page.locator(sel); await el.scrollIntoViewIfNeeded({ timeout: 8000 }).catch(() => {});
+      try { await el.screenshot({ path, timeout: 12000, animations: 'disabled' }); return; } catch {}
+      const box = await el.boundingBox(); if (!box) return;
+      await page.screenshot({ path, timeout: 15000, animations: 'disabled', clip: { x: Math.max(0, box.x), y: Math.max(0, box.y), width: Math.min(box.width, 430), height: Math.min(box.height, 1400) } });
+    };
+    await shot('#cw-quote', q);
+    if (await page.locator('#cw-head').count()) await shot('#cw-head', hd).catch(() => {});
+    if (existsSync(q) && statSync(q).size > 2000) result = { quote: q, head: existsSync(hd) ? hd : null, top: existsSync(tp) ? tp : null, ...found };
   } else {   // what the page showed instead, so the log says why (09.12: Scientific American and Yahoo failed with no reason)
     const seen = await page.evaluate(() => ({ n: (document.body.innerText || '').length, head: (document.body.innerText || '').replace(/\s+/g, ' ').slice(0, 140), title: document.title }));
     console.error(`[page] the quote is not on ${url} (the page shows ${seen.n} characters: "${seen.title}" ${seen.head})`);

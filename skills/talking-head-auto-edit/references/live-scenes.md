@@ -74,6 +74,7 @@ word. The colour rules for Lera's look below do not apply here.
 | `A.rect(x, y, w, h, r)` | a rounded-rectangle path (then `c.fill()` / `c.stroke()`) |
 | `A.panel(x, y, w, h, {fill, r, shadow, stroke, lw})` | a filled rounded panel |
 | `A.chip(x, y, text, color, {size, fill})` | a pill label; returns its width |
+| `A.image(src, x, y, w, h, {fit, crop, r, opacity, shadow})` | one of the beat's own `images` (a post's or a page's shot) in the box: `fit` contain (default) or cover, `crop` {x, y, w, h} as 0..1 of the picture, `r` corners, `opacity` 0..1; false when missing |
 | `A.logo(name, x, y, size, {flat})` | the real logo (from `logos`) on a white tile centred at x, y; false when missing (then write the name) |
 | `A.tick(x, y, r, k, color, cross)` | a tick (or a cross) drawn to k |
 | `A.bar(x, y, w, h, k, color, back)` | a progress bar filled to k |

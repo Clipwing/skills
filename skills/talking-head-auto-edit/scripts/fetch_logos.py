@@ -79,7 +79,7 @@ def names(plan):
     return out
 
 
-SKIP_TEXT = {"code", "brief", "url", "shot", "shot_mark", "quote_img", "head_img", "type", "verified", "domain"}
+SKIP_TEXT = {"code", "brief", "url", "shot", "shot_mark", "quote_img", "head_img", "top_img", "type", "verified", "domain"}
 
 
 def strings(x):

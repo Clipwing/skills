@@ -61,16 +61,17 @@ async function stackBox(b) {
 // out over it, so the card's soft shadow tails off instead of ending in a hard rectangle (Nerd 09.12: "the shadows
 // are cut off at the edges, looks dirty"); a side that touches the frame's own edge is not faded
 const SOFT_PAD = 110;
-function softBlit(g, src, box, dx, dy, dw, dh) {
+// `cutBottom`: the bottom edge is a straight cut with no pad (a tall post held in the tier: its own fade covers it)
+function softBlit(g, src, box, dx, dy, dw, dh, cutBottom = false) {
   const P = SOFT_PAD * U, sx = dw / box.w, sy = dh / box.h;
-  const x0 = Math.max(0, box.x - P), y0 = Math.max(0, box.y - P), x1 = Math.min(src.width, box.x + box.w + P), y1 = Math.min(src.height, box.y + box.h + P);
+  const x0 = Math.max(0, box.x - P), y0 = Math.max(0, box.y - P), x1 = Math.min(src.width, box.x + box.w + P), y1 = cutBottom ? box.y + box.h : Math.min(src.height, box.y + box.h + P);
   const w = Math.ceil(x1 - x0), h = Math.ceil(y1 - y0); if (w <= 0 || h <= 0) return;
   const m = scratch('softMask', w, h), mg = m.getContext('2d');
-  const key = [w, h, box.x - x0, box.y - y0, box.w, box.h].map(Math.round).join(',');
+  const key = [w, h, box.x - x0, box.y - y0, box.w, box.h, +cutBottom].map(Math.round).join(',');
   if (m.__key !== key) {   // white where the box is, falling to clear across the pad (a blurred rectangle)
     mg.setTransform(1, 0, 0, 1, 0, 0); mg.clearRect(0, 0, w, h); mg.filter = `blur(${(P / 4).toFixed(1)}px)`; mg.fillStyle = '#fff';
     const l = x0 > 0 ? box.x - x0 - P / 2 : -P, t = y0 > 0 ? box.y - y0 - P / 2 : -P;
-    const r = x1 < src.width ? box.x - x0 + box.w + P / 2 : w + P, b = y1 < src.height ? box.y - y0 + box.h + P / 2 : h + P;
+    const r = x1 < src.width ? box.x - x0 + box.w + P / 2 : w + P, b = y1 < src.height && !cutBottom ? box.y - y0 + box.h + P / 2 : h + P;
     mg.fillRect(l, t, r - l, b - t); mg.filter = 'none'; m.__key = key;
   }
   const c = scratch('softCut', w, h), cg = c.getContext('2d');
@@ -125,9 +126,17 @@ async function drawWindow(g, t, win) {
   // the face sits in the middle of the window: zoom in just enough that the crop can be centred on it (03.12: at
   // ~1.02 the crop was the whole width and the face stayed where it was in the take, off to the right)
   const fx = aim.x * sw, base = Math.min(sw, sh * asp), room = Math.min(fx, sw - fx), need = room > 0 ? base / (2 * room) : 1;
-  const zoom = Math.min(1.45, Math.max(need * 1.01, 1.02 + .05 * clamp((cam.zoom - 1) / .22)));   // no creeping push-in (Lera 04.12)
+  // framed like Lera's hand-edited reels (talking-head-reel: the split's window is ~58 % of the take's height, the face
+  // big in it), not the whole wide take (Lera 12.12: "zoom me a bit on all split screen frames").
+  // 16:9 keeps its own framing unless the plan sets window.zoom.
+  // The zoom comes from the face's size in the take, not a fixed number: a wide take is pushed in until the face is
+  // ~half the window's height, a take already shot close stays as it is (Lera 12.12: "if the original is already
+  // zoomed, will it zoom too?"). `window.zoom` is relative to that: 1.2 = a bit closer, .85 = a bit wider
+  const fh = clamp(FACE.h || .3, .08, 1), auto = V ? clamp(.5 / fh, 1, 1.8) : 1.02 + .05 * clamp((cam.zoom - 1) / .22);
+  const want = auto * clamp(+(PLAN.window?.zoom) || 1, .6, 1.6);
+  const zoom = Math.max(1, Math.min(2.2, .8 / fh, Math.max(need * 1.01, 1, want)));   // the face never over ~80 % of the window; no creeping push-in (Lera 04.12)
   let cw = base / zoom, ch = cw / asp;
-  const cx = clamp(aim.x * sw, cw / 2, sw - cw / 2), cy = clamp(aim.y * sh + ch * .12, ch / 2, sh - ch / 2);
+  const cx = clamp(aim.x * sw, cw / 2, sw - cw / 2), cy = clamp(aim.y * sh + ch * (zoom > 1.3 ? .02 : .12), ch / 2, sh - ch / 2);   // room over the head when framed close
   g.save();
   shadow(g, 40 * U, 16 * U, .16); g.fillStyle = '#ddd'; roundRect(g, w.x, w.y, w.w, w.h, w.r); g.fill(); noShadow(g);
   roundRect(g, w.x, w.y, w.w, w.h, w.r); g.clip();
@@ -137,16 +146,17 @@ async function drawWindow(g, t, win) {
 }
 
 // the captions of the stack: 2-4 words in a black pill above the window; words still to come are dim
-function pillCaption(g, t) {
+function pillCaption(g, t, y = ST.cap, px0 = 36) {
+  if ((PLAN.captions?.enabled ?? V) === false || capsForced(t) === 'off') return;
   const c = CHUNKS.find(x => t >= x.s - .02 && t < x.until); if (!c) return;
-  const size = 36 * U, words = c.words.map(w => clean(w.w));
+  const size = px0 * U, words = c.words.map(w => clean(w.w));
   g.save(); g.font = font(size, 700); g.textBaseline = 'middle'; g.textAlign = 'left';
   const sp = g.measureText(' ').width, ws = words.map(x => g.measureText(x).width), tw = ws.reduce((a, b) => a + b, 0) + sp * (words.length - 1);
   const px = size * .45, ph = size * 1.5, x0 = W / 2 - tw / 2, pop = eOut(prog(t, c.s - .02, .12));
   g.globalAlpha = .4 + .6 * pop;
-  g.fillStyle = 'rgba(14,14,14,.92)'; roundRect(g, x0 - px, ST.cap - ph / 2, tw + px * 2, ph, 10 * U); g.fill();
+  g.fillStyle = 'rgba(14,14,14,.92)'; roundRect(g, x0 - px, y - ph / 2, tw + px * 2, ph, 10 * U); g.fill();
   let x = x0;
-  words.forEach((w, i) => { const said = t >= c.words[i].s - .03; g.fillStyle = '#fff'; txt(g, w, x, ST.cap + size * .04); x += ws[i] + sp; });
+  words.forEach((w, i) => { const said = t >= c.words[i].s - .03; g.fillStyle = '#fff'; txt(g, w, x, y + size * .04); x += ws[i] + sp; });
   g.restore();
 }
 
@@ -163,19 +173,24 @@ async function drawStack(g, t, b) {
   try { await SCENES[b.type](sv, t, b); } finally { STACKING = false; }
   // a real post is read, so it fills the width (Nerd 03.12: too small to read); taller than the tier, it scrolls down
   // through the post while it is up, with a soft fade at the tier's bottom edge
-  const tall = b.type === 'tweet', s = tall ? Math.min(W * .96 / box.w, 1.4) : Math.min(zw / box.w, zh / box.h, b.scale || STACK_GROW), dw = box.w * s, dh = box.h * s;
+  const tall = b.type === 'tweet' || (b.type === 'article' && !!b.quote_img), s = tall ? Math.min(W * .96 / box.w, 1.4) : Math.min(zw / box.w, zh / box.h, b.scale || STACK_GROW), dw = box.w * s, dh = box.h * s;
   const out = next && isStack(next) ? eIn(prog(t, b.end - .22, .22)) : 0;
   g.save(); g.globalAlpha = 1 - out; if (out > .02) g.filter = `blur(${(out * 10 * U).toFixed(1)}px)`;
+  // an article page that does not fit goes without the header above it: the card starts at the safe top and takes
+  // that room, and what still does not fit scrolls by slowly (Lera 12.12: "the header leaves the shot too little
+  // room, not all the text is seen"); `head_keep: true` keeps the header, `scroll: false` holds it still
+  const bare = b.type === 'article' && tall && dh > zh && !b.head_keep, top = bare ? H * .13 : ST.top, zv = bare ? ST.bottom - top - tz : zh;
   const cy = (ST.top + ST.bottom - tz) / 2;
-  const cardTop = tall && dh > zh ? ST.top : cy - dh / 2;
   if (tall && dh > zh) {
     // held still from the top (Lera: cards arrive and hold; the post's head and text are what is read), unless
     // `scroll: true` asks to run down through it
-    const shown = zh / s, run = box.h - shown, k = b.scroll ? eIO(prog(t, b.start + 1.4, Math.max(.8, b.end - b.start - 2.4))) : 0;
-    blit(g, L.st, box.x, box.y + run * k, box.w, shown, W / 2 - dw / 2, ST.top, dw, zh);
+    const shown = Math.min(box.h, zv / s), run = box.h - shown, k = run > 1 && (b.scroll ?? bare) ? eIO(prog(t, b.start + 1.4, Math.max(.8, b.end - b.start - 2.4))) : 0, zh2 = shown * s;
+    // cut softly at the sides and the top (Lera 12.12, "make shadows smooth": a straight cut through the post's wide
+    // soft shadow left a grey rectangle around it); the bottom is the fade below
+    softBlit(g, L.st, { x: box.x, y: box.y + run * k, w: box.w, h: shown }, W / 2 - dw / 2, top, dw, zh2, true);
     const fade = 120 * U, stc = C.stage || '#EEEEEC';
-    if (k < .995) { const gr = g.createLinearGradient(0, ST.top + zh - fade, 0, ST.top + zh); gr.addColorStop(0, hexA(stc, 0)); gr.addColorStop(1, stc); g.fillStyle = gr; g.fillRect(0, ST.top + zh - fade, W, fade); }
-    if (k > .005) { const gr = g.createLinearGradient(0, ST.top, 0, ST.top + fade * .6); gr.addColorStop(0, stc); gr.addColorStop(1, hexA(stc, 0)); g.fillStyle = gr; g.fillRect(0, ST.top, W, fade * .6); }
+    if (k < .995 && run > 1) { const gr = g.createLinearGradient(0, top + zh2 - fade, 0, top + zh2); gr.addColorStop(0, hexA(stc, 0)); gr.addColorStop(1, stc); g.fillStyle = gr; g.fillRect(0, top + zh2 - fade, W, fade); g.fillStyle = stc; g.fillRect(0, top + zh2 - 1, W, 6 * U); }
+    if (k > .005) { const gr = g.createLinearGradient(0, top, 0, top + fade * .6); gr.addColorStop(0, stc); gr.addColorStop(1, hexA(stc, 0)); g.fillStyle = gr; g.fillRect(0, top, W, fade * .6); }
   } else softBlit(g, L.st, box, W / 2 - dw / 2, cy - dh / 2, dw, dh);
   if (b.toast) drawToast(g, t, b.toast, Math.min(cy + dh / 2 + 70 * U, ST.bottom - 50 * U), b);
   g.restore();
@@ -184,7 +199,7 @@ async function drawStack(g, t, b) {
   // (Lera's safe area, 04.12); a header carried over from the card before stays where it was
   const ha = headAt(b, t), head = ha ? ha.head : headOf(b), same = !ha && prev && isStack(prev) && headOf(prev).join('|') === head.join('|');
   const gap = ST.h2 - ST.h1, h2 = Math.max(150 * U + gap, (await chainTop(b)) - 44 * U - 36 * U), geo = { cx: W / 2, hw: W, h1: h2 - gap, h2 };
-  drawHead(g, head, t, ha ? ha.from : b.start - .05, same, geo);
+  if (!bare) drawHead(g, head, t, ha ? ha.from : b.start - .05, same, geo);
   await drawWindow(g, t);
   pillCaption(g, t);
 }
@@ -210,7 +225,7 @@ async function drawWide(g, t, b) {
 // where a stacked card's top edge lands (the same sums as drawStack), and the highest top along the run of touching
 // cards that share the header, so a carried-over header never moves and never sits on a taller card
 async function cardTopOf(x) {
-  const tz = x.toast ? 130 * U : 0, box = await stackBox(x), zw = W * .92, zh = ST.bottom - ST.top - tz, tall = x.type === 'tweet';
+  const tz = x.toast ? 130 * U : 0, box = await stackBox(x), zw = W * .92, zh = ST.bottom - ST.top - tz, tall = x.type === 'tweet' || (x.type === 'article' && !!x.quote_img);
   const s = tall ? Math.min(W * .96 / box.w, 1.4) : Math.min(zw / box.w, zh / box.h, x.scale || STACK_GROW), dh = box.h * s;
   return tall && dh > zh ? ST.top : (ST.top + ST.bottom - tz) / 2 - dh / 2;
 }
@@ -563,7 +578,9 @@ SCENES.timer = function (g, t, b) {
 // browser: a browser window, the address typed, then the page: a headline and a few blocks
 SCENES.browser = function (g, t, b) {
   stage(g, t, b);
-  if (LERA() && b.look !== 'card') return uiBrowser(g, t, b);   // the interface at Lera's scale (ui.js)
+  // the interface at Lera's scale (ui.js), stacked or full screen: a full-screen browser ("make it bigger, full screen",
+  // Lera 12.12) fell to this drawn page, which never shows the site's real shot and types a long address for seconds
+  if ((LERA() || (V && leraLook() && !isSplitLook())) && b.look !== 'card') return uiBrowser(g, t, b);
   const cw = CW * .88, ch = cw * .78, c = clear(L.card), pad = 30 * U; cardBase(c, cw, ch, { r: 22 * U });
   c.fillStyle = '#F2F2F0'; roundRect(c, 0, 0, cw, 74 * U, [22 * U, 22 * U, 0, 0]); c.fill();
   ['#FF5F57', '#FEBC2E', '#28C840'].forEach((col, i) => { c.fillStyle = col; c.beginPath(); c.arc(pad + i * 28 * U, 37 * U, 8 * U, 0, Math.PI * 2); c.fill(); });
@@ -648,8 +665,9 @@ SCENES.logos = function (g, t, b) {
   // every item shows: its real mark, the mark of a brand in its words, else a white tile with its name (10.12: items
   // with no mark were dropped and the card stood empty)
   const markOf = it => logoOf(it.logo || it.text) || brandIn(it.text);
-  const items = (b.items || []).filter(it => it.text || it.logo), n = items.length, cols = n <= 3 ? n : n === 4 ? 2 : 3, rows = Math.ceil(n / cols);
-  const ts = (n <= 3 ? 200 : 170) * U, gap = 70 * U, gh = b.group ? 130 * U : 0;
+  const items = (b.items || []).filter(it => it.text || it.logo), n = items.length, cols = n <= 4 ? n : 3, rows = Math.ceil(n / cols);
+  // four in one row, as three are (Lera 12.12: a 2 x 2 grid came out small next to the row of three)
+  const ts = (n <= 3 ? 200 : n === 4 ? 185 : 170) * U, gap = (n === 4 ? 45 : 70) * U, gh = b.group ? 130 * U : 0;
   const cw = cols * ts + (cols - 1) * gap + 60 * U + (b.group ? 60 * U : 0), ch = rows * (ts + 70 * U) + (rows - 1) * 30 * U + 40 * U + gh + (b.group ? 40 * U : 0), c = clear(L.card);
   c.clearRect(0, 0, cw, ch);
   // group: {at, label}: the tiles draw together into one frame and a label lands under it ("the harness" around the models)
@@ -661,9 +679,13 @@ SCENES.logos = function (g, t, b) {
       c.translate(cw / 2, fh + 70 * U); c.scale(lk, lk); c.fillStyle = MARK(); roundRect(c, -lw / 2, -36 * U, lw, 72 * U, 36 * U); c.fill();
       c.fillStyle = C.ink; c.textAlign = 'center'; c.textBaseline = 'middle'; txt(c, b.group.label, 0, 2 * U); c.restore(); } }
   }
+  // one row: the tiles that are in stay centred and make room as the next one lands (not a gap where it will be)
+  const inRow = rows === 1 && !b.group ? items.reduce((s2, it, i) => s2 + eIO(clamp(prog(t, (it.at ?? (b.start + .3 + i * .4)) - .1, .45))), 0) : n, shift = (n - inRow) * (ts + gap) / 2;
   items.forEach((it, i) => {
     const a = it.at ?? (b.start + .3 + i * .4), k = prog(t, a - .1, .45); if (k <= 0) return;
-    let x = 30 * U + ox + (i % cols) * (ts + gap) + ts / 2, y = 20 * U + oy + Math.floor(i / cols) * (ts + 100 * U) + ts / 2; const s = eBack(clamp(k)) * (1 - .1 * gk);
+    // a short last row (five: three and two) sits in the middle, not under the left tiles (Lera 12.12)
+    const lastRow = Math.floor(i / cols) === rows - 1 && rows > 1 ? (cols - (n - (rows - 1) * cols)) * (ts + gap) / 2 : 0;
+    let x = 30 * U + ox + (i % cols) * (ts + gap) + ts / 2 + shift + lastRow, y = 20 * U + oy + Math.floor(i / cols) * (ts + 100 * U) + ts / 2; const s = eBack(clamp(k)) * (1 - .1 * gk);
     if (gk) { const mx = cw / 2, my = (ch - gh) / 2; x = mx + (x - mx) * (1 - .14 * gk); y = my + (y - my) * (1 - .14 * gk); }
     c.save(); c.globalAlpha = clamp(k * 2); c.translate(x, y); c.scale(s, s);
     const mk = markOf(it), name = it.text || (mk && mk.title) || '';
@@ -738,14 +760,25 @@ SCENES.swap = function (g, t, b) {
 SCENES.article = function (g, t, b) {
   stage(g, t, b);
   if (LERA() && b.quote_text && b.look !== 'shot') return leraArticle(g, t, { ...b, quoted: !!b.speaker });   // the page's own words (checked on the page): in quotes; set as text, lit as it is read
-  const hi = b.head_img && IMG[b.head_img], qi = b.quote_img && IMG[b.quote_img]; if (!qi) return;
-  const cw = CW * .9, pad = 36 * U, iw = cw - pad * 2;
+  const hi = b.head_img && !blankImg(IMG[b.head_img]) && IMG[b.head_img], qi = b.quote_img && IMG[b.quote_img]; if (!qi) return;
+  // as wide as the frame allows, like a post (Lera 12.12: "make this screenshot wider, the text bigger")
+  const cw = CW * .96, pad = 26 * U, iw = cw - pad * 2;
+  const ti = b.top_img && !blankImg(IMG[b.top_img]) && IMG[b.top_img], th = ti ? iw * ti.height / ti.width : 0;   // the site's own bar (its logo)
   const hh = hi ? Math.min(iw * hi.height / hi.width, 260 * U) : 0, hw = hi ? hh * hi.width / hi.height : 0, qh = iw * qi.height / qi.width;
-  const ch = pad + 44 * U + (hh ? hh + 22 * U : 0) + qh + pad, c = clear(L.card);
+  // the page's address on top, as a browser shows it (Lera 12.12: "we should see the site it's from, not a shot of
+  // text"): the site's own mark and its domain in an address bar, then its headline and the quoted paragraph
+  const barH = 64 * U, ch = pad + barH + 26 * U + (th ? th + 22 * U : 0) + (hh ? hh + 22 * U : 0) + qh + pad, c = clear(L.card);
   cardBase(c, cw, ch, { r: 24 * U });
-  c.fillStyle = C.mute; c.font = font(26 * U, 700); c.textAlign = 'left'; c.textBaseline = 'middle';
-  txt(c, String(b.site || '').toUpperCase(), pad, pad + 16 * U);
-  let y = pad + 44 * U;
+  let host = ''; try { host = new URL(b.url).hostname.replace(/^www\./, ''); } catch { host = String(b.site || ''); }
+  c.fillStyle = '#F1F1EF'; roundRect(c, pad, pad, iw, barH, barH / 2); c.fill();
+  const lg = logoOf(b.site) || logoOf(host); let bx = pad + 26 * U;
+  if (lg) { drawLogoTile(c, lg, bx + 17 * U, pad + barH / 2, 34 * U, { flat: true }); bx += 48 * U; }
+  else { c.strokeStyle = C.mute; c.lineWidth = 3 * U; roundRect(c, bx + 4 * U, pad + barH / 2 - 4 * U, 18 * U, 14 * U, 3 * U); c.stroke();
+    c.beginPath(); c.arc(bx + 13 * U, pad + barH / 2 - 4 * U, 6 * U, Math.PI, 0); c.stroke(); bx += 36 * U; }   // a padlock when the site has no mark
+  c.fillStyle = C.ink; c.font = font(28 * U, 700); c.textAlign = 'left'; c.textBaseline = 'middle';
+  txt(c, host, bx, pad + barH / 2 + 1 * U);
+  let y = pad + barH + 26 * U;
+  if (ti) { c.save(); roundRect(c, pad, y, iw, th, 12 * U); c.clip(); c.drawImage(ti, pad, y, iw, th); c.restore(); y += th + 22 * U; }
   if (hi) { c.drawImage(hi, pad, y, hw, hh); y += hh + 22 * U; }
   c.drawImage(qi, pad, y, iw, qh);
   gl3d(g, G => drawCard(G, L.card, cw, ch, pose(t, b, { flat: true })));

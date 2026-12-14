@@ -27,6 +27,8 @@ small script that finds phrases in `words.json`, never guess times).
   card. Both keep the whole frame on screen: no shrunken or cropped screens, no dark gaps. Older names (`whip`,
   `slide`, `push3d`) play as `blur`. Set `in` / `out` only to force one.
 - **Framing is never a tight face crop**: `zoom` is capped at 1.24. Framing cuts within 1.2 s of a card are dropped.
+- **Numbers are digits** on cards and headers ("4", "25", "200", "3 million"), whatever the plan writes; words
+  from a real source (posts, pages, quotes, code, chats) and the captions stay as written.
 - **Text never leaves the frame**: titles, items and words shrink to fit; `render.mjs --check` lists any that still do.
 - **The last item of a card stays readable**: a card runs at least 1.6 s (+ a little per character) past its last item;
   a `quote` until its last word is said + 0.5 s (and no longer). A `title` is not stretched into the next sentence: `hold.py` puts a
@@ -37,9 +39,9 @@ small script that finds phrases in `words.json`, never guess times).
 
 - **Style**: `"style"` names a look in `styles/` (`clean`, the default, when left out). Read its `rules` file before
   planning. A brand kit goes on top of the style.
-- **Never overload a 9:16 frame** (Nerd 2026-12-01): captions are always on over the presenter, word plates and the
-  headline included; they hide only under full-screen beats (cards, mind map, bars, screens, a photo or clip with its
-  own caption plate) and under a callout. Plates and captions take separate zones: captions at ~0.7 of the height, a
+- **Never overload a 9:16 frame** (Nerd 2026-12-01): captions are always on (Lera 11.12: under every scene too), word
+  plates and the headline included; they step aside only for what prints the spoken words itself (`punch`, `say`, a
+  callout). Plates and captions take separate zones: captions at ~0.7 of the height, a
   plate (or the headline) in the zone above the head, under the platform's top bar, sized to the room the head leaves
   (the camera stays at most 1.12 close while a plate is up). A `words` beat shows one plate at a time, each line
   replacing the one before: at most one plate + captions in frame. Plan vertical `words` with short lines (1–4 words),
@@ -55,7 +57,10 @@ without `|` is the boxed line alone; without `head` the card's title is used), t
 building as it is said, and the **presenter** in a rounded 16:9 window at the bottom with the captions as a black pill
 above it. Stacked beats that touch hand over inside the middle tier: header and window stay. Every card type stacks
 except `title`, `quote`, `photo`, `video`, `split`, `endscreen`; `stack: false` on a beat (or `"stack": false` on the
-plan) keeps it full-screen.
+plan) keeps it full-screen. The presenter in the window is framed from the face's size in the take: a wide take is
+pushed in until the face is about half the window, a take already shot close stays as it is. `"window": {"zoom": 1.2}`
+on the plan changes it for every split at once, relative to that framing (1.0 = as framed, 1.2 = a bit closer, 0.85 =
+a bit wider; a note like "zoom me in a bit on the split screens" is ~1.2).
 
 Choose each card by the idea it shows: `references/visuals.md` (intents, signals, best cards) and `scripts/pick_visuals.py`. Brands named in the words get their real logos (`page/logos.js`: ~250 marks from Simple Icons plus Slack, LinkedIn, Microsoft, ChatGPT drawn).
 
@@ -81,7 +86,8 @@ illustrative bars | 37-38 `say` | 38-41 the last line as `punch`.
   product's interface or a hook card (`big` with `kicker` {text, logo}: the subject's own mark and line, the key thing
   as `text` on the tile, `label` on the lime band; no header). The word stays whole: no `crack` in her look (Nerd
   11.12, references/taste.md: the effect breaks the word instead of setting it big).
-- **Taste**: references/taste.md (Nerd's weak/strong pairs and the Hallmark rules) decides which card fits a sentence.
+- **Taste**: references/taste.md (Lera's verdicts with their pictures, Nerd's weak/strong pairs and the Hallmark rules)
+  decides which card fits a sentence.
 - **Effects only by the words**: `stamp`, `strike` and a struck before-row need `cue_word`, the word said
   there that calls for it (checked). Nothing decorative.
 - **Pace**: a card is up 2-7 s (an article up to 9 s, a post up to 13 s while it is talked about), ~4 s on average (checked 2.5-5.5); inside it something lands every
@@ -94,7 +100,7 @@ illustrative bars | 37-38 `say` | 38-41 the last line as `punch`.
   `mark_at` (scripts/mark_posts.py shoots X's embed again with them marked); each article quote is its own beat, set
   as text under the source's mark, name and date, lit word by word as she reads it (else its `mark`).
 - **Specifics only**: `list` rows of the named things with the hero row; `big` with `unit`, `icon`, `source`,
-  `stamp`; a contrast without real numbers is `meter` with `values: false`; products and apps as their interfaces
+  `stamp`; no `meter`/`bars` without real numbers (Lera 12.12: illustrative bars say nothing); products and apps as their interfaces
   (`chat`, `code`, `browser`, `notify`); at least two live scenes (one in a short video), at most four (the ideas that move, written for this video; Nerd 11.12); every card fits its sentence (a name, a number, the thing said; a warning, not a rule: an image of the idea is fine); no stickers, no light leaks.
 
 ### Changing the header on a held card
@@ -115,7 +121,7 @@ sentence shows its lines one after another as they are said, never two or three 
 
 | type | fields | looks like |
 |---|---|---|
-| `code` | `title?`, `lines: [{text, at, out?}]` (`out`: a printed line, green), `terminal?: true` (a terminal: `$` prompts), `logo?`, `run?: {at, dur?, label?}`, `result?: {text, at}` | a dark editor typing its lines, a run bar, a result toast |
+| `code` | `title?`, `lines: [{text, at, out?, del?, add?}]` (`out`: a printed line, green; `del` / `add`: a diff - the removed line on red, struck when the first added line lands, the added one on green: a change of wording shown as a picture), `terminal?: true` (a terminal: `$` prompts), `logo?`, `run?: {at, dur?, label?}`, `result?: {text, at}` | a dark editor typing its lines, a run bar, a result toast |
 | `notify` | `items: [{app, text, at, when?}]`, `time?` ("9:41"), `date?`, `badge?` | notifications landing one by one, newest on top, the app's own colour |
 | `cards` | `items: [{title, sub?, at, color?}]` | a deck of coloured cards "1 / 3", each new one on top with a tick |
 | `meter` | `title?`, `bars: [{label, value 0..1, at, dur?, display?, note?, color?}]`, `values?: false` (bars only: an illustration with no real numbers; in the Clean stack drawn in ink, the `hero` bar (index, default 0) dark, the rest lime, marked `tag` (default "illustrative"), never red) | labelled bars that fill; past 90 % red (memory, budget, progress) |
@@ -213,9 +219,20 @@ Without a brand: Bricolage Grotesque (titles), Inter (text), Playfair Display 80
 
 ## `captions`
 
-Drawn only in 9:16 unless `"enabled": true`. 2–3 words per line, bold white with a dark outline, the spoken word
-lime, at `y` (0.7) of the height. Hidden over full-screen text beats (cards, screens) and callouts; shown over the
-presenter (word plates and the headline included: they sit above the head) and over photos / clips without a caption.
+Drawn only in 9:16 unless `"enabled": true`. One line at a time, bold white, the spoken word lit, at `y` (0.7) of the
+height over the presenter (word plates and the headline included: they sit above the head). On a stacked card they
+are the black pill above the presenter's window; on any other full-screen scene (a post on its own screen, a title, a
+quote) the same pill low in the frame (Lera 11.12: captions are never hidden by a rule). They step aside only for
+`punch`, `say` and callouts, which print the words themselves. `captions: true / false` on a beat, or
+`captions.show` / `captions.hide` (`[{start, end}]`), turn them on or off there whatever the default.
+
+Line breaks: a line never runs across the end of a sentence, a clause mark (, ; : —) or a pause; a longer phrase
+splits into even lines of up to `words` (3) words and about `chars` (20) letters, never ending on a small word ("the",
+"to", "of"), never one word alone, "3 to 10" kept together (edit.py `caption_lines` cuts the same lines).
+
+Fixes for a revision (the voice is not touched): `"breaks": [t, ...]` starts a new caption line at the word said at t
+(a line that ran into the next sentence); `"joins": [t, ...]` keeps the word said at t on the line before; `"edits": [{"from": t0, "to": t1, "text": "Do you check"}]` shows that text
+over the words said from t0 to t1 (a word the transcript got wrong, a doubled word).
 
 ## Pacing (from the references)
 

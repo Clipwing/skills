@@ -13,8 +13,8 @@ new types preferred.
 | **names apps / tools / platforms** | Gmail, Slack, Notion, YouTube, Claude… | `logos` (tiles), `apps`, `notify` (their notifications), `flow` with logos | text pills for a known brand |
 | **a process, a sequence of steps** | "first… then…", "step", "one by one", verbs in a row | `flow`, `list` (ticks land in turn), `roadmap`, `timer` (it takes long) | `bars` |
 | **slowness / waiting / speed** | slow, fast, wait, minutes, seconds, "takes" | `timer` (a clock running, or two racing), `flow` with a long chain, `big` ("10x faster") | `meter` |
-| **compares two options** | "instead of", "vs", "better than", "unlike" | `beforeafter`, `compare`, `bars` (two bars with numbers) | `list` |
-| **before → after, a change** | "used to… now", "went from… to", "rewritten" | `beforeafter` (with values), `big` with `strike`, `stat` trend | `meter` without numbers |
+| **compares two options** | "instead of", "vs", "better than", "unlike" | `bars` (two bars with numbers), `logos` / `apps` (the two products), `beforeafter` with values or logos | a `compare` or `list` of phrases |
+| **before → after, a change** | "used to… now", "went from… to", "rewritten" | `beforeafter` (with values or logos), `code` diff (a change of wording), `big` with `strike`, `stat` trend | two sentences, `meter` without numbers |
 | **a quantity, a share, capacity** | %, "full", "no space", "half", memory, budget | `meter` (fill to the limit), `donut`, `stat`, `big` | `list` |
 | **a number that impresses** | $, x, a count, "a million" | `big` (counts up), `stat` | anything with many words |
 | **code, automation, the AI does the work** | code, script, program, "writes", "runs", API | `code` (types, runs, result toast), `chat` (prompt → answer), `flow` | `meter` |
@@ -22,7 +22,7 @@ new types preferred.
 | **attention, feed, social signals** | views, likes, comments, followers, algorithm | `notify`, `phone`, `post`, `stat` | `table` |
 | **a site / a product page / search** | website, landing page, Google, "search for" | `browser` (URL typed, page lands), `search` | — |
 | **schedule, consistency, habit** | every week, daily, calendar, consistent | `calendar` (marks land on days, logos), `roadmap` | `bars` |
-| **advice, principles, a numbered set** | "be…", "three things", "rule", tips | `cards` (deck "1 / 3"), `list` | `meter` |
+| **advice, principles, a numbered set** | "be…", "three things", "rule", tips | the presenter, `say`, a `live` scene of the idea | `cards` or `list` of her phrases, `meter` |
 | **news, a statement by someone** | "announced", "tweeted", a company or a named person said, "people on X are saying", a launch | `tweet` (a real post, found by `find_tweets.py`), `browser` (the article headline) | `post` with made-up words |
 | **a ranking, many values** | "most", "top", several numbers | `bars`, `table` | — |
 | **a structure, parts of a whole** | "made of", "around", "parts", layers | `mindmap`, `apps` (hub and parts), `donut` | — |
@@ -32,6 +32,17 @@ new types preferred.
 | **a verdict, a label** | "better", "free", "new", "done", "fast" | `sticker` `stamp` over the presenter, `big` | a list |
 | **a claim, a new idea said to camera** | a short strong sentence that is not the last | `lockup` (creator), `punch` | a card that repeats it |
 | **a turn to a new part** | "so now", "here's the thing", "part two" | `inset` (creator), `title` (clean 16:9) | — |
+
+Pictures, not words (Lera 12.12)
+- A card is a picture: the real source (post, article, site), the product's interface (`chat`, `code`, `browser`,
+  `phone`, `notify`), real numbers (`big`, `stat`, `bars`, `donut`), logos (`logos`, `apps`, `flow` with logos) or a
+  scene that moves (`live`). Text cards that retell her sentence are not shown: a `list` / `cards` / `checklist` /
+  `compare` / `flow` of her phrases, a `beforeafter` of two sentences, `meter` or `bars` with no real numbers
+  ("illustrative"), a news outlet's logo in a chart standing in for its article (the article itself, or no card).
+- A `list` is for 3+ named things (products, people, places), each with its logo when it has one.
+- A change of wording (a prompt, a file, a policy, an instruction) is a `code` card as a diff: the old line
+  `del: true`, the new one `add: true`, the file's name as `title`.
+- Nothing to draw: no candidate. The presenter carries the idea, or a short line is a `say`.
 
 Every card must inform (Nerd 03.12)
 - It shows something the viewer did not just hear as words: the names, the numbers, the steps, the parts, a before
@@ -49,7 +60,7 @@ Rules of thumb
   `calendar` marks with `logo`). Write the brand's name as it is (`"Gmail"`, `"Google Sheets"`); unknown names fall
   back to a pill.
 - `meter` only for capacity or progress (a container that fills); never for "X is good at Y".
-- Vary: a 60 s reel uses at least 6 different card types.
+- Vary, but a picture always beats a new type: never a text card for variety's sake.
 
 ## Real posts (`tweet`)
 

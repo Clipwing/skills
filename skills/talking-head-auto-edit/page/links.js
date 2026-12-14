@@ -169,7 +169,7 @@ async function drawLinks(g, t, b) {
     if (fn) {
       // the graph fills the room between the header and the window (no empty band above her): measured once on the
       // card's finished frame, then scaled up (at most 1.45x) and centred
-      const f = FIT_OK.has(b.type) ? linksFit(b, fn, area) : null;
+      const f = FIT_OK.has(b.type) && !(b.type === 'article' && b.quote_img && IMG[b.quote_img]) ? linksFit(b, fn, area) : null;   // a real page fills the width as it is
       if (f) { g.translate(f.dx, f.dy); g.translate(area.x, area.y); g.scale(f.s, f.s); g.translate(-area.x, -area.y); }
       fn(g, t, b, area);
     }
@@ -250,9 +250,13 @@ function becomes(g, t, b, A, before, after) {
   if (lb) brand(g, 84, y, 86, logoName(before), kb, { fade: t >= at }); else node(g, 84, y, 92, nameOf(before), 'dash', kb, { size: 15 });
   link(g, 84, y, 322, y, 46, 54, kLink(t, at), { hot: true, w: 4 });
   if (la) brand(g, 322, y, 104, logoName(after), ka, { ring: true }); else node(g, 322, y, 108, nameOf(after), 'hot', ka, { size: 16 });
-  arrive(g, kb, () => { if (lb) lab(g, nameOf(before), 84, y + 62, { size: 15, bold: true, color: P.mut, maxW: 150 }); if (before.label) lab(g, before.label, 84, y + 82, { size: 13, color: P.mut, maxW: 150 }); });
-  arrive(g, ka, () => { if (la) lab(g, nameOf(after), 322, y + 70, { size: 16, bold: true, maxW: 150 }); if (after.label) lab(g, after.label, 322, y + 90, { size: 13, color: P.mut, maxW: 150 }); });
-  if (b.badge || after.value) arrive(g, kIn(t, at + .2), () => lab(g, b.badge || after.value, 203, y - 22, { size: 14, color: P.hot, bold: true }));
+  // the value each side is about ("4", "$20", "3 s") big under it (Lera 12.12, "strange slides: said what?": the values were never drawn)
+  const vb = before.value != null && String(before.value).trim() ? String(before.value).trim() : '', va = after.value != null && String(after.value).trim() ? String(after.value).trim() : '';
+  arrive(g, kb, () => { let yy = y + (lb ? 62 : 58); if (lb) { lab(g, nameOf(before), 84, yy, { size: 15, bold: true, color: P.mut, maxW: 150 }); yy += 20; }
+    if (vb) { lab(g, vb, 84, yy + 10, { size: 30, bold: true, color: P.mut, maxW: 150 }); yy += 34; } if (before.label) lab(g, before.label, 84, yy, { size: 13, color: P.mut, maxW: 150 }); });
+  arrive(g, ka, () => { let yy = y + (la ? 70 : 64); if (la) { lab(g, nameOf(after), 322, yy, { size: 16, bold: true, maxW: 150 }); yy += 20; }
+    if (va) { lab(g, va, 322, yy + 10, { size: 30, bold: true, color: P.hot, maxW: 150 }); yy += 34; } if (after.label) lab(g, after.label, 322, yy, { size: 13, color: P.mut, maxW: 150 }); });
+  if (b.badge) arrive(g, kIn(t, at + .2), () => lab(g, b.badge, 203, y - 22, { size: 14, color: P.hot, bold: true }));
 }
 LK.beforeafter = (g, t, b, A) => becomes(g, t, b, A, b.before || {}, b.after || {});
 LK.swap = (g, t, b, A) => becomes(g, t, b, A, { text: b.old, logo: b.old, at: b.start + .2 }, { text: b.new, logo: b.new, at: b.at, label: b.badge });
@@ -313,17 +317,49 @@ function quoteBlock(g, t, b, A, words, who, whoSub, whoLogo) {
   const top = A.y + 56, { ls, sz } = lines(g, '“' + tx + '”', 300, 25, true, Math.max(3, Math.floor((A.h - 60) / 29)));
   link(g, 40, A.y + 20, 40, Math.min(A.y + A.h - 4, top + ls.length * sz * 1.18), 26, 0, kLink(t, b.start + .2), { arrow: true });
   const toks = ls.join(' ').split(' '), times = typeof quoteTimes === 'function' ? quoteTimes(b, toks) : null;
+  // `mark`: the phrase where it stands is the one coral thing on the card once it is said (Lera 12.12: the phrase, never
+  // each of its words wherever it comes)
+  const nm = w => String(w).toLowerCase().replace(/[^a-z0-9']/g, ''), mw = String(b.mark || '').split(/\s+/).map(nm).filter(Boolean);
+  let m0 = -1; if (mw.length) for (let i = 0; i + mw.length <= toks.length && m0 < 0; i++) if (mw.every((w, j) => nm(toks[i + j]) === w)) m0 = i;
+  const inMark = i => m0 >= 0 && i >= m0 && i < m0 + mw.length;
   let wi = 0; g.save(); g.font = HF(sz); g.textAlign = 'left'; g.textBaseline = 'middle';
   ls.forEach((ln, li) => {
     let x = 66; const y = top + li * sz * 1.18 + sz * .5;
     for (const w of ln.split(' ')) {
       const when = times ? times[wi] : lerp(b.start + .3, b.end - .6, wi / Math.max(1, toks.length - 1)), lit = t >= when;
-      g.globalAlpha = kIn(t, b.start + .25); g.fillStyle = lit ? P.tx : P.mut; txt(g, w, x, y); x += g.measureText(w + ' ').width; wi++;
+      g.globalAlpha = kIn(t, b.start + .25); g.fillStyle = lit ? (inMark(wi) ? P.hot : P.tx) : P.mut; txt(g, w, x, y); x += g.measureText(w + ' ').width; wi++;
     }
   });
   g.restore();
 }
-LK.article = (g, t, b, A) => quoteBlock(g, t, b, A, b.quote_text || b.title || '', b.speaker || b.site || '', [b.speaker ? b.site : '', b.date].filter(Boolean).join(', '), b.site);
+// article: the real page, as Lera's look shows it (12.12, references/taste.md good-article-real-page: "we should see the
+// site it's from, not a shot of text"): a white page under its address (the site's mark and domain), the site's own top
+// bar, its headline picture, and the paragraph shot from the page with the quote on the marker; read at a line a
+// second like a post when it is taller than the space. A page that could not be shot: its quote, lit as it is read
+LK.article = (g, t, b, A) => {
+  const qi = b.quote_img && IMG[b.quote_img];
+  if (!qi || blankImg(qi)) return quoteBlock(g, t, b, A, b.quote_text || b.title || '', b.speaker || b.site || '', [b.speaker ? b.site : '', b.date].filter(Boolean).join(', '), b.site);
+  const ti = b.top_img && !blankImg(IMG[b.top_img]) && IMG[b.top_img], hi = b.head_img && !blankImg(IMG[b.head_img]) && IMG[b.head_img];
+  const x = 22, w = 361, pad = 10, iw = w - pad * 2, barH = 26, top = A.y + 4, maxH = A.h - 8;
+  const th = ti ? iw * ti.height / ti.width : 0, hh = hi ? Math.min(iw * hi.height / hi.width, 120) : 0, qh = iw * qi.height / qi.width;
+  const h = pad + barH + 10 + (th ? th + 8 : 0) + (hh ? hh + 8 : 0) + qh + pad, shown = Math.min(h, maxH);
+  const hold = 2.2, run = Math.max(0, t - b.start - hold), scroll = h > maxH ? Math.min(h - maxH, 20 * (run - .5 * Math.min(run, 1))) : 0;
+  let host = ''; try { host = new URL(b.url).hostname.replace(/^www\./, ''); } catch { host = String(b.site || ''); }
+  const k = kIn(t, b.start + .05);
+  g.save(); g.globalAlpha *= k; g.translate(0, (1 - k) * 3);
+  g.beginPath(); roundRect(g, x, top, w, shown, 14); g.clip();
+  g.fillStyle = '#fff'; g.fillRect(x, top, w, shown);
+  g.translate(0, -scroll); let y = top + pad;
+  g.fillStyle = '#F1F1EF'; roundRect(g, x + pad, y, iw, barH, barH / 2); g.fill();
+  const lg = logoOf(b.site) || logoOf(host); let bx = x + pad + 10;
+  if (lg) { drawLogoMark(g, lg, bx, y + barH / 2 - 7, 14); bx += 20; }
+  g.fillStyle = '#121212'; g.font = BF(12, 700); g.textAlign = 'left'; g.textBaseline = 'middle'; txt(g, host, bx, y + barH / 2 + .5);
+  y += barH + 10;
+  if (ti) { g.drawImage(ti, x + pad, y, iw, th); y += th + 8; }
+  if (hi) { g.save(); g.beginPath(); roundRect(g, x + pad, y, iw, hh, 8); g.clip(); const s2 = Math.max(iw / hi.width, hh / hi.height); g.drawImage(hi, x + pad + (iw - hi.width * s2) / 2, y + (hh - hi.height * s2) / 2, hi.width * s2, hi.height * s2); g.restore(); y += hh + 8; }
+  g.drawImage(qi, x + pad, y, iw, qh);
+  g.restore();
+};
 LK.quote = (g, t, b, A) => quoteBlock(g, t, b, A, b.text || '', b.speaker || '', '', b.speaker);
 // a real post: X's own shot of it (dark, as on X), full width, nothing drawn around it (Lera 12.12: "a real tweet",
 // our author circle and thread around it looked strange). It is read, never flicked through (Nerd 14.12: the whole
@@ -365,10 +401,16 @@ LK.code = (g, t, b, A) => {
   const k = kIn(t, b.start + .05);
   g.save(); g.globalAlpha *= k; g.fillStyle = P.deep; roundRect(g, 22, A.y + 4, 361, ph, 14); g.fill(); g.restore();
   g.save(); g.font = `500 15px ui-monospace, Menlo, monospace`; g.textAlign = 'left'; g.textBaseline = 'middle';
+  const addAt = (ls.find(l => l.add) || {}).at;
   ls.forEach((l, i) => {
-    const at = atOf(b, l, i, .6), s = String(l.text || ''), n = Math.floor(s.length * clamp((t - at) / Math.max(.3, s.length * .03)));
-    if (t < at) return; g.fillStyle = l.out ? P.mut : P.tx; g.globalAlpha = k;
-    txt(g, (b.terminal && !l.out ? '$ ' : '') + s.slice(0, n), 38, A.y + 4 + 13 + i * lh + lh / 2 - 4);
+    const at = l.del ? b.start : atOf(b, l, i, .6), s = String(l.text || ''), n = l.del ? s.length : Math.floor(s.length * clamp((t - at) / Math.max(.3, s.length * .03)));
+    if (t < at - .05) return; const y = A.y + 4 + 13 + i * lh + lh / 2 - 4;
+    g.globalAlpha = k;
+    if (l.del || l.add) { g.fillStyle = l.del ? 'rgba(240,127,95,.22)' : 'rgba(234,242,239,.14)'; g.fillRect(26, y - lh / 2 + 1, 353, lh - 2);
+      g.fillStyle = l.del ? P.hot : P.tx; txt(g, l.del ? '−' : '+', 28, y); }
+    g.fillStyle = l.out ? P.mut : P.tx;
+    const shown = (b.terminal && !l.out ? '$ ' : '') + s.slice(0, n); txt(g, shown, 38, y);
+    if (l.del && addAt != null) { const kk = eIO(prog(t, addAt - .1, .35)); if (kk > 0) { g.fillStyle = P.hot; g.fillRect(38, y + 1, g.measureText(shown).width * kk, 2); } }
   });
   g.restore();
   if (b.result) { const at = b.result.at ?? b.end - 1.2; link(g, 202, A.y + 4 + ph, 202, A.y + ph + 46, 0, 18, kLink(t, at), { hot: true }); pill(g, 202, A.y + ph + 62, b.result.text || '', 'hot', kIn(t, at + .2)); }
@@ -501,7 +543,7 @@ LK.search = (g, t, b, A) => {
 LK.poll = (g, t, b, A) => {
   const P = LP(), op = (b.options || []).slice(0, 3), n = op.length || 1, maxV = Math.max(...op.map(o => Number(o.value) || 0), 1), win = op.findIndex(o => (Number(o.value) || 0) === maxV);
   node(g, 202, A.y + 30, 50, '?', 'fill', kIn(t, b.start + .05), { size: 22 });
-  const reveal = b.reveal ?? b.start + 1.2;
+  const reveal = typeof b.reveal === 'number' ? b.reveal : b.start + 1.2;   // reveal: false is no time (12.12)
   op.forEach((o, i) => {
     const x = n === 1 ? 202 : 60 + i * (284 / (n - 1)), y = A.y + A.h * .66, at = atOf(b, o, i, .5), d = 46 + 40 * (Number(o.value) || 0) / maxV * eOut(prog(t, reveal, .6));
     link(g, 202, A.y + 30, x, y, 25, d / 2, kLink(t, at), { hot: i === win && t >= reveal });

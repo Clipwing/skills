@@ -60,7 +60,8 @@ function uiChat(g, t, b) {
 const KW = /\b(const|let|var|await|async|for|of|in|return|function|import|from|if|else|def|class|new|export)\b/g;
 function uiCode(g, t, b) {
   const w = UIW(), pad = 36 * U, fs = 31 * U, lh = fs * 1.55, c = clear(L.card), term = !!b.terminal;
-  const lines = (b.lines || []).map((l, i) => ({ text: String(l.text ?? l), at: l.at ?? (b.start + .3 + i * .7), out: !!l.out }));
+  const lines = (b.lines || []).map((l, i) => ({ text: String(l.text ?? l), at: l.del ? b.start : (l.at ?? (b.start + .3 + i * .7)), out: !!l.out, del: !!l.del, add: !!l.add }));
+  const addAt = (lines.find(l => l.add) || {}).at;
   c.font = `600 ${Math.round(fs)}px ${UIMONO}`;
   const maxW = w - pad * 2 - (term ? 30 * U : 56 * U), rows = lines.map(l => ({ ...l, parts: wrapWords(c, l.text, maxW) }));
   const barH = 74 * U, runH = b.run ? 76 * U : 0, nRows = rows.reduce((a, r) => a + r.parts.length, 0), ch = barH + 30 * U + nRows * lh + runH + 30 * U;
@@ -68,25 +69,29 @@ function uiCode(g, t, b) {
   appBar(c, w, b.title || (term ? 'Terminal' : 'main.ts'), b.logo, true);
   let y = barH + 30 * U, ln = 0;
   rows.forEach(r => {
-    const dur = Math.min(1.1, r.text.length * .03), typed = Math.floor(r.text.length * clamp((t - r.at) / dur));
+    const dur = Math.min(1.1, r.text.length * .03), typed = r.del ? r.text.length : Math.floor(r.text.length * clamp((t - r.at) / dur));   // a removed line was there already
     r.parts.forEach(part => {
       ln++;
       const from = r.parts.slice(0, r.parts.indexOf(part)).join(' ').length + (r.parts.indexOf(part) ? 1 : 0), vis = part.slice(0, Math.max(0, typed - from));
       c.font = `600 ${Math.round(fs)}px ${UIMONO}`; c.textBaseline = 'alphabetic';
-      if (!term) { c.fillStyle = 'rgba(255,255,255,.22)'; c.textAlign = 'right'; txt(c, String(ln), pad + 30 * U, y + fs); }
+      // a change, as a diff shows it (Lera 12.12: a wording change as a picture, not two lines of text): the removed
+      // line on red, struck once the new one lands; the added line on green
+      if (r.del || (r.add && t >= r.at - .05)) { c.fillStyle = r.del ? 'rgba(255,95,87,.22)' : 'rgba(40,200,64,.22)'; c.fillRect(pad * .4, y - lh * .12, w - pad * .8, lh); }
+      if (!term && !(r.add && t < r.at - .05)) { c.fillStyle = r.del ? '#FF8A84' : r.add ? '#7EE08F' : 'rgba(255,255,255,.22)'; c.textAlign = 'right'; txt(c, r.del ? '−' : r.add ? '+' : String(ln), pad + 30 * U, y + fs); }
       const x0 = pad + (term ? 0 : 56 * U);
       if (term && part === r.parts[0] && !r.out && t >= r.at - .05) { c.fillStyle = MARK(); c.textAlign = 'left'; txt(c, '$', x0, y + fs); }
       const tx = x0 + (term ? 30 * U : 0);
       if (vis) {   // keywords in lime, strings warm, the rest light
         let x = tx; c.textAlign = 'left';
         for (const tok of vis.split(/(\s+|"[^"]*"?|'[^']*'?)/).filter(s => s !== undefined && s !== '')) {
-          c.fillStyle = r.out ? '#9BE39B' : /^["']/.test(tok) ? '#F7B267' : KW.test(tok) ? MARK() : '#E8E6E1'; KW.lastIndex = 0;
+          c.fillStyle = r.del ? '#FFB3AE' : r.add ? '#BFF5C8' : r.out ? '#9BE39B' : /^["']/.test(tok) ? '#F7B267' : KW.test(tok) ? MARK() : '#E8E6E1'; KW.lastIndex = 0;
           txt(c, tok, x, y + fs); x += c.measureText(tok).width;
         }
       }
       if (t >= r.at && typed < r.text.length && typed >= from && typed <= from + part.length) {   // the caret
         const cx = tx + c.measureText(vis).width + 3 * U; c.fillStyle = MARK(); c.fillRect(cx, y + fs * .1, 4 * U, fs * 1.05);
       }
+      if (r.del && addAt != null && vis) { const k = eIO(prog(t, addAt - .1, .35)); if (k > 0) { c.fillStyle = '#FF8A84'; c.fillRect(tx, y + fs * .62, c.measureText(vis).width * k, 3 * U); } }
       y += lh;
     });
   });
@@ -183,7 +188,7 @@ function uiTable(g, t, b) {
 // `shot` (site_shots.py: the site's own page, shot on the Mac) scrolls slowly under the bar; with no shot the page's
 // headline and sub are drawn large instead
 function uiBrowser(g, t, b) {
-  const w = UIW(), c = clear(L.card), im = b.shot && IMG[b.shot], barH = 92 * U, viewH = im ? Math.min(w * 1.05, im.height * (w / im.width)) : 420 * U, ch = barH + viewH;
+  const w = UIW(), c = clear(L.card), im = b.shot && IMG[b.shot], barH = 92 * U, viewH = im ? Math.min(w * (STK() ? 1.05 : .72), im.height * (w / im.width)) : 420 * U, ch = barH + viewH;   // full screen: clear of the captions
   c.fillStyle = '#fff'; roundRect(c, 0, 0, w, ch, 26 * U); c.fill();
   c.fillStyle = '#F2F1EE'; roundRect(c, 0, 0, w, barH, 26 * U); c.fill(); c.fillRect(0, barH - 26 * U, w, 26 * U);
   ['#FF5F57', '#FEBC2E', '#28C840'].forEach((col, i) => { c.fillStyle = col; c.beginPath(); c.arc(34 * U + i * 28 * U, barH / 2, 8 * U, 0, 7); c.fill(); });

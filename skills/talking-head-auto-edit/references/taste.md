@@ -1,9 +1,35 @@
-# Taste: which card for these words
+# Lera's verdicts (her look, 9:16)
 
-Read by the planner, the review and the live-scene writer (Lera's look, Clean 9:16). The rules below come from Nerd's
-side-by-side picks (11.12) and from Hallmark, an open skill against the defaults generated design falls into
-(github.com/Nutlope/hallmark, MIT, 04977e1), cut down to what holds for a card on a phone. Where they disagree with
-style.md or plan-format.md, those files win on the look; this file decides the choice.
+Her own words on real cards, with the still each was said about (references/taste/). A new verdict is added here, with
+its picture, instead of a new rule: the planner reads this page and the review looks at the pictures.
+
+## Bad
+
+- bad-beforeafter-sentences.jpg: a before/after of two sentences. "не показывать визуализации с помощью текста".
+- bad-beforeafter-labels.jpg: "Model counted / Reference said", labels in boxes. Text, not a picture.
+- bad-list-of-her-words.jpg: a list restating what she says. "вот это все хуйня тож".
+- bad-illustrative-meter.jpg: bars with no real numbers ("illustrative"). Says nothing.
+- bad-flow-of-words.jpg: "Labs: no name -> New York Times -> Elliptic curve", a chain of phrases with an outlet's logo
+  standing in for its article. "вот такую хуйню мне выдало вместо скриншота статьи".
+- bad-compare-of-words.jpg: "Human / AI agent" columns of phrases. "какаято хуйня".
+- bad-roadmap-of-words.jpg: "AI agent, Hidden block, GitLab CLI, Required Tooling" as checked steps. Rows of words.
+- bad-blank-browser.jpg: an empty browser frame. "какуюто хуйню нагенерило".
+- bad-home-page-as-wallpaper.jpg: a site's home page in tiny print while she talks about something on it, shown for 6 s
+  and again later. "слишком долго висит и он вроде бессмысленный".
+
+## Good
+
+- good-article-real-page.jpg: the real article page with its site's own bar and logo, the quote marked.
+- good-article-quote-marked.jpg: the article's headline and quote, only the quoted phrase on the marker.
+- good-page-shot.jpg: the paragraph shot from the real page, the quote on the marker.
+- good-real-post-marked.jpg: the real post, its key words on the marker.
+- good-logos-big.jpg: the products she names as their real logos, big, in one row.
+- good-code-diff.jpg: a change of wording as the file's diff: the old line struck, the new one added.
+
+## What they share
+
+A good card is the thing itself: the real page, the real post, the product's own screen, its logo, a real number.
+A bad card is her sentence typed into boxes. When a moment has nothing real to show, no card: she says it on camera.
 
 ## Nerd's pairs (11.12): the weak card, the strong card, and why
 
@@ -26,7 +52,7 @@ style.md or plan-format.md, those files win on the look; this file decides the c
    *A checklist holds things a viewer could check or do. When a source says a line, show the line itself, big, with
    who says it above.*
 
-## The rules
+## The rules (Nerd's pairs and Hallmark: github.com/Nutlope/hallmark, MIT, 04977e1)
 
 - **One idea a card, set big.** About 12 words on a card at most; the key thing is the biggest thing on it. Fullness
   comes from scale and real material, never from more words or more shapes.

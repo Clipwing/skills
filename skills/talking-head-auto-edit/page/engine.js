@@ -19,12 +19,12 @@ function buildBeats() {
   FULL = new Set(Object.keys(SCENES));
   // a text field given as {text, logo|domain} (10.12: an apps hub read "[object Object]"): its words, its mark aside
   const flat = b => { for (const k of ['center', 'title', 'label', 'via', 'head', 'text', 'kicker_text']) { const v = b[k]; if (v && typeof v === 'object' && !Array.isArray(v) && (v.text || v.name)) { b[k] = String(v.text || v.name); if (v.logo || v.domain) b[k + 'Logo'] = v.logo || v.text || v.name; } } return b; };
-  let beats = (PLAN.beats || []).map((b, i) => flat({ ...b, i })).filter(b => b.end > b.start).sort((a, b) => a.start - b.start);
+  let beats = (PLAN.beats || []).map((b, i) => flat({ ...beatDigits(b), i })).filter(b => b.end > b.start).sort((a, b) => a.start - b.start);
   const full = beats.filter(b => FULL.has(b.type));
   // the last thing a card says must stay readable: at least READ s after it lands (+ a little per character)
   const READ = 1.6;
   full.forEach(b => { if (TR_ALIAS[b.in]) b.in = TR_ALIAS[b.in]; if (TR_ALIAS[b.out]) b.out = TR_ALIAS[b.out]; });
-  if (['clean', 'links'].includes(PLAN.style || 'clean')) full.forEach(b => { for (const k of ['in', 'out']) if (b[k] === 'leak' || b[k] === 'flash') b[k] = 'cut'; });   // no leaks or flashes in clean
+  if (['clean', 'links'].includes(PLAN.style || 'clean')) full.forEach(b => { for (const k of ['in', 'out']) if (b[k] === 'leak' || b[k] === 'flash') b[k] = 'cut'; });   // no leaks or flashes in clean (and links)
   full.forEach((b, i) => {
     // a quote stays until its last word has been said and read (never into the next card). A title is not stretched
     // here: it must not hang while the presenter talks on; scripts/hold.py gives it a pause in the voice instead
@@ -159,22 +159,95 @@ function grain(g, t, amount) {
 
 // ------------------------------------------------------------------ captions (9:16 only by default)
 let CHUNKS = [];
+// A revision's fixes to the captions (Lera 11.12; the voice is not touched, edit.py caption_lines does the same):
+// `captions.edits` [{from, to, text}] show the person's words over the words said from `from` to `to`, and
+// `captions.breaks` [t] start a new line at the word said at t.
+function captionWords() {
+  let ws = WORDS.map(w => ({ ...w }));
+  for (const ed of PLAN.captions?.edits || []) {
+    const a = +ed.from, z = +ed.to, text = String(ed.text || '').split(/\s+/).filter(Boolean);
+    const inside = ws.filter(w => w.s >= a - .02 && w.s < z); if (!inside.length || !text.length) continue;
+    const s0 = inside[0].s, e0 = Math.max(...inside.map(w => w.e)), step = (e0 - s0) / text.length, at = ws.indexOf(inside[0]);
+    ws = [...ws.slice(0, at), ...text.map((t, k) => ({ w: t, s: s0 + k * step, e: s0 + (k + 1) * step - .02 })), ...ws.slice(at).filter(w => !inside.includes(w))];
+  }
+  return ws;
+}
+// Line breaks (Lera 11.12: "this should be on the next frame, it's not the same sentence"): a line never runs across
+// the end of a sentence, a clause mark (, ; : —), a pause or a break the plan asks for (`captions.breaks`: the times
+// of the words a new line starts on; `captions.joins`: the times of words that stay on the line before; edit.py
+// caption_lines cuts the same lines). A longer
+// phrase splits into even lines (`captions.words` words, about `captions.chars` letters), never ending on a small word
+// ("the", "to", "of"...) and never leaving one word alone.
+const WEAK = new Set(['a', 'an', 'the', 'to', 'of', 'and', 'or', 'but', 'nor', 'in', 'on', 'at', 'for', 'with', 'by', 'from', 'as', 'into', 'onto', 'about', 'than', 'that', 'this', 'these', 'those', 'is', 'are', 'was', 'were', 'be', 'been', 'my', 'your', 'our', 'their', 'his', 'her', 'its', 'i', 'we', 'you', 'they', 'he', 'she', 'it', 'not', 'no', 'so', 'if', 'very', 'just', 'will', 'can', 'would', 'could', 'has', 'have', 'had', 'do', 'does', 'did', 'whose', 'which', 'who', 'what', "it's", "i'm", "we're", "you're", "they're", "don't"]);
+const bare = w => String(w).toLowerCase().replace(/[^a-z0-9']/g, '');
+const num = w => /^[$€£]?\d/.test(String(w));
+const glued = (a, b) => (num(a) && /^(to|or|-|–|x|%|percent)$/i.test(bare(b) || b)) || (/^(to|or)$/i.test(bare(a)) && num(b));
+function splitPhrase(ws, max, maxCh) {
+  const len = w => String(w.w).length, n = ws.length;
+  if (n <= 1) return [ws];
+  const total = ws.reduce((a, w) => a + len(w), 0) + n - 1, lines = Math.max(Math.ceil(n / max), Math.ceil(total / maxCh)), ideal = total / lines;
+  const cost = (i, j) => {   // the words i..j-1 on one line
+    const k = j - i, ch = ws.slice(i, j).reduce((a, w) => a + len(w), 0) + k - 1;
+    if (k > max + 1 || (k > 1 && ch > maxCh + 4)) return 1e9;   // a line that wouldn't fit the width: never (a long word alone still may)
+    let c = (ch - ideal) ** 2 + (k > max ? 600 : 0) + Math.max(0, ch - maxCh) * 80;
+    if (j < n && WEAK.has(bare(ws[j - 1].w))) c += 500;   // a line never ends on a small word
+    if (j < n && glued(ws[j - 1].w, ws[j].w)) c += 800;   // nor splits "3 to 10", "$5 or $10"
+    if (j < n && ws[j]._join) c += 5000;                  // nor a word a note joins to the line before
+    if (k === 1 && n > 1) c += 400;                       // nor leaves one word alone
+    return c + 60;                                        // fewer lines, all else equal
+  };
+  const best = [0], from = [0];
+  for (let j = 1; j <= n; j++) { best[j] = Infinity; for (let i = Math.max(0, j - max - 1); i < j; i++) { const c = best[i] + cost(i, j); if (c < best[j]) { best[j] = c; from[j] = i; } } }
+  const out = []; for (let j = n; j > 0; j = from[j]) out.unshift(ws.slice(from[j], j));
+  return out;
+}
 function buildCaptions() {
-  const max = PLAN.captions?.words || 3; let cur = [];
-  const flush = () => { if (cur.length) CHUNKS.push({ s: cur[0].s, e: cur[cur.length - 1].e, words: cur }); cur = []; };
-  WORDS.forEach((w, i) => { const prev = WORDS[i - 1]; if (cur.length && (cur.length >= max || w.s - prev.e > .3 || /[.!?,;:]$/.test(prev.w))) flush(); cur.push(w); });
-  flush();
+  CHUNKS = [];
+  const max = PLAN.captions?.words || 3, maxCh = PLAN.captions?.chars || 20, CW = captionWords();
+  const near = t => { let k = -1, d = .3; CW.forEach((w, i) => { const x = Math.abs(w.s - t); if (x < d) { d = x; k = i; } }); return k; };
+  const breaks = new Set((PLAN.captions?.breaks || []).map(t => near(+t)).filter(i => i > 0));
+  const joins = new Set((PLAN.captions?.joins || []).map(t => near(+t)).filter(i => i > 0));
+  // the words a `say` prints itself are not captions too (Lera 12.12, "why do the captions repeat so often": the line
+  // before the say already showed "own research", then the say "research."); a note that turns captions on there wins
+  const says = BEATS.filter(b => b.type === 'say' && b.captions !== true);
+  const bySay = w => says.some(b => w.s >= b.start - .15 && w.s < b.end - .05) && capsForced(w.s) !== 'on';
+  const phrases = []; let cur = [];
+  CW.forEach((w, i) => {
+    if (bySay(w)) { if (cur.length) phrases.push(cur); cur = []; return; }
+    const prev = CW[i - 1], p = prev ? String(prev.w) : '';
+    const cut = prev && !joins.has(i) && (breaks.has(i) || /[.!?…]["'”’)\]]*$/.test(p) || /[,;:—–]["'”’)\]]*$/.test(p) || w.s - prev.e > .3);
+    if (cut && cur.length) { phrases.push(cur); cur = []; }
+    cur.push(joins.has(i) ? { ...w, _join: true } : w);
+  });
+  if (cur.length) phrases.push(cur);
+  for (const ph of phrases) for (const line of splitPhrase(ph, max, maxCh)) CHUNKS.push({ s: line[0].s, e: line[line.length - 1].e, words: line });
   CHUNKS.forEach((c, i) => { const n = CHUNKS[i + 1]; c.until = n ? Math.min(n.s, c.e + .35) : c.e + .4; });
 }
-// No overload of the composition (Nerd 01.12): captions hide while a full-screen beat is up (a card, a mind map, bars,
-// a screen, a photo or clip with its own caption plate) and under a callout or the subscribe button. In 9:16 they stay
-// on under word plates and the headline (Nerd 01.12, v2): those move up into the zone above the head (over.js), so a
-// plate and the captions never share a zone; at most one plate + captions are in frame.
-function textOnScreen(t, active) {
-  const cur = active.find(x => t >= x.start && t < x.end);
-  if (cur && (!['photo', 'video', 'image'].includes(cur.type) || cur.caption)) return true;
+// Captions are on under every scene (Lera 11.12: "there should be no such rule"): over the presenter they are the big
+// line; on a stacked card the pill above the presenter's window (stack.js); on any other full-screen scene the same
+// pill low in the frame, clear of the platform's bottom bar. They step aside only for what already prints the spoken
+// words (a `punch`, a `say`, a callout, the subscribe button). A note always wins: `captions.show` / `captions.hide`
+// ([{start, end}] in seconds) or `captions: true | false` on a beat turns them on or off there, whatever the default.
+function capsForced(t) {
+  const inSpan = x => x && t >= +x.start && t < +x.end;
+  if ((PLAN.captions?.hide || []).some(inSpan)) return 'off';
+  if ((PLAN.captions?.show || []).some(inSpan)) return 'on';
+  const b = BEATS.find(b => typeof b.captions === 'boolean' && t >= b.start && t < b.end);
+  return b ? (b.captions ? 'on' : 'off') : null;
+}
+// 'big' (the presenter's captions), 'pill' (low pill over a full-screen scene) or 'none' (a stacked card draws its own
+// pill, or the captions step aside)
+function captionMode(t, active) {
+  const forced = capsForced(t), cur = active.find(x => t >= x.start && t < x.end);
+  if (forced === 'off') return 'none';
+  if (cur) {
+    if (typeof isStack === 'function' && isStack(cur)) return 'none';
+    if (['photo', 'video', 'image'].includes(cur.type) && !cur.caption) return 'big';
+    return 'pill';
+  }
   const over = V ? ['callout', 'subscribe', 'punch', 'say'] : ['words', 'callout', 'subscribe', 'punch', 'say'];
-  return BEATS.some(b => !b._full && over.includes(b.type) && t >= b.start - .15 && t < b.end + .1);
+  const covered = BEATS.some(b => !b._full && over.includes(b.type) && t >= b.start - .15 && t < b.end + .1);
+  return covered && forced !== 'on' ? 'none' : 'big';
 }
 // the captions' line in 9:16: at captions.y (0.7) unless the face reaches it; then under the chin, at most 0.88
 // (Nerd 03.12: captions over Lera's mouth and chin)
@@ -247,7 +320,11 @@ async function seek(t) {
   // no light leaks or flashes in the clean look (Lera 08.12: she doesn't like them; one came back over a `say` 10.12)
   const noFlash = ['clean', 'links'].includes(PLAN.style || 'clean');
   for (const a of noFlash ? [] : PLAN.accents || []) { if (t >= a.t && t < a.t + (a.d || .6)) { const k = (t - a.t) / (a.d || .6); if (a.type === 'leak') lightLeak(ctx, k); if (a.type === 'flash') flash(ctx, Math.sin(Math.PI * k) * .9); } }
-  if (PLAN.captions?.enabled ?? V) captions(ctx, t, textOnScreen(t, active));
+  if (PLAN.captions?.enabled ?? V) {
+    const mode = captionMode(t, active);
+    if (mode === 'big') captions(ctx, t, false);
+    else if (mode === 'pill' && typeof pillCaption === 'function') pillCaption(ctx, t, V ? H - 470 * U : H * .9, V ? 46 : 34);
+  }
   if (PLAN.vfx?.intro === 'pixel') pixelIntro(ctx, t);   // the creator look's opening (creator.js)
   grain(ctx, t, PLAN.vfx?.grain ?? 0);   // off unless asked: the picture stays clean (Lera 2026-12-02)
   if (CHECK) {   // text that leaves the frame (or sits within 12 px of its edge) while it is readable
@@ -257,7 +334,7 @@ async function seek(t) {
 
 // ------------------------------------------------------------------ sound cues for real-sfx
 function buildCues() {
-  const cues = [], add = (t, type, extra = {}) => { if (t >= 0 && t < DUR) cues.push({ t: +t.toFixed(3), type, ...extra }); };
+  const cues = [], add = (t, type, extra = {}) => { if (typeof t === 'number' && t >= 0 && t < DUR) cues.push({ t: +t.toFixed(3), type, ...extra }); };
   if (PLAN.vfx?.intro === 'pixel') add(0, 'glitch', { g: .5 });
   for (const b of BEATS) {
     const din = TR[b.in] || 0;
@@ -364,7 +441,8 @@ async function loadBrand() {
       for (const s of [b.src, ...(b.srcs || [])]) if (s && ['image', 'photo'].includes(b.type) && !IMG[s]) IMG[s] = await loadImage('/assets/' + s);
       if (b.type === 'video' && b.src && !SEQ[b.src]) SEQ[b.src] = await loadJSON(`/assets/${b.src}/seq.json`, null);
       if (b.type === 'browser' && b.shot && !IMG[b.shot]) { try { IMG[b.shot] = await loadImage('/assets/' + b.shot); } catch { /* the drawn page */ } }
-      if (b.type === 'article') for (const s2 of [b.head_img, b.quote_img]) if (s2 && !IMG[s2]) { try { IMG[s2] = await loadImage('/assets/' + s2); } catch { /* no card */ } }
+      if (b.type === 'article') for (const s2 of [b.top_img, b.head_img, b.quote_img]) if (s2 && !IMG[s2]) { try { IMG[s2] = await loadImage('/assets/' + s2); } catch { /* no card */ } }
+      if (b.type === 'live') for (const s2 of b.images || []) if (s2 && !IMG[s2]) { try { IMG[s2] = await loadImage('/assets/' + s2); } catch { /* A.image gives false */ } }
       if (b.type === 'tweet') for (const q of (b.posts && b.posts.length ? b.posts : [b])) for (const s2 of [q.shot, q.shot_mark]) if (s2 && !IMG[s2]) { try { IMG[s2] = await loadImage('/assets/' + s2); } catch { /* drawn without it */ } }
     }
     for (const [w, fam] of [[800, SANS], [700, SANS], [600, SANS], [500, SANS], [700, SERIF]]) await document.fonts.load(font(40, w, fam));

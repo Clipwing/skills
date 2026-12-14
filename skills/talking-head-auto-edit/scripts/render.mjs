@@ -111,7 +111,7 @@ const out = resolve(A.out || join(WORK, `film-${ASPECT.replace(':', 'x')}.silent
 const probe = await open(), film = probe.film, FPS = Number(A.fps || film.fps || 30);
 const T0 = Number(A.from || 0), T1 = Math.min(Number(A.to || film.duration), film.duration);
 const F0 = Math.round(T0 * FPS), FRAMES = Math.round(T1 * FPS) - F0;   // whole frames: a piece lines up with the full film
-if (A.cues) writeFileSync(resolve(A.cues), JSON.stringify(film.cues, null, 1));
+if (A.cues) writeFileSync(resolve(A.cues), JSON.stringify(film.cues.filter(c => c.t < T1), null, 1));   // a film cut short (--to) has no sounds after its end
 const N = Math.max(1, Math.min(Number(A.workers || Math.max(1, Math.min(6, Math.floor(os.cpus().length / 2)))), Math.ceil(FRAMES / 90)));
 log(`${N} workers, ${FRAMES} frames at ${FPS} fps (${(T1 - T0).toFixed(1)} s), ${W * SCALE}x${H * SCALE}`);
 const tmp = join(dirname(out), `.parts-${ASPECT.replace(':', 'x')}`); rmSync(tmp, { recursive: true, force: true }); mkdirSync(tmp, { recursive: true });

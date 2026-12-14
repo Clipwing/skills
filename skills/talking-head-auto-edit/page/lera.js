@@ -82,23 +82,29 @@ function leraArticle(g, t, b) {
   }
   // the page's own headline as it looks on the site (shoot_page.mjs head.png), between the source line and the quote:
   // the article reads as the real page, not as text we typed (Nerd 10.12: "beautifully made articles")
-  const hi = b.head_img && IMG[b.head_img], hdH = hi ? Math.min(iw * hi.height / hi.width, 300 * U) + 26 * U : 0;
-  const lh = fs * 1.36, topH = ((b.site || b.date) ? 58 * U : 8 * U) + hdH, sayH = b.speaker ? lh : 0, ch = pad + topH + lines.length * lh + sayH + pad * .8;
+  const hi = b.head_img && !blankImg(IMG[b.head_img]) && IMG[b.head_img], hdH = hi ? Math.min(iw * hi.height / hi.width, 300 * U) + 26 * U : 0;
+  const ti = b.top_img && !blankImg(IMG[b.top_img]) && IMG[b.top_img], tiH = ti ? iw * ti.height / ti.width : 0;   // the site's own bar (its logo)
+  const lh = fs * 1.36, topH = (ti ? tiH + 24 * U : (b.site || b.date) ? 58 * U : 8 * U) + hdH, sayH = b.speaker ? lh : 0, ch = pad + topH + lines.length * lh + sayH + pad * .8;
   cardBase(c, cw, ch, { r: 22 * U });
   // the source: its mark, its name, the date
-  const lg = b.site ? logoOf(b.site) : null; let x = pad;
-  if (lg) { drawLogoTile(c, lg, pad + 17 * U, pad + 17 * U, 34 * U, { flat: true }); x += 48 * U; }
-  c.font = font(26 * U, 700); c.fillStyle = C.ink; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; txt(c, b.site || '', x, midBase(c, pad + 17 * U));
-  if (b.date) { const sw = c.measureText(b.site || '').width; c.font = font(26 * U, 500); c.fillStyle = C.mute; txt(c, ` · ${b.date}`, x + sw, midBase(c, pad + 17 * U)); }
+  const lg = b.site && !ti ? logoOf(b.site) : null; let x = pad;
+  if (ti) { c.save(); roundRect(c, pad, pad, iw, tiH, 12 * U); c.clip(); c.drawImage(ti, pad, pad, iw, tiH); c.restore(); }   // the site as it shows itself: its bar instead of our row
+  else if (lg) { drawLogoTile(c, lg, pad + 17 * U, pad + 17 * U, 34 * U, { flat: true }); x += 48 * U; }
+  if (!ti) c.font = font(26 * U, 700), c.fillStyle = C.ink, c.textAlign = 'left', c.textBaseline = 'alphabetic', txt(c, b.site || '', x, midBase(c, pad + 17 * U));
+  if (b.date && !ti) { const sw = c.measureText(b.site || '').width; c.font = font(26 * U, 500); c.fillStyle = C.mute; txt(c, ` · ${b.date}`, x + sw, midBase(c, pad + 17 * U)); }
   if (hi) {
-    const ih = hdH - 26 * U, iy = pad + 50 * U, hk = eOut(prog(t, b.start - .02, .35));
+    const ih = hdH - 26 * U, iy = pad + (ti ? tiH + 24 * U : 50 * U), hk = eOut(prog(t, b.start - .02, .35));
     c.save(); c.globalAlpha = hk; roundRect(c, pad, iy, iw, ih, 12 * U); c.clip();
     const sc = iw / hi.width; c.drawImage(hi, pad, iy, iw, hi.height * sc); c.restore();
     c.fillStyle = '#ECEAE5'; c.fillRect(pad, iy + ih + 12 * U, iw, 2 * U);
   }
   // the highlight follows her voice when she reads the quote; otherwise it sweeps over the marked words once
-  const times = quoteTimes(b, toks), marks = String(b.mark || '').toLowerCase().split(/\s+/).filter(Boolean);
-  const lit = i => times ? eOut(prog(t, times[i] - .05, .18)) : (marks.length ? (marks.includes(norm(toks[i])) ? eIO(prog(t, b.start + .6 + i * .04, .3)) : 0) : eIO(prog(t, b.start + .8 + i * .05, .25)));
+  // `mark` lights the phrase where it stands, never each of its words wherever it comes (Lera 12.12: every "to" was lit)
+  const times = quoteTimes(b, toks), mw = String(b.mark || '').split(/\s+/).map(norm).filter(Boolean);
+  let m0 = -1; if (mw.length) for (let i = 0; i + mw.length <= toks.length && m0 < 0; i++) if (mw.every((w, k) => norm(toks[i + k]) === w)) m0 = i;
+  if (m0 < 0) mw.length = 0;   // a phrase not in the quote: the whole quote sweeps, as with no mark
+  const inMark = i => !mw.length || (i >= m0 && i < m0 + mw.length);
+  const lit = i => times ? eOut(prog(t, times[i] - .05, .18)) : (inMark(i) ? eIO(prog(t, b.start + (mw.length ? .6 : .8) + i * (mw.length ? .04 : .05), mw.length ? .3 : .25)) : 0);
   c.font = font(fs, 500); const sp = c.measureText(' ').width;
   lines.forEach((ln, li) => {
     let lx = pad; const y = pad + topH + li * lh + lh / 2;
@@ -108,7 +114,7 @@ function leraArticle(g, t, b) {
       c.fillStyle = C.ink; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; txt(c, w, lx, midBase(c, y)); lx += ww + sp;
     });
   });
-  if (b.speaker) { c.font = font(fs * .78, 500); c.fillStyle = C.ink2; c.textAlign = 'left'; txt(c, `says ${b.speaker}.`, pad, midBase(c, pad + topH + lines.length * lh + lh * .45)); }
+  if (b.speaker) { c.font = font(fs * .78, 500); c.fillStyle = C.ink2; c.textAlign = 'left'; txt(c, `— ${b.speaker}`, pad, midBase(c, pad + topH + lines.length * lh + lh * .45)); }
   gl3d(g, G => drawCard(G, L.card, cw, ch, pose(t, b, { flat: true })));
 }
 
@@ -321,7 +327,12 @@ function leraBA(g, t, b) {
     c.fillStyle = C.ink; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; txt(c, lab, 56 * U, midBase(c, y + 57 * U));
     const lg = sd.logo ? logoOf(sd.logo) : brandIn(sd.text); let tx = 36 * U;
     if (lg) { drawLogoTile(c, lg, cw - 80 * U, y + rh / 2, 92 * U, { flat: true }); }
-    const f = fitWrap(c, sd.text || '', cw - 72 * U - (lg ? 130 * U : 0), 76 * U, 800, SANS, 1, 30 * U); c.font = font(f.size, 800);
+    // the value the row is about ("four", "$20", "3 s") big on its right: it was never drawn, and a row said only
+    // "Model counted" / "Reference said" (Lera 12.12: "strange slides: said what?")
+    const val = sd.value != null && String(sd.value).trim() ? String(sd.value).trim() : '';
+    let vw = 0; if (val && !lg) { const vf = fitWrap(c, val, cw * .42, 110 * U, 800, SANS, 1, 40 * U); c.font = font(vf.size, 800); vw = c.measureText(vf.lines[0]).width + 40 * U;
+      c.fillStyle = dark ? MARK() : C.ink; c.textAlign = 'right'; txt(c, vf.lines[0], cw - 40 * U, midBase(c, y + rh * .62)); c.textAlign = 'left'; }
+    const f = fitWrap(c, sd.text || '', cw - 72 * U - (lg ? 130 * U : 0) - vw, 76 * U, 800, SANS, 1, 30 * U); c.font = font(f.size, 800);
     c.fillStyle = dark ? '#fff' : (strike > 0 ? lerpColor(C.ink, '#9A968F', strike) : C.ink); const ty = y + rh * .7; txt(c, f.lines[0], tx, midBase(c, ty));
     if (strike > 0) { const w = c.measureText(f.lines[0]).width; c.strokeStyle = C.red; c.lineWidth = 9 * U; c.lineCap = 'round'; c.beginPath(); c.moveTo(tx, ty); c.lineTo(tx + w * strike, ty); c.stroke(); }
     c.restore();

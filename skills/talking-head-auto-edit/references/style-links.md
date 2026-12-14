@@ -38,6 +38,17 @@ painted paper, tape, stamps or fake OS windows, no emoji as icons, no invented n
 - No slides of phrases: a `compare` shows its sides by logos or numbers, and at most one card of words alone (both
   checked by check_plan). A `quote` is fine: the source's own words, lit as they are said.
 
+## Lera's look, carried over (14.12)
+
+Links plans exactly as Lera's clean 9:16 (edit.py `lera_like`): her set of cards (no cards of rows of words), her
+verdicts as pictures (references/taste.md + taste/), the review's rules, the live-scene checks. What she added to her
+cards on 12.12 is drawn here in the links way:
+- `article`: the real page on white (the site's mark and domain, its own top bar, its headline picture, the paragraph
+  shot from the page with the quote on the marker), read at a line a second when taller than the space.
+- `quote`: the marked phrase where it stands turns coral once said.
+- `code`: a change of wording as a diff (`del` line on a coral wash, struck when the `add` line lands).
+- `beforeafter`: each side's `value` big under it (coral on the after side).
+
 ## Live scenes in this look
 
 Written for each video like in clean (references/live-scenes.md), drawn straight on the teal stage (no white card):

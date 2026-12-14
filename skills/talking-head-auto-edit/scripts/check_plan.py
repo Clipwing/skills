@@ -11,10 +11,9 @@ from pathlib import Path
 
 FULL = {"title", "list", "compare", "search", "stat", "mindmap", "quote", "image", "bars", "donut", "table", "roadmap", "photo", "video", "split", "post", "phone", "endscreen", "code", "notify", "cards", "meter", "apps", "tweet", "chat", "flow", "timer", "browser", "calendar", "big", "beforeafter", "logos", "swap", "article", "live", "poll", "checklist"}
 # the cards drawn in Lera's look (page/lera.js and the real sources); the rest read small in her stack (09.12)
-LERA_TYPES = {"list", "flow", "big", "meter", "article", "quote", "tweet", "compare", "beforeafter", "logos", "apps", "live",
-              "chat", "code", "browser", "notify", "timer", "table",
-              # Nerd 11.12: back in her set, drawn in her look (page/lera-more.js), and two new ones
-              "stat", "roadmap", "cards", "calendar", "donut", "search", "poll", "checklist"}
+# Lera 12.12: no cards of rows of words in her look (list, compare, beforeafter, meter, table, cards, checklist, roadmap)
+LERA_TYPES = {"flow", "big", "article", "quote", "tweet", "logos", "apps", "live", "chat", "code", "browser", "notify",
+              "timer", "stat", "calendar", "donut", "search", "poll"}
 OVER = {"words", "callout", "subscribe", "punch", "say", "tiles", "lockup", "sticker", "inset"}   # lockup / sticker / inset: creator.js
 MARKS = ("shock", "question", "exclaim", "sparkle", "hearts")   # sweat went (Lera 08.12: "a strange drop")
 FLAT_STICKERS = ("burst", "warning", "loading", "error", "check", "cross", "sticky", "tag", "bubble", "arrow")   # bubble: Lera 08.12; arrow: Nerd 08.12
@@ -22,9 +21,12 @@ STICKERS = ("marks", "rip", "stamp", "burst", "bubble", "warning", "loading", "e
 TRANS = {"cut", "blur", "zoom", "leak", "flash", "fade", "whip", "slide", "push3d"}   # whip/slide/push3d play as blur
 
 
-CARD_SKIP = {"code", "brief", "url", "shot", "shot_mark", "quote_img", "head_img", "type", "verified", "domain", "logo",
+CARD_SKIP = {"code", "brief", "url", "shot", "shot_mark", "quote_img", "head_img", "top_img", "type", "verified", "domain", "logo",
              "icon", "color", "tag", "trend", "engine", "cue_word", "fallback", "look", "style"}
 
+
+# cards that are rows of words (Lera 12.12): two at most in a video
+TEXTY = ("list", "compare", "table", "beforeafter", "meter", "cards", "checklist", "roadmap")
 
 def card_texts(x):
     """Every text a card shows (its header, rows, steps, labels, values), for the context check."""
@@ -39,7 +41,6 @@ def card_texts(x):
         for k, v in x.items():
             if k not in CARD_SKIP and k not in ("start", "end", "at", "mark_at", "viaAt", "reveal", "count", "from", "decimals", "height", "hero", "highlight", "value_at"):
                 yield from card_texts(v)
-
 
 
 # links: the longest text each cell of the links look holds (page/links.js, two lines at the smallest size it shrinks to)
@@ -66,7 +67,9 @@ def links_cells(b):
     elif t == "poll": out += [("option", name(x), 16) for x in it(b.get("options"))]
     elif t == "search": out += [("suggestion", x, M["row"] + 6) for x in (b.get("suggestions") or [])]
     elif t == "table": out += [("cell", c, 14) for r in it(b.get("rows")) for c in (r.get("cells") or [])[1:]] + [("row name", (r.get("cells") or [""])[0], 20) for r in it(b.get("rows"))]
+
     return out
+
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("plan"); ap.add_argument("--work")
@@ -220,8 +223,8 @@ def main():
         if not 2.5 <= avg <= 5.5: E(f"cards are up {avg:.1f} s on average; Lera's pace is ~4 s (2-7 s each): {'merge' if avg < 2.5 else 'split'} them, a new card when the sentence moves to a new thing")
         for b in fulls:
             L = b["end"] - b["start"]
-            # a post stays up while it is talked about, scrolling through its whole text (Lera 12.12: "ideally the tweet
-            # holds till ~0:13"): up to 13 s; an article 9 s, any other card 7 s
+            # a post stays up while it is talked about, read at a line a second (Lera 12.12: "ideally the tweet holds till
+            # ~0:13"): up to 13 s; an article 9 s, any other card 7 s
             most = {"tweet": 13.5, "article": 9.5}.get(b["type"], 7.5)
             if L > most: E(f"{b['type']}@{b['start']}: up {L:.1f} s; at most ~7 s a card (an article 9 s, a post 13 s): split it or cut to a `say`")
         # the video opens on its real source when one was found (Nerd 11.12: the article opening 303 at night read
@@ -250,9 +253,32 @@ def main():
             near = {stem(w["w"]) for w in words if b["start"] - 2 <= w["s"] <= b["end"] + 1.5}
             if shown and not shown & near:   # a warning, not an error (Nerd 11.12: it pushed the cards to repeat the words)
                 Wn(f"{b['type']}@{b['start']}: nothing on it is said around it ({', '.join(sorted(shown)[:6])}...): a card shows the words of its sentence (their names, numbers, the thing itself), not a loose idea")
-        texty = [b for b in fulls if b["type"] in ("list", "flow", "compare", "table", "beforeafter", "meter")]
-        if len(fulls) >= 4 and len(texty) > len(fulls) / 2:   # Nerd 10.12: "why do we use only text visualisations?"
-            E(f"{len(texty)} of {len(fulls)} cards are rows of text ({', '.join(b['type'] for b in texty)}): at most half; show products as their interfaces (chat, code, browser, notify, apps, logos), real sources, numbers, live scenes")
+        texty = [b for b in fulls if b["type"] in TEXTY]
+        # Nerd 10.12: "why do we use only text visualisations?"; Lera 12.12: "graphic visualisations, not text": a third,
+        # then (job 412, "снова куча текста": a compare, a roadmap of words and a before/after of labels) two at most
+        if len(fulls) >= 3 and len(texty) > min(2, len(fulls) / 3):
+            E(f"{len(texty)} of {len(fulls)} cards are rows of text ({', '.join(b['type'] + '@' + str(b['start']) for b in texty)}): at most two in a video; show products as their interfaces (chat, code, browser, notify, apps, logos), real sources, real numbers, live scenes, or leave the idea on the presenter (no card)")
+        # the same page twice says nothing new; a page is there while it is talked about, not as wallpaper (job 412:
+        # gitlab.com's home page stood 6 s at the start and came back at 24 s, Lera: "бессмысленный")
+        seen_pages = {}
+        for b in fulls:
+            if b["type"] != "browser" or not b.get("url"):
+                continue
+            u = re.sub(r"^https?://(www\.)?", "", str(b["url"])).rstrip("/")
+            if u in seen_pages:
+                E(f"browser@{b['start']}: the same page as browser@{seen_pages[u]} ({u}): show it once, or another picture here, or no card")
+            seen_pages.setdefault(u, b["start"])
+            if b.get("end", 0) - b.get("start", 0) > 4.5 and not (b.get("scroll") or b.get("clicks") or b.get("steps")):
+                E(f"browser@{b['start']}: a still page for {b['end'] - b['start']:.1f} s: 4.5 s at most (cut it short, the presenter carries the rest)")
+        for b in fulls:   # Lera 12.12: pictures, not words
+            if lera and b["type"] == "flow":   # a chain of her phrases is words; a diagram of named things has their marks
+                parts = [x for k in ("nodes", "steps", "items") for x in (b.get(k) or []) if isinstance(x, dict)]
+                if sum(1 for x in parts if x.get("logo") or x.get("domain") or x.get("icon") or x.get("app")) < 2:
+                    E(f"flow@{b['start']}: a chain of words (\"Labs: no name -> NYT\"): a flow joins 2+ named things with their logos; else a live scene, another picture or no card")
+            if b["type"] in ("meter", "bars") and b.get("values") is False:
+                E(f"{b['type']}@{b['start']}: bars with no real numbers (\"illustrative\") say nothing: real numbers, another picture, or no card")
+            if b["type"] == "beforeafter" and not any((b.get(k) or {}).get(f) for k in ("before", "after") for f in ("value", "logo")):
+                E(f"beforeafter@{b['start']}: two sentences, no value or logo: a change of wording is a `code` diff (del/add lines); else another picture or no card")
         for k in ("timer", "meter", "compare", "beforeafter", "table", "flow", "stat", "roadmap", "cards", "calendar", "donut",
                   "search", "poll", "checklist"):   # Nerd 10.12: "топчемся на одном месте"
             n = sum(1 for b in fulls if b["type"] == k)
@@ -294,6 +320,7 @@ def main():
             if b["type"] == "list" and len(b.get("items") or []) < 3: E(f"list@{b['start']}: {len(b.get('items') or [])} row(s); a list is 3+ named things (else another card)")
             if b["type"] == "poll" and not b.get("source"): E(f"poll@{b['start']}: a poll shows real results: `source` (who ran it, where) from her words or a found page; with no real poll use another card")
             if b["type"] == "poll" and len(b.get("options") or []) < 2: E(f"poll@{b['start']}: 2+ options")
+            if b["type"] == "poll" and not any(isinstance(o, dict) and isinstance(o.get("value"), (int, float)) and o["value"] > 0 for o in b.get("options") or []): E(f"poll@{b['start']}: a poll shows its real results: no numbers, no poll (a made-up 'your vote' poll is an empty screen)")
             if b["type"] == "checklist" and len(b.get("items") or []) < 3: E(f"checklist@{b['start']}: {len(b.get('items') or [])} row(s); a checklist is 3+ things")
             if b["type"] not in LERA_TYPES: E(f"{b['type']}@{b['start']}: not a card of Lera's look; use one of {', '.join(sorted(LERA_TYPES))}")
     elif len(fulls) >= 4 and (dur or 0) >= 35 and lives < 2:   # live scenes (Nerd 08.12): new elements for each video

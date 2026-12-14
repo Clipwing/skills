@@ -96,7 +96,51 @@ async function seqFrame(src, t) {
 }
 
 // ------------------------------------------------------------------ layers
+// numbers on cards and headers are digits, not words ("four" -> "4", "twenty-five" -> "25", "two hundred" -> "200",
+// "three million" -> "3 million"): Lera 12.12, "numbers should be numbers". "one" stays a word unless it stands alone
+// ("one of the labs"). Sources (posts, pages, quotes) and captions are never touched: they are the words as written.
+const NUM_ONES = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen',
+  'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'], NUM_TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+const NUM_RE = new RegExp(`\\b(?:(${NUM_TENS.slice(2).join('|')})(?:[- ](${NUM_ONES.slice(1, 10).join('|')}))?|(${NUM_ONES.join('|')}))(?:\\s+hundred)?\\b`, 'gi');
+function digits(s) {
+  if (typeof s !== 'string' || !s) return s;
+  if (/^\s*one\s*$/i.test(s)) return s.replace(/one/i, '1');
+  return s.replace(NUM_RE, (m, tens, ones, single) => {
+    if (single && /^one$/i.test(single) && !/hundred/i.test(m)) return m;
+    let n = tens ? NUM_TENS.indexOf(tens.toLowerCase()) * 10 + (ones ? NUM_ONES.indexOf(ones.toLowerCase()) : 0) : NUM_ONES.indexOf(single.toLowerCase());
+    if (/hundred/i.test(m)) n *= 100;
+    return String(n);
+  });
+}
+// a beat's own words (its header, titles, rows, values) with digits; the words of a real source stay as written
+const NUM_KEEP_TYPES = new Set(['tweet', 'article', 'quote', 'code', 'chat', 'search', 'words', 'say']);
+const NUM_KEEP_KEYS = new Set(['url', 'src', 'srcs', 'shot', 'shot_mark', 'logo', 'code', 'query', 'speaker', 'cue_word', 'find', 'quote_text',
+  'quote_img', 'head_img', 'top_img', 'site', 'handle', 'author', 'posts', 'messages', 'type', 'in', 'out', 'look', 'style', 'color']);
+function digitsIn(v, key) {
+  if (NUM_KEEP_KEYS.has(key)) return v;
+  if (typeof v === 'string') return digits(v);
+  if (Array.isArray(v)) return v.map(x => digitsIn(x, ''));
+  if (v && typeof v === 'object') { const o = {}; for (const k in v) o[k] = digitsIn(v[k], k); return o; }
+  return v;
+}
+function beatDigits(b) {
+  if (!b || NUM_KEEP_TYPES.has(b.type)) return b.head ? { ...b, head: digits(b.head) } : b;
+  const o = {}; for (const k in b) o[k] = digitsIn(b[k], k); return o;
+}
 function layer(w = W, h = H) { const c = document.createElement('canvas'); c.width = Math.ceil(w); c.height = Math.ceil(h); return c; }
+// an image with nothing on it (one flat colour): a page shot whose picture never loaded (Lera 12.12, an article card
+// with a big empty grey band where its headline shot should be: "remove empty space here"). Measured once per image
+function blankImg(im) {
+  if (!im) return true;
+  if (im.__blank !== undefined) return im.__blank;
+  // no ink on it: a headline is dark letters (or light ones on a dark page); a picture that never loaded is a flat
+  // grey or a grey box with a lighter placeholder in it, no letters at all
+  const S = 256, c = layer(S, S * .5), g = c.getContext('2d'); g.drawImage(im, 0, 0, S, S * .5);
+  const d = g.getImageData(0, 0, S, S * .5).data; let n = 0, dark = 0;
+  for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 16) continue; const l = .3 * d[i] + .59 * d[i + 1] + .11 * d[i + 2]; n++; if (l < 150) dark++; }
+  const ink = n ? Math.min(dark, n - dark) / n : 0;   // the minority side: letters on a page, either way round
+  return (im.__blank = n < 64 || ink < .0008);
+}
 function clear(c) { const g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.filter = 'none'; g.globalCompositeOperation = 'source-over';
   // canvas state survives between frames: reset what scenes set, or a seek order changes the picture
   g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.shadowBlur = 0; g.shadowOffsetX = g.shadowOffsetY = 0; g.shadowColor = 'transparent'; g.setLineDash([]); g.lineCap = 'butt'; g.lineJoin = 'miter'; g.lineWidth = 1;

@@ -201,7 +201,7 @@ function leraPoll(g, t, b) {
   c.font = font(f.size, 800); c.fillStyle = C.ink; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
   f.lines.forEach((ln, j) => txt(c, ln, pad, pad + f.size * .9 + j * f.size * 1.12));
   const tot = opts.reduce((s, o) => s + (Number(o.value) || 0), 0) || 1, win = opts.reduce((m, o, i) => ((Number(o.value) || 0) > (Number(opts[m]?.value) || 0) ? i : m), 0);
-  const reveal = b.reveal ?? (b.start + .6);
+  const reveal = typeof b.reveal === 'number' ? b.reveal : b.start + .6;   // reveal: false crashed the render (12.12)
   opts.forEach((o, i) => {
     const y = pad + qH + i * rowH, k = eIO(prog(t, o.at ?? reveal, 1.1)), share = (Number(o.value) || 0) / tot, bw = cw - pad * 2, bh = rowH - 22 * U;
     c.fillStyle = '#F4F3F0'; roundRect(c, pad, y, bw, bh, bh / 2); c.fill();
@@ -242,7 +242,7 @@ function leraChecklist(g, t, b) {
 
 // the cue each new card sounds (leraCues reads it; the others already sound in engine.js)
 const LERA_MORE_CUES = {
-  poll: b => [[b.reveal ?? (b.start + .6), 'whoosh'], [(b.reveal ?? (b.start + .6)) + 1.2, 'success']],
+  poll: b => { const r = typeof b.reveal === 'number' ? b.reveal : b.start + .6; return [[r, 'whoosh'], [r + 1.2, 'success']]; },
   checklist: b => (b.items || []).map((it, i) => [at0(b, it, i, .8), it.done === false || it.bad ? 'thump' : 'tick']),
 };
 

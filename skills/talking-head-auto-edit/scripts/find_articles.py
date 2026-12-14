@@ -18,14 +18,24 @@ import argparse, json, os, re, shutil, subprocess, sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+# sites that show a headless browser a wall (a paywall, a bot check) instead of the article: the page can never be
+# shot, so the search goes to the same story elsewhere (Lera 12.12: a NYT story left the video without its article)
+WALLED = ("nytimes.com", "wsj.com", "ft.com", "bloomberg.com", "washingtonpost.com", "theinformation.com", "economist.com",
+          "reuters.com", "theatlantic.com", "newyorker.com", "barrons.com", "businessinsider.com", "wired.com", "x.com", "twitter.com")
 
 
-def ask_claude(find, n=3):
+def host(url):
+    return re.sub(r"^https?://", "", url).split("/")[0].lower().removeprefix("www.")
+
+
+def ask_claude(find, n=3, skip=()):
     exe = os.environ.get("TWEET_SEARCH_CLAUDE") or shutil.which("claude")
     if not exe or os.environ.get("TWEET_SEARCH_CLAUDE") == "off": return []
     prompt = (f"Find up to {n} real news articles or official posts (not on X) that report this: "
               f"{find.get('about') or find.get('query')}. Search terms: {find.get('query', '')}. "
               + (f"The video says: \"{find['said']}\". " if find.get("said") else "")
+              + "Only pages that open for anyone without a paywall or a sign-in: other outlets that covered the same story "
+              f"are fine (not {', '.join(sorted(set(WALLED) | set(skip)))}). "
               + "Open each article and copy ONE sentence from its body, word for word, that backs this up (15-40 words). "
               "Answer only with JSON lines, one per article: {\"url\": \"...\", \"quote\": \"...\"}. Never make up a URL "
               "or a quote; if you find none, answer NONE.")
@@ -44,7 +54,7 @@ def ask_claude(find, n=3):
         if line.startswith("{"):
             try:
                 d = json.loads(line)
-                if re.match(r"https?://", d.get("url", "")) and len(d.get("quote", "")) >= 20 and "x.com/" not in d["url"] and "twitter.com/" not in d["url"]:
+                if re.match(r"https?://", d.get("url", "")) and len(d.get("quote", "")) >= 20 and not any(host(d["url"]) == w or host(d["url"]).endswith("." + w) for w in (*WALLED, *skip)):
                     found.append(d)
             except ValueError:
                 pass
@@ -65,7 +75,7 @@ def shoot(art, work, key):
     d = json.loads(r.stdout.strip().splitlines()[-1])
     rel = lambda p: str(Path(p).relative_to(Path(work))) if p else None
     return {"url": art["url"], "site": d.get("site"), "title": d.get("title"), "date": d.get("date") or "", "quote_text": d.get("quote_text") or art["quote"],
-            "quote_img": rel(d["quote"]), "head_img": rel(d.get("head")), "verified": "page"}
+            "quote_img": rel(d["quote"]), "head_img": rel(d.get("head")), "top_img": rel(d.get("top")), "verified": "page"}
 
 
 def run_moments(path, work):
@@ -78,11 +88,19 @@ def run_moments(path, work):
             if not arts and find.get("about"):   # once more on the idea alone: a narrow query often finds nothing
                 arts = ask_claude({"about": find["about"], "query": find["about"]})
             print(f"[articles] {m.get('start')}: the search found {len(arts)} page(s)")
+            failed = []
             for i, art in enumerate(arts):
                 got = shoot(art, work, f"m{m.get('start', 0):07.2f}-{i}")
                 if got: break
+                failed.append(host(art["url"]))
+            if not got:   # none of them could be shot: the same story on other sites
+                more = ask_claude(find, n=4, skip=failed)
+                print(f"[articles] {m.get('start')}: none could be shot, {len(more)} more page(s) elsewhere")
+                for i, art in enumerate(more):
+                    got = shoot(art, work, f"m{m.get('start', 0):07.2f}-b{i}")
+                    if got: break
             if got:
-                c.update(got); print(f"[articles] {m.get('start')}: {got['site']} {got['url']}")
+                c.update(got); print(f"[articles] {m.get('start')}: {got['site']} {got['url']} quote: {str(got.get('quote_text') or '')[:160]!r}")
             else:
                 m["candidates"].remove(c); print(f"[articles] {m.get('start')}: no article could be shot, candidate dropped")
     path.write_text(json.dumps(moments, ensure_ascii=False, indent=1))

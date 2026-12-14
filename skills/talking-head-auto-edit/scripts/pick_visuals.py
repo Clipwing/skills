@@ -15,8 +15,11 @@ KNOWN = {"list", "compare", "search", "stat", "bars", "donut", "table", "roadmap
          "beforeafter", "logos", "punch", "quote", "title", "swap", "article", "lockup", "sticker", "inset", "live", "poll", "checklist"}
 # variety (Nerd 07.12: "much more variety"): a type in the last 40 s costs more, a second use of a type costs, a new
 # type earns more than before (was .6, .3, 25 s, .4 after 3 uses, .08)
-SAME_AS_LAST, RECENT, RECENT_S, OVERUSED, NEW = .8, .3, 40.0, .25, .15
+SAME_AS_LAST, RECENT, RECENT_S, OVERUSED, NEW = .8, .2, 40.0, .15, .08   # Lera 12.12: variety never buys a text card
 REAL = .35   # a real source found for the idea (a post X confirmed, an article shot from its page) beats a drawn card (Nerd 04.12)
+# pictures, not words (Lera 12.12: "graphic visualisations, not text"): a card that is mostly rows of words costs, and a
+# moment whose best card is still weak stays on the presenter (no card) rather than getting a text card for variety
+WORDY, WORDY_COST, FLOOR = {"list", "cards", "checklist", "compare", "beforeafter", "quote", "table", "meter", "roadmap"}, .25, .45
 
 
 def pick(moments, only=None):
@@ -40,9 +43,15 @@ def pick(moments, only=None):
                 s += NEW
             if c.get("shot") or c.get("quote_img") or c.get("posts"):
                 s += REAL
+            elif t in WORDY:
+                s -= WORDY_COST
             return s
 
         best = max(cands, key=value); score = value(best)   # scored before it counts as used
+        # nothing worth drawing: the presenter carries it; never the first idea (the first card comes by 3 s:
+        # check_plan.py, 12.12 the GitLab take failed five times with its first card at 11.6 s)
+        if score < FLOOR and any(o.get("type") != "say" for o in out):
+            continue
         used.append((m["start"], best["type"]))
         out.append({k: m.get(k) for k in ("start", "end", "idea", "head", "intent")} |
                    {"type": best["type"], "score": round(score, 3), "why": best.get("why", "")} |

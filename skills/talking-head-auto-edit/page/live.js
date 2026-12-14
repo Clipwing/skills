@@ -52,6 +52,24 @@ function liveApi(c, b, w, h, t) {
       if (o.stroke) { c.strokeStyle = o.stroke; c.lineWidth = o.lw || 2; roundRect(c, x, y, ww, hh, o.r ?? 18); c.stroke(); } c.restore();
     },
     chip(x, y, s, color = C.accent, o = {}) { return chip(c, x, y, String(s), color, { size: o.size || 26, fill: o.fill }); },
+    // one of the beat's own pictures (`images`: a post's or a page's shot, a photo) in the box x, y, w, h:
+    // {fit: 'contain' | 'cover', crop: {x, y, w, h} (0..1 of the picture), r (corner radius), opacity, shadow (0..1)};
+    // false when it is not there. A revision redraws a card as a live scene with its real pictures (Lera 14.12: "all
+    // the users' notes must be made": less opacity, no empty space, a cleaner screenshot)
+    image(src, x, y, ww, hh, o = {}) {
+      const im = IMG[src]; if (!im) return false;
+      const cr = o.crop || { x: 0, y: 0, w: 1, h: 1 }, sx = im.width * cr.x, sy = im.height * cr.y, sw = im.width * cr.w, sh = im.height * cr.h;
+      let dw = ww, dh = hh, dx = x, dy = y, k = sw / sh;
+      if ((o.fit || 'contain') === 'contain') { if (ww / hh > k) { dw = hh * k; dx = x + (ww - dw) / 2; } else { dh = ww / k; dy = y + (hh - dh) / 2; } }
+      c.save(); if (o.opacity != null) c.globalAlpha *= clamp(o.opacity);
+      if (o.shadow) { shadow(c, 30, 10, o.shadow); c.fillStyle = '#fff'; roundRect(c, dx, dy, dw, dh, o.r ?? 0); c.fill(); noShadow(c); }
+      if (o.r) { roundRect(c, dx, dy, dw, dh, o.r); c.clip(); }
+      if ((o.fit || 'contain') === 'cover') {   // fill the box, cut what overflows
+        const s2 = Math.max(ww / sw, hh / sh), cw2 = ww / s2, ch2 = hh / s2;
+        c.drawImage(im, sx + (sw - cw2) / 2, sy + (sh - ch2) / 2, cw2, ch2, x, y, ww, hh);
+      } else c.drawImage(im, sx, sy, sw, sh, dx, dy, dw, dh);
+      c.restore(); return true;
+    },
     // a real logo (as fetched for the plan's `logos`) centred at (x, y), `size` wide; false when there is none
     logo(name, x, y, size = 90, o = {}) { const lg = logoOf(name); if (!lg) return false; drawLogoTile(c, lg, x, y, size, o); return true; },
     tick(x, y, r, k, color = LC.green, cross = false) { drawTick(c, x, y, r, k, color, cross); },
