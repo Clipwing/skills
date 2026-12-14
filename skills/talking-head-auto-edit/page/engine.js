@@ -437,6 +437,7 @@ async function loadBrand() {
     await loadStyle();
     await loadLogos(); await loadLogoPictures();
     await loadBrand();
+    if (typeof loadLotties === 'function') await loadLotties(PLAN);   // lottie.js: the animations the plan names
     for (const b of PLAN.beats || []) {
       for (const s of [b.src, ...(b.srcs || [])]) if (s && ['image', 'photo'].includes(b.type) && !IMG[s]) IMG[s] = await loadImage('/assets/' + s);
       if (b.type === 'video' && b.src && !SEQ[b.src]) SEQ[b.src] = await loadJSON(`/assets/${b.src}/seq.json`, null);

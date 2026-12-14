@@ -216,7 +216,45 @@ LK.list = (g, t, b, A) => {
   });
 };
 // flow: a chain of steps; up to 3 across (logos where the step is an app), more going down
+// transfer (a flow with `transfer: true`): things leaving one place for another, as she names them - "your repo" on
+// the left, the place they go on the right, and each named thing (`steps` 2..n-1, with a `lottie` icon) travelling
+// along the coral link on its word and landing as a row under it; the last step's node turns coral on its word.
+// The icons are Lottie animations (lottie.js), played as they land (Nerd 14.12: motion a designer made)
+function linksTransfer(g, t, b, A) {
+  const P = LP(), st = b.steps || [], from = st[0] || {}, to = st[st.length - 1] || {}, mids = st.slice(1, -1);
+  const y = A.y + Math.max(58, A.h * .2), xl = 70, xr = 335, d = 92, k0 = kIn(t, atOf(b, from, 0));
+  const toAt = atOf(b, to, st.length - 1, .6), hotK = eOut(prog(t, toAt - .05, .35));
+  // the two places: white circles with their animated icons
+  arrive(g, k0, () => { circle(g, xl, y, d, 'fill', 1); if (from.lottie) drawLottie(g, from.lottie, xl, y, d * .5, atOf(b, from, 0), t, { color: P.st, speed: .6 });
+    lab(g, from.text || '', xl, y + d / 2 + 16, { size: 15, bold: true, maxW: 130 }); });
+  const firstAt = mids.length ? atOf(b, mids[0], 1) : toAt, kTo = kIn(t, firstAt - .35);   // the place they go is there before the first thing leaves
+  link(g, xl, y, xr, y, d / 2 + 4, d / 2 + 6, kLink(t, firstAt - .25), { hot: true, w: 4 });
+  arrive(g, kTo, () => {
+    circle(g, xr, y, d, hotK > .5 ? 'hot' : 'dash', 1);
+    if (to.lottie && hotK > 0) drawLottie(g, to.lottie, xr, y, d * .58, toAt, t, { color: P.hotInk, speed: .6, alpha: hotK });
+    else if (to.wait) drawLottie(g, to.wait, xr, y, d * .5, firstAt, t, { color: P.mut, speed: .6 });
+    lab(g, to.text || '', xr, y + d / 2 + 16, { size: 15, bold: true, color: hotK > .5 ? P.hot : P.tx, maxW: 130 });
+  });
+  // what goes: each thing flies along the link on its word, then lands as a row under it
+  const r0 = y + d / 2 + 56, rowY = i => r0 + i * 52;
+  mids.forEach((it, i) => {
+    const at = atOf(b, it, i + 1, .7), fly = eIO(prog(t, at - .1, .55)), land = eOut(prog(t, at + .35, .4));
+    if (fly > 0 && fly < 1) {   // the packet on the link: its icon in a small coral disc
+      const px = lerp(xl + d / 2 + 10, xr - d / 2 - 10, fly);
+      g.save(); g.beginPath(); g.arc(px, y, 18, 0, Math.PI * 2); g.fillStyle = P.hot; g.fill(); g.restore();
+      if (it.lottie) drawLottie(g, it.lottie, px, y, 24, at - .1, t, { color: P.hotInk, speed: .8 });
+    }
+    arrive(g, land, () => {
+      const ry = rowY(i), x0 = 92;
+      g.save(); g.fillStyle = i === mids.length - 1 || t < atOf(b, mids[i + 1] || to, i + 2, .7) ? 'rgba(240,127,95,.16)' : 'rgba(234,242,239,.07)';
+      roundRect(g, 40, ry - 22, 325, 44, 22); g.fill(); g.restore();
+      if (it.lottie) drawLottie(g, it.lottie, 68, ry, 32, at + .35, t, { color: P.hot, speed: .5 });
+      lab(g, it.text || '', 96, ry, { size: 19, bold: true, align: 'left', maxW: 260 });
+    });
+  });
+}
 LK.flow = (g, t, b, A) => {
+  if (b.transfer && (b.steps || []).length >= 3) return linksTransfer(g, t, b, A);
   const P = LP(), st = (b.steps || []).slice(0, 5), n = st.length;
   if (n > 3 || b.vertical) return LK.list(g, t, { ...b, items: st, highlight: n - 1 }, A);
   const xs = n === 1 ? [202] : n === 2 ? [90, 314] : [62, 202, 344], y = A.y + A.h * .45, d = 74;
