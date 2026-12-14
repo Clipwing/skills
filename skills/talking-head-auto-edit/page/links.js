@@ -275,6 +275,24 @@ LK.big = (g, t, b, A) => {
     if (logoOf(src)) { brand(g, 46, top, 44, src, k); if (!b.kicker) link(g, 46, top, 150, cy - 40, 22, 0, kLink(t, at + .2), { w: 2.2 }); }
     arrive(g, k, () => lab(g, b.kicker ? (b.kicker.text || src) : b.source, logoOf(src) ? 78 : 22, top, { align: 'left', size: 15, color: P.mut, maxW: 290 }));
   }
+  // `letters`: the word built by animated letters (a Lottie typeface, one file per letter), one after another from
+  // `letters_at` - kinetic type a motion designer drew (Nerd 14.12, the Lottie trial)
+  if (b.letters && typeof drawLottie === 'function') {
+    const ls = String(b.letters).toUpperCase().split(''), lw = Math.min(56, 340 / ls.length), la = b.letters_at ?? at;
+    ls.forEach((ch, i) => drawLottie(g, 'type-' + ch, 202 + (i - (ls.length - 1) / 2) * lw, cy - 10, lw * 2.3, la + i * .09, t, { color: P.tx, color2: P.hot, speed: 1, px: 512 }));
+    if (b.label) arrive(g, kIn(t, b.label_at ?? la + .9), () => lab(g, b.label, 202, cy + lw * 1.1, { size: 20, color: P.mut, bold: true, maxW: 361 }));
+    return;
+  }
+  // `scene`: an illustration that plays (a Lottie scene, its own colours) over the number or word
+  if (b.scene && typeof drawLottie === 'function') {
+    const sw = Math.min(250, A.h * 1.02), sx = 22 + sw / 2 - 18, sy = A.y + A.h * .5;
+    arrive(g, kIn(t, at - .1), () => drawLottie(g, b.scene, sx, sy, sw, b.scene_at ?? at, t, { speed: b.scene_speed ?? 1, px: 720 }));
+    const num = b.value != null ? countText(b, t, b.count_at ?? at) : String(b.text || ''), nx = 22 + sw - 20 + (383 - (22 + sw - 20)) / 2;
+    const sz = bigText(g, num, nx, sy - 14, 383 - (22 + sw - 20), 80, P.tx, kIn(t, b.count_at ?? at));
+    if (b.unit || b.label) arrive(g, kIn(t, b.label_at ?? at + .35), () => { const { ls: tl } = lines(g, [b.unit, b.label].filter(Boolean).join(' '), 383 - (22 + sw - 20), 16, true, 3);
+      tl.forEach((l, i) => lab(g, l, nx, sy - 14 + sz * .55 + 14 + i * 19, { size: 16, color: P.mut, bold: true })); });
+    return;
+  }
   const num = b.value != null ? countText(b, t, at) : String(b.text || '');
   // `lottie`: an animated icon over the word in a coral circle, played on its own word (`lottie_at`): a lock that
   // springs open on "hacked" (Nerd 14.12, the Lottie trial)
