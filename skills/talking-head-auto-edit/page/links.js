@@ -276,8 +276,14 @@ LK.big = (g, t, b, A) => {
     arrive(g, k, () => lab(g, b.kicker ? (b.kicker.text || src) : b.source, logoOf(src) ? 78 : 22, top, { align: 'left', size: 15, color: P.mut, maxW: 290 }));
   }
   const num = b.value != null ? countText(b, t, at) : String(b.text || '');
-  const sz = bigText(g, num, 202, cy, 361, b.value != null ? 110 : 64, P.tx, kIn(t, at));
-  if (b.unit || b.label) arrive(g, kIn(t, b.label_at ?? at + .35), () => lab(g, [b.unit, b.label].filter(Boolean).join(' '), 202, cy + sz * .55 + 14, { size: 17, color: P.mut, maxW: 361 }));
+  // `lottie`: an animated icon over the word in a coral circle, played on its own word (`lottie_at`): a lock that
+  // springs open on "hacked" (Nerd 14.12, the Lottie trial)
+  const lo = b.lottie && typeof drawLottie === 'function' ? b.lottie : null, ic = lo ? 96 : 0, wy = lo ? cy + 52 : cy;
+  if (lo) { const la = b.lottie_at ?? at, kc = kIn(t, at - .1);
+    arrive(g, kc, () => { g.beginPath(); g.arc(202, cy - 50, ic / 2, 0, Math.PI * 2); g.fillStyle = P.hot; g.fill();
+      drawLottie(g, lo, 202, cy - 50, ic * .62, la, t, { color: P.hotInk, speed: b.lottie_speed ?? .35 }); }); }
+  const sz = bigText(g, num, 202, wy, 361, b.value != null ? 110 : (lo ? 56 : 64), P.tx, kIn(t, at));
+  if (b.unit || b.label) arrive(g, kIn(t, b.label_at ?? at + .35), () => lab(g, [b.unit, b.label].filter(Boolean).join(' '), 202, wy + sz * .55 + 14, { size: 17, color: P.mut, maxW: 361 }));
   if (b.strike != null) { const k = eOut(prog(t, b.strike, .35)); if (k > 0) { g.save(); g.strokeStyle = P.hot; g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); g.moveTo(40, cy); g.lineTo(lerp(40, 364, k), cy); g.stroke(); g.restore(); } }
   if (b.stamp && b.stamp.text) pill(g, 202, Math.min(A.y + A.h - 18, cy + sz * .55 + 44), b.stamp.text, 'hot', kIn(t, b.stamp.at ?? at + 1));
 };
@@ -595,8 +601,9 @@ LK.checklist = (g, t, b, A) => {
   const P = LP(), it = (b.items || []).slice(0, 5), gap = Math.min(56, (A.h - 6) / Math.max(1, it.length));
   it.forEach((x, i) => {
     const at = atOf(b, x, i, .6), y = A.y + gap / 2 + i * gap, k = kIn(t, at), done = x.done !== false, tk = eOut(prog(t, at + .15, .25));
-    pill(g, 22, y, nameOf(x), done ? 'fill' : 'dash', k, { align: 'left', size: 17, h: 44, w: 300, indent: 26 });
-    if (tk > 0) { g.save(); g.strokeStyle = done ? P.hot : P.mut; g.lineWidth = 3.6; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath();
+    pill(g, 22, y, nameOf(x), done ? 'fill' : 'dash', k, { align: 'left', size: 17, h: 44, w: 300, indent: x.lottie ? 34 : 26 });
+    if (x.lottie && typeof drawLottie === 'function') { if (k > 0) drawLottie(g, x.lottie, 44, y, 30, at + .1, t, { color: x.hot ? P.hot : P.st, speed: .45, alpha: k }); }
+    else if (tk > 0) { g.save(); g.strokeStyle = done ? P.hot : P.mut; g.lineWidth = 3.6; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath();
       if (done) { g.moveTo(34, y); g.lineTo(34 + 6 * Math.min(1, tk * 2), y + 6 * Math.min(1, tk * 2)); if (tk > .5) g.lineTo(40 + 12 * (tk - .5) * 2, y + 6 - 13 * (tk - .5) * 2); }
       else { const a = clamp(tk * 2), c2 = clamp(tk * 2 - 1); g.moveTo(34, y - 7); g.lineTo(34 + 14 * a, y - 7 + 14 * a); if (c2 > 0) { g.moveTo(48, y - 7); g.lineTo(48 - 14 * c2, y - 7 + 14 * c2); } }
       g.stroke(); g.restore(); }
