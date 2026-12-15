@@ -142,6 +142,10 @@ blank page. A drawing made of tiles, plates and arrows of words is filler, howev
 - A sentence with nothing real to show stays on the presenter (her full frame, up to ~5 s): a `say` there is drawn as
   her frame with the captions, which is how the reference handles it.
 - The hook is the real headline when one was found, not a drawn metaphor of it.
+- (Nerd 15.12) The ending is a real interface the viewer knows, big, in its app window with the product's mark in the
+  title bar (the viewer's GitHub repositories, their chat, their inbox), not a diagram of plates and empty columns:
+  the rows are concrete and named, a number on each, and on the question the spotlight lands on the one figure
+  that asks it ("Shipped 0").
 
 ## Live scenes in this look
 

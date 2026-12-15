@@ -166,3 +166,6 @@ Glow, Lera 15.12 (4) - no slop: tiles, plates and arrows of words ("sells", "pub
 At most three scenes in a film, each showing something real - a brand's real logo (`logos`, drawn with `A.brand`) or
 a number from the story (a digit in the brief); check_plan rejects a scene with neither. When the source's page says
 it, show the page (`article`) instead of drawing it; when nothing real fits, leave the sentence on the presenter.
+Glow, Nerd 15.12: the ending scene is the viewer's own interface in a big `A.window` with the product's logo in its
+title bar (their GitHub repositories with named rows and stuck progress, their chat) and the spotlight on the one figure
+the question asks about - never columns of plates and empty dashed slots.
