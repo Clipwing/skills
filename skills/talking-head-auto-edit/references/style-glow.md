@@ -55,8 +55,11 @@ scenes, the context check) and draws the links look's cards its own way (`page/g
   - `say` and `punch` are planned as in clean (they set the rhythm: a short punchy sentence back on the presenter), but
     the look draws nothing over the presenter: those moments are the full-frame presenter with the one-word captions,
     as in the reference (`page/glow.js`; their words stay captions);
-  - prefer cards with real logos (`logos` orbit, `apps` tree, `flow`, `beforeafter`/`swap` of two brands), real pages
-    (`article`, `tweet`, `browser`) and numbers; at most one card of words alone (as links);
+  - **few text inserts** (Nerd 15.12): no card of words alone (a list, checklist, cards, flow, compare or before/after
+    with no logo and no number), no `big` of a word set huge - a `big` is a number. Cards are real logos (`logos`
+    orbit, `apps` tree, `flow`, `beforeafter`/`swap` of two brands), numbers, live scenes and the real sources: quotes
+    from articles, the `article` page, the `tweet`, the `browser` page are welcome (they are the source, not a text
+    insert). An idea with nothing to show stays on the presenter. All checked by check_plan;
   - a head on every card: "context|claim", the claim short enough for the plate; one line when the card is just a name
     (the reference's "Sandcastles.AI Plugin");
   - the call to action at the end as a card with the product's tile and a real screenshot under a head like

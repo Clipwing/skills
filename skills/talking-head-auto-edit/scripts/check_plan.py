@@ -215,6 +215,14 @@ def main():
             if b["type"] == "compare":
                 E(f"compare@{b['start']}: two columns of words only, a text slide in the links look: show the two sides by their logos (`logo`) or their numbers, or make it a `beforeafter`/`swap` of two logos, a `meter`, a `live` scene")
         rest = [b for b in wordy if b["type"] != "compare"]
+        # glow (Nerd 15.12: "fewer text inserts; quotes from articles and posts don't count"): no card of words alone
+        # at all, and a `big` is a number or a brand, never a word set huge; a quote, an article, a post stay
+        if plan.get("style") == "glow":
+            for b in rest: E(f"{b['type']}@{b['start']}: a card of words only; the glow look has none (Nerd 15.12: fewer text inserts): show it with logos, a number, the real page or post, a `live` scene, or leave it on the presenter")
+            for b in fulls:
+                if b["type"] == "big" and b.get("value") is None and not (b.get("kicker") or {}).get("logo") and not b.get("lottie"):
+                    E(f"big@{b['start']}: a word set huge (\"{b.get('text', '')}\") is a text insert; in the glow look a `big` is a number (`value`): show the word's thing instead, or leave it on the presenter")
+            rest = []
         if len(rest) > 1:
             E(f"{', '.join(b['type'] + '@' + str(b['start']) for b in rest)}: {len(rest)} cards of words only; at most one in the links look: give the others logos, numbers or a picture (a `logos`, `meter`, `stat`, `live` card)")
     # glow (Nerd 15.12, references/style-glow.md): a `say` / `punch` is planned as in clean (its rhythm) but drawn as the
