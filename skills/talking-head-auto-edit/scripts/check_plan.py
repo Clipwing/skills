@@ -260,6 +260,14 @@ def main():
             idle = sorted(d.name for d in arts.iterdir() if d.is_dir() and (d / "quote.png").exists() and d.name not in used)
             if idle and len([b for b in fulls if b["type"] in ("article", "tweet")]) < 2:
                 Wn(f"{len(idle)} found source page(s) not shown ({', '.join(idle[:4])}) while {drawn} scene(s) are drawn: a real page beats a drawing (Lera 15.12) - use the ones that say something new")
+        # the marked line says what she says (Lera 15.12, 5: "what's marked in yellow doesn't fit"): its words meet the
+        # speech of the beat, or the headline is the point (`focus: "head"`, no quote)
+        stem = lambda s: {w[:5] for w in re.findall(r"[a-z0-9%]+", str(s).lower()) if len(w) >= 4 and w not in ("that", "this", "with", "from", "they", "their", "more", "than", "have", "been", "what")}
+        for b in fulls:
+            if b["type"] == "article" and b.get("focus") != "head" and b.get("mark") and words:
+                said = " ".join(str(w.get("w", w.get("word", ""))) for w in words if b["start"] - 0.5 <= float(w.get("s", w.get("start", -1))) <= b["end"])
+                if said and not stem(b["mark"]) & stem(said):
+                    E(f"article@{b['start']}: the marked line \"{b['mark']}\" shares no word with what she says here - mark the line that says it, or show the headline (focus: \"head\") when it is the point (Lera 15.12)")
         # a scene shown twice (Nerd 15.12: "the last screen repeats"): no two live scenes with the same code
         seen = {}
         for b in fulls:

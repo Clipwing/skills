@@ -142,6 +142,10 @@ blank page. A drawing made of tiles, plates and arrows of words is filler, howev
 - A sentence with nothing real to show stays on the presenter (her full frame, up to ~5 s): a `say` there is drawn as
   her frame with the captions, which is how the reference handles it.
 - The hook is the real headline when one was found, not a drawn metaphor of it.
+- (Lera 15.12, 5) A headline is shown whole: glow.js never crops it or stops a scroll half through it. When the
+  headline is what she says (the hook), the card shows the headline as the point (`focus: "head"`) with no quote
+  under it. A marked (yellow) line says what she says in that beat; check_plan rejects a mark that shares no word
+  with her speech there.
 - (Nerd 15.12) The ending is a real interface the viewer knows, big, in its app window with the product's mark in the
   title bar (the viewer's GitHub repositories, their chat, their inbox), not a diagram of plates and empty columns:
   the rows are concrete and named, a number on each, and on the question the spotlight lands on the one figure

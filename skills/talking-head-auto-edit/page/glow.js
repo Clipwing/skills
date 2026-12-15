@@ -517,9 +517,14 @@ GK.article = (g, t, b, A) => {
   const qi = b.quote_img && IMG[b.quote_img]; if (!qi || blankImg(qi)) return LK.article(g, t, b, A);
   const ti = b.top_img && !blankImg(IMG[b.top_img]) && IMG[b.top_img], hi = b.head_img && !blankImg(IMG[b.head_img]) && IMG[b.head_img];
   const x = 22, w = 361, pad = 10, iw = w - pad * 2, barH = 26, top = A.y + 4, maxH = A.h - 8;
-  const th = ti ? iw * ti.height / ti.width : 0, hh = hi ? Math.min(iw * hi.height / hi.width, 120) : 0, qh = iw * qi.height / qi.width;
+  // the headline is shown whole, never cropped or half scrolled away (Lera 15.12: "not the full headline, so it reads as
+  // nonsense"); focus "head": the headline is what the speaker says, so it is the point and no quote is shown under it
+  const head = b.focus === 'head' && hi, th = ti ? iw * ti.height / ti.width : 0, hh = hi ? iw * hi.height / hi.width : 0, qh = head ? 0 : iw * qi.height / qi.width;
   const h = pad + barH + 10 + (th ? th + 8 : 0) + (hh ? hh + 8 : 0) + qh + pad, shown = Math.min(h, maxH), qy = h - pad - qh;
-  const go = eIO(prog(t, b.start + 1.1, 1.0)), want = clamp(qy + qh / 2 - shown / 2, 0, Math.max(0, h - shown)), scroll = want * go;
+  const hy0 = pad + barH + 10 + (th ? th + 8 : 0), hy1 = hy0 + hh;
+  let want = head ? clamp(hy0 + hh / 2 - shown / 2, 0, Math.max(0, h - shown)) : clamp(qy + qh / 2 - shown / 2, 0, Math.max(0, h - shown));
+  if (!head && hh && want > hy0 - 4 && want < hy1 + 4) want = Math.min(Math.max(0, h - shown), hy1 + 6);   // past the headline, not through it
+  const go = eIO(prog(t, b.start + 1.1, 1.0)), scroll = want * go;
   // no lean into the page: its lines run edge to edge, any zoom cuts them (Nerd 15.12); the camera only travels
   const lean = 1;
   const k = clamp(prog(t, b.start, .5)), sc = .8 + .2 * glBack(k, 1.2), fcx = x + w / 2, fcy = top + shown / 2;
@@ -535,11 +540,12 @@ GK.article = (g, t, b, A) => {
   g.fillStyle = '#121212'; g.font = BF(12, 700); g.textAlign = 'left'; g.textBaseline = 'middle'; txt(g, host, bx, y + barH / 2 + .5);
   y += barH + 10;
   if (ti) { g.drawImage(ti, x + pad, y, iw, th); y += th + 8; }
-  if (hi) { g.save(); g.beginPath(); roundRect(g, x + pad, y, iw, hh, 8); g.clip(); const s2 = Math.max(iw / hi.width, hh / hi.height); g.drawImage(hi, x + pad + (iw - hi.width * s2) / 2, y + (hh - hi.height * s2) / 2, hi.width * s2, hi.height * s2); g.restore(); y += hh + 8; }
-  g.drawImage(qi, x + pad, y, iw, qh);
+  const hTop = y; if (hi) { g.drawImage(hi, x + pad, y, iw, hh); y += hh + 8; }
+  if (!head) g.drawImage(qi, x + pad, y, iw, qh); else y = hTop;
+  const fh = head ? hh : qh;
   const ks = eOut(prog(t, b.start + 2.0, .45));
   if (ks > 0) {
-    g.save(); g.fillStyle = `rgba(4,5,8,${(.6 * ks).toFixed(3)})`; g.beginPath(); g.rect(x - 60, top - 600, w + 120, h + 1200); g.rect(x + pad - 4, y - 4, iw + 8, qh + 8); g.fill('evenodd');
+    g.save(); g.fillStyle = `rgba(4,5,8,${(.6 * ks).toFixed(3)})`; g.beginPath(); g.rect(x - 60, top - 600, w + 120, h + 1200); g.rect(x + pad - 4, y - 4, iw + 8, fh + 8); g.fill('evenodd');
     g.restore();   // (Lera 15.12: the yellow marker is enough, no red box round the quote)
   }
   g.restore();
