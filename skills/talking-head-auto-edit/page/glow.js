@@ -168,12 +168,12 @@ function glowBeam(g, x, y, w, h, p) {
 }
 
 // ------------------------------------------------------------------ the head: centred, typed word by word, a red plate
-function glowWords(s) {   // [{w, serif}]
+function glowWords(s) {   // [{w, serif}]: `*` opens / closes the serif anywhere in a word ("*ship*?" is ship + "?")
   const out = []; let serif = false;
   for (const tok of String(s || '').split(/\s+/).filter(Boolean)) {
-    let w = tok, on = serif; if (w.startsWith('*')) { on = true; w = w.slice(1); }
-    let off = false; if (w.endsWith('*')) { off = true; w = w.slice(0, -1); }
-    out.push({ w, serif: on }); serif = on && !off;
+    let w = '', on = null;
+    for (const ch of tok) { if (ch === '*') { serif = !serif; continue; } if (on === null) on = serif; w += ch; }
+    if (w) out.push({ w, serif: on ?? serif });
   }
   return out;
 }
@@ -771,4 +771,23 @@ GK.flow = (g, t, b, A) => {
     if (hasLogo(s)) glowBrand(g, xs[i], y, d, logoName(s), k, { ring: last && t >= at, glint: prog(t, at + .3, .5) }); else glowNode(g, xs[i], y, d, nameOf(s), last ? 'hot' : 'fill', k, { size: 13 });
     glowArrive(g, k, () => lab(g, nameOf(s), xs[i], y + d / 2 + 14, { size: 13, bold: true, maxW: gap ? gap - 8 : 160 }));
   });
+};
+
+// stat: the number and its label on top, the trend under them in its own band (Nerd 15.12: the text ran into the
+// line): points across the middle of the screen, the last one red, the note on a plate in the free space above it
+GK.stat = (g, t, b, A) => {
+  const P = LP(), at = b.start + .2, trend = b.trend || 'up', n = 6;
+  const ys = { up: [.9, .8, .66, .55, .38, .08], down: [.08, .2, .38, .55, .72, .92], spike: [.82, .8, .76, .7, .6, .08], steady: [.72, .64, .56, .48, .4, .32], flat: [.5, .52, .48, .5, .49, .5] }[trend] || [.9, .8, .66, .55, .38, .08];
+  const val = countText(b, t, at), sz = bigText(g, val, 202, A.y + 36, 330, 64, P.tx, kIn(t, at));
+  let y = A.y + 36 + sz * .55 + 14;
+  if (b.label) { glowArrive(g, kIn(t, at + .2), () => lab(g, b.label, 202, y, { size: 16, color: P.mut, maxW: 340 })); y += 22; }
+  const top = y + 54, bot = A.y + A.h - 10, h = Math.max(60, bot - top), x0 = 70, x1 = 334;
+  const pts = ys.map((v, i) => [x0 + i * (x1 - x0) / (n - 1), top + v * h]);
+  pts.forEach(([x, yy], i) => {
+    const k = clamp(prog(t, at + .3 + i * .12, .4)), last = i === n - 1;
+    if (i) glowLink(g, pts[i - 1][0], pts[i - 1][1], x, yy, last ? 0 : 7, last ? 15 : 7, k, { hot: last, arrow: false });
+    glowTile(g, x, yy, last ? 30 : 16, last ? 'hot' : 'fill', k);
+  });
+  if (b.note) { const [lx, ly] = pts[n - 1], up = trend !== 'down';
+    glowPill(g, Math.min(lx, 370 - 60), up ? ly - 34 : ly + 34, b.note, 'hot', kIn(t, b.note_at ?? at + 1), { h: 28, size: 13, maxW: 150 }); }
 };

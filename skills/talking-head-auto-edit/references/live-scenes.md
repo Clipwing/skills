@@ -155,3 +155,5 @@ Lera's rules for scenes in the glow look (15.12): no word floating on its own (e
 or an axis); at least 40 units between neighbours (a plate never glued to a bar); logos between x 120 and 830; the
 scene never repeats the card's head as a plate; a brand set already shown on a card becomes generic tiles or `{ }`
 blocks here; a process said as words is a timeline of blocks that fills as it is said.
+A comparison names both sides and the measure on the picture itself and lands a verdict with content (a number, a
+short verdict), never a bare "="; text never overlaps a chart or line; a scene is never repeated later in the film.

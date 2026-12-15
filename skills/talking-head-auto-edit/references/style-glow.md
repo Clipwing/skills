@@ -98,6 +98,13 @@ scenes, the context check) and draws the links look's cards its own way (`page/g
   (play, pause, a turning arrow), not a row of logos.
 - No low hits or booms in the sound: the cut from the presenter to a card is silent (glow.js).
 
+- (Nerd 15.12) A comparison names on its own both sides and what is measured, and lands a verdict with content (the
+  number from the source, or a short verdict) - never a bare symbol like "=" over bars.
+- (Nerd 15.12) Text never runs into a chart: the number and its label in their own band, the line under them, a note
+  on a plate in free space.
+- (Nerd 15.12) A scene is never shown twice (no callback of an earlier scene's picture); the ending is its own picture
+  (check_plan).
+
 ## Live scenes in this look
 
 Written like in clean (references/live-scenes.md), drawn straight on the dark stage: `A.ink` is white, `A.accent` the

@@ -238,6 +238,13 @@ def main():
                 ww = _w(tx)
                 if ww and hw and ww <= hw: E(f"{b['type']}@{b['start']}: \"{tx}\" only repeats the head (Lera 15.12: the same words in the captions, the head and the card); the card shows something the head does not say")
             pass
+        # a scene shown twice (Nerd 15.12: "the last screen repeats"): no two live scenes with the same code
+        seen = {}
+        for b in fulls:
+            if b["type"] == "live" and b.get("code"):
+                key = re.sub(r"\s+", "", str(b["code"]))
+                if key in seen: E(f"live@{b['start']}: the same scene as live@{seen[key]}; a scene is never shown twice - draw the new idea")
+                else: seen[key] = b["start"]
         # the same logos again and again (Lera 15.12: "nearly the whole video shows these 3 logos"): one set of brands on
         # at most two cards (a live scene's `logos` count)
         sets = {}
