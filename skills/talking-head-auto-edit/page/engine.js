@@ -189,7 +189,7 @@ function glowSplit(ws) {
   ws.forEach((w, i) => {
     const cur = out[out.length - 1], p = cur && cur[cur.length - 1];
     const join = cur && !w._break && cur.length < 3 && cur.map(x => x.w).join(' ').length + 1 + String(w.w).length <= 18 && !/[.,;:!?]["'”’)]*$/.test(String(p.w))
-      && (w._join || glued(p.w, w.w) || (num(p.w) && !num(w.w) && !WEAK.has(bare(w.w))) || (cap(p) && cap(w) && !num(p.w)) || (cap(p) && num(w.w)));
+      && (w._join || glued(p.w, w.w) || (cur.length === 1 && num(p.w) && !num(w.w) && !WEAK.has(bare(w.w))) || (cap(p) && cap(w) && !num(p.w)) || (cap(p) && num(w.w)));
     if (join) cur.push(w); else out.push([w]);
   });
   return out;
