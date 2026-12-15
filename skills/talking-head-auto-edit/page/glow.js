@@ -47,7 +47,9 @@ function glowStage(g) {
 }
 
 // ------------------------------------------------------------------ primitives (mock units; links.js calls these in glow)
-function glowShadow(g, col, blur) { g.shadowColor = col; g.shadowBlur = blur * MU(); g.shadowOffsetX = 0; g.shadowOffsetY = 0; }
+// (Nerd 15.12: "the neon glow spreads a bit too far": every glow at 0.6 of its first radius, the bloom softer)
+const GL_GLOW = .6;
+function glowShadow(g, col, blur) { g.shadowColor = col; g.shadowBlur = blur * GL_GLOW * MU(); g.shadowOffsetX = 0; g.shadowOffsetY = 0; }
 const glowBlur = (g, k, px) => { const bl = (1 - clamp(k)) * px * MU(); if (bl > .4) g.filter = `blur(${bl.toFixed(1)}px)`; };
 // arrival: a fade out of a blur with a small rise (the reference's labels sharpen in)
 function glowArrive(g, k, fn) {
@@ -85,7 +87,9 @@ function glowBrand(g, x, y, d, name, k = 1, o = {}) {
   const hex = lg.hex || '#000000', L = glLum(hex), dark = L < .14 || lg.img, light = L > .86;
   const halo = o.ring ? hexA(P.hot, .85) : lg.img ? 'rgba(255,255,255,.26)' : hexA(L < .14 ? '#FFFFFF' : hex, L < .14 ? .28 : .65);
   roundRect(g, -s / 2, -s / 2, s, s, r); glowShadow(g, halo, o.ring ? 32 : 26);
-  if (lg.img) { g.fillStyle = '#fff'; g.fill(); g.shadowColor = 'transparent'; g.save(); roundRect(g, -s / 2, -s / 2, s, s, r); g.clip(); g.drawImage(lg.img, -s / 2, -s / 2, s, s); g.restore(); }
+  if (lg.img) {   // a fetched picture keeps a margin inside its white tile, whole (Nerd 15.12: "Slack barely fits")
+    g.fillStyle = '#fff'; g.fill(); g.shadowColor = 'transparent'; const im = lg.img, m = s * .68, f = Math.min(m / im.width, m / im.height);
+    g.drawImage(im, -im.width * f / 2, -im.height * f / 2, im.width * f, im.height * f); }
   else {
     g.fillStyle = light ? '#FFFFFF' : dark ? '#0B0B0D' : hex; g.fill(); g.shadowColor = 'transparent';
     if (dark) { g.lineWidth = 1.6; g.strokeStyle = 'rgba(255,255,255,.8)'; g.stroke(); }
@@ -268,6 +272,21 @@ function glowMode(b) {
   const cards = BEATS.filter(x => x._full && isStack(x)), i = cards.indexOf(b);
   return (b._glMode = ['push', 'zoom', 'push', 'rise'][Math.max(0, i) % 4]);
 }
+// the card's content, settled (all its items in): measured once per card, so the card can sit in the middle of its area
+// (Lera 15.12: "the margins are strange, make them logical" - cards hung from the top, a hole under them)
+function glowBox(b, A) {
+  const key = A.y + ':' + A.h; if (b._glBox && b._glBox.key === key) return b._glBox;
+  const c = glowCardLayer('glowMeasureCard', Math.max(b.start + .05, b.end - .06), b, A), q = scratch('glowMeasureSmall', Math.ceil(W / 6), Math.ceil(H / 6)), x = q.getContext('2d');
+  x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, q.width, q.height); x.drawImage(c, 0, 0, q.width, q.height);
+  const d = x.getImageData(0, 0, q.width, q.height).data; let top = -1, bot = -1;
+  for (let yy = 0; yy < q.height; yy++) { let any = false; for (let xx = 0; xx < q.width; xx++) if (d[(yy * q.width + xx) * 4 + 3] > 40) { any = true; break; }
+    if (any) { if (top < 0) top = yy; bot = yy; } }
+  const toMock = v => v * 6 / MU();
+  b._glBox = top < 0 ? { key, dy: 0 } : { key, top: toMock(top), bot: toMock(bot + 1) };
+  if (top >= 0) { const mid = (b._glBox.top + b._glBox.bot) / 2, want = A.y + A.h / 2; let dy = want - mid;
+    dy = Math.min(dy, A.y + A.h - b._glBox.bot); dy = Math.max(dy, A.y - b._glBox.top); b._glBox.dy = dy; }
+  return b._glBox;
+}
 async function drawGlow(g, t, b) {
   const M = MU(), prev = BEATS.filter(x => x._full && x !== b && touching(x, b)).pop();
   const fromCard = !!(prev && isStack(prev) && prev.end <= b.start + .05);
@@ -277,40 +296,40 @@ async function drawGlow(g, t, b) {
   // the camera pushes slowly into the card while it is up (the reference's tiles keep growing)
   // (a page or a post leans in on its own, towards what is read)
   const life = Math.max(1, b.end - b.start), push = ['article', 'tweet', 'browser'].includes(b.type) ? 1 : 1 + .055 * eIO(prog(t, b.start, life));
-  const cur = glowCardLayer('glowCard', t, b, A);
+  const cur = glowCardLayer('glowCard', t, b, A), cdy = glowBox(b, A).dy * M;
   const k = fromCard ? prog(t, b.start, GL_TR) : 1;
   if (k < 1) {
     const mode = glowMode(b), e = eIO(k), v = (eIO(Math.min(1, k + .07)) - e) * W;   // the speed, for the smear
-    const old = glowCardLayer('glowCardOld', prev.end - .02, prev, glowArea(glowHeadBottom(prev.end - .02, prev, null)));
+    const pA = glowArea(glowHeadBottom(prev.end - .02, prev, null)), old = glowCardLayer('glowCardOld', prev.end - .02, prev, pA), ody = glowBox(prev, pA).dy * M;
     const oldS = 1.055;
     if (mode === 'push') {
-      glowPut(g, old, { s: oldS, cx: acx, cy: acy, dx: -W * 1.05 * e, vx: -v * 1.5 });
-      glowPut(g, cur, { s: push, cx: acx, cy: acy, dx: W * 1.05 * (1 - e), vx: -v * 1.5 });
+      glowPut(g, old, { s: oldS, cx: acx, cy: acy, dx: -W * 1.05 * e, dy: ody, vx: -v * 1.5 });
+      glowPut(g, cur, { s: push, cx: acx, cy: acy, dx: W * 1.05 * (1 - e), dy: cdy, vx: -v * 1.5 });
     } else if (mode === 'zoom') {   // the old card flies off small to the top left, the new one comes up through it
-      glowPut(g, old, { s: oldS * lerp(1, .3, e), cx: acx, cy: acy, dx: -W * .34 * e, dy: -H * .13 * e, alpha: 1 - eIn(k), blur: 6 * U * e });
+      glowPut(g, old, { s: oldS * lerp(1, .3, e), cx: acx, cy: acy, dx: -W * .34 * e, dy: ody - H * .13 * e, alpha: 1 - eIn(k), blur: 6 * U * e });
       const p2 = prog(t, b.start + .08, GL_TR - .04), e2 = eOut(p2);
-      glowPut(g, cur, { s: push * lerp(.6, 1, glBack(p2, 1.2)), cx: acx, cy: acy, alpha: Math.min(1, e2 * 1.8), blur: 10 * U * (1 - e2) });
+      glowPut(g, cur, { s: push * lerp(.6, 1, glBack(p2, 1.2)), cx: acx, cy: acy, dy: cdy, alpha: Math.min(1, e2 * 1.8), blur: 10 * U * (1 - e2) });
     } else {   // rise: the old card sinks back and blurs, the new one rises small from below
-      glowPut(g, old, { s: oldS * lerp(1, .88, e), cx: acx, cy: acy, alpha: 1 - eOut(k), blur: 10 * U * e });
+      glowPut(g, old, { s: oldS * lerp(1, .88, e), cx: acx, cy: acy, dy: ody, alpha: 1 - eOut(k), blur: 10 * U * e });
       const p2 = prog(t, b.start + .05, GL_TR), e2 = eOut(p2), v2 = (eOut(Math.min(1, p2 + .07)) - e2) * H * .24;
-      glowPut(g, cur, { s: push * lerp(.72, 1, glBack(p2, 1.1)), cx: acx, cy: acy, dy: H * .24 * (1 - e2), alpha: Math.min(1, e2 * 2), vy: -v2 * 1.5 });
+      glowPut(g, cur, { s: push * lerp(.72, 1, glBack(p2, 1.1)), cx: acx, cy: acy, dy: cdy + H * .24 * (1 - e2), alpha: Math.min(1, e2 * 2), vy: -v2 * 1.5 });
     }
   } else {
     // in from the presenter (a hard cut): the card lands with a short settle
     const land = fromCard ? 0 : 1 - eOut(prog(t, b.start, .3));
-    glowPut(g, cur, { s: push * (1 + .07 * land), cx: acx, cy: acy });
+    glowPut(g, cur, { s: push * (1 + .07 * land), cx: acx, cy: acy, dy: cdy });
   }
   if (b.toast && t >= (b.toast.at ?? b.start + 1)) { g.save(); g.scale(M, M); glowPill(g, 202, A.y + A.h - 14, b.toast.text || '', 'hot', kIn(t, b.toast.at ?? b.start + 1), { logo: b.toast.logo }); g.restore(); }
   glowBloom(g);
-  await drawPopWindow(g, t, GL_WIN());
+  await glowPopWindow(g, t, GL_WIN());
   glowWindowWord(g, t);
 }
 // bloom: the bright parts of the picture spill a soft light (a quarter-size blurred copy, added)
 function glowBloom(g) {
   const q = scratch('glowBloom', Math.ceil(W / 4), Math.ceil(H / 4)), x = q.getContext('2d');
   x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, q.width, q.height);
-  x.filter = `blur(${Math.max(2, 5 * U).toFixed(1)}px)`; x.drawImage(g.canvas, 0, 0, q.width, q.height); x.filter = 'none';
-  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'lighter'; g.globalAlpha = .36; g.drawImage(q, 0, 0, W, H); g.restore();
+  x.filter = `blur(${Math.max(1.5, 3 * U).toFixed(1)}px)`; x.drawImage(g.canvas, 0, 0, q.width, q.height); x.filter = 'none';
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'lighter'; g.globalAlpha = .2; g.drawImage(q, 0, 0, W, H); g.restore();
 }
 // the word being said, centred just above the window
 function glowWindowWord(g, t) {
@@ -705,4 +724,38 @@ function glowLiveApi(c, b, w, h, t) {
     // an element arriving: a fade out of a blur, a small rise (k 0..1, from A.ease.out(A.pop(start)))
     arrive(k, fn) { if (k <= 0) return; c.save(); c.globalAlpha *= clamp(k * 1.3); c.translate(0, (1 - k) * 18); const bl = (1 - clamp(k)) * 9 * MU(); if (bl > .4) c.filter = `blur(${bl.toFixed(1)}px)`; fn(); c.restore(); },
   };
+}
+
+// ------------------------------------------------------------------ the presenter's window in this look
+// Nerd 15.12: "the mask swims after Lera, it is not crisp; the speaker should stand out better". The matte is hardened
+// (a slight blur, then a steep threshold a little inside its soft edge: no halo of the wall round her hair), the room
+// behind her inside the window is dimmed so she reads first, and where she breaks out of the window a thin cool rim
+// light runs round her. The crop of the take stays put (it does not follow her).
+async function glowPopWindow(g, t, w) {
+  const aim = popAim(), m = STYLE.popout === false || aim.top == null ? null : await matte(t * FPS + 1);
+  if (!m) return drawWindow(g, t, w);
+  const img = await frame(t * FPS + 1), sw = INFO.width, sh = INFO.height, asp = w.w / w.h, ht = aim.top * sh;
+  let cw, ch, cx, cy;
+  for (let zoom = 1; zoom <= 2.4; zoom += .04) {
+    cw = Math.min(sw, sh * asp) / zoom; ch = cw / asp; const k = w.w / cw;
+    cx = clamp(aim.x * sw, cw / 2, sw - cw / 2); cy = ht + POP * U / k + ch / 2;
+    if (cy + ch / 2 <= sh && Math.abs(cx - aim.x * sw) < cw * .12) break;
+  }
+  cy = Math.min(cy, sh - ch / 2);
+  const k = w.w / cw, ox = w.x - (cx - cw / 2) * k, oy = w.y - (cy - ch / 2) * k, dw = sw * k, dh = sh * k;
+  // the hard matte, screen-sized
+  const hm = scratch('glowHardMatte', W, H), hx = hm.getContext('2d');
+  hx.setTransform(1, 0, 0, 1, 0, 0); hx.globalCompositeOperation = 'source-over'; hx.clearRect(0, 0, W, H);
+  hx.filter = `blur(${(.6 * U).toFixed(2)}px) brightness(.86) contrast(8)`; hx.drawImage(m, ox, oy, dw, dh); hx.filter = 'none';
+  // the take, its room dimmed: the frame, then black over it everywhere but her
+  const room = scratch('glowRoom', W, H), rx = room.getContext('2d');
+  rx.setTransform(1, 0, 0, 1, 0, 0); rx.globalCompositeOperation = 'source-over'; rx.clearRect(0, 0, W, H);
+  rx.fillStyle = 'rgba(0,0,0,.5)'; rx.fillRect(0, 0, W, H); rx.globalCompositeOperation = 'destination-out'; rx.drawImage(hm, 0, 0); rx.globalCompositeOperation = 'source-over';
+  g.save(); shadow(g, 40 * U, 16 * U, .3); g.fillStyle = '#111'; roundRect(g, w.x, w.y, w.w, w.h, w.r); g.fill(); noShadow(g);
+  roundRect(g, w.x, w.y, w.w, w.h, w.r); g.clip(); g.drawImage(img, ox, oy, dw, dh); g.drawImage(room, 0, 0); g.restore();
+  // her, cut out by the hard matte, over the window's top edge, with a thin rim light
+  const c = clear(L.cut); c.drawImage(img, ox, oy, dw, dh); c.globalCompositeOperation = 'destination-in'; c.drawImage(hm, 0, 0); c.globalCompositeOperation = 'source-over';
+  g.save(); g.beginPath(); g.rect(w.x - 40 * U, 0, w.w + 80 * U, w.y + w.r); g.clip();
+  g.shadowColor = 'rgba(200,215,255,.55)'; g.shadowBlur = 10 * U; g.drawImage(L.cut, 0, 0); g.shadowColor = 'transparent'; g.drawImage(L.cut, 0, 0);
+  g.restore();
 }
