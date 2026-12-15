@@ -34,20 +34,37 @@ scenes, the context check) and draws the links look's cards its own way (`page/g
   with a soft dark shadow, no pill, no colour: centred just above the window on a card, at 67 % of the height over the
   full-frame presenter.
 
-## Motion
+## Motion (v2, Nerd 15.12: "more dynamics, next-gen, take the reference's cards and transitions")
 
-- Presenter and cards change on **hard cuts** (no window rising, no fade, no blur).
-- One card into the next: a **push** - the old card slides out to the left as the new one comes in from the right
-  (0.4 s, eased in-out); the head stays when it is the same, otherwise the new one types in.
-- Every element arrives on its own word with a fade out of a blur and a small rise (a tile also grows from 86 %), ~0.4 s
-  eased out. Numbers count up. The orbit turns fast and settles into a slow drift.
+- Pauses: the look cuts every pause over 0.1 s, keeping 0.03 s of air (style.json "cut", edit.py `cut_args` passes it
+  to prepare.py): speech runs on like the reference's.
+- Presenter and cards change on **hard cuts**; a card lands with a short settle (1.07 -> 1 in 0.3 s), a soft low hit
+  under it. Back on the presenter the frame lands with a short punch and drifts in (`glowZoom`); jump cuts alternate
+  the framing (jumpzoom 1.12).
+- Every card is drawn into its own layer, so it moves as one picture. Card to card, by place in the film:
+  **push** (out left, in from the right, smeared by its motion), **zoom** (the old card flies off small to the top
+  left, the new one comes up through it out of a blur), **push**, **rise** (the old card sinks back and blurs, the new
+  one rises small from below). While a card is up the camera pushes slowly into it (+5.5 %).
+- Bloom over the whole picture (a quarter-size blurred copy added): plates, tiles and frames spill light.
+- Elements spring in from a dot (overshoot), out of a blur; lines draw fast with a bright dot at their head; hero
+  tiles catch a glint; head words drop in a little large out of a blur, the plate's wipe has a hot white edge.
+- `logos`: the subject pops, then the brands EXPLODE out of it onto the orbit, which spins fast and settles into a
+  drift; the subject gives as they burst out.
+- `apps` / `mindmap`: the tree REFLOWS - the centre alone in the middle rises as its nodes drop in under it.
+- `big` (a number): the reference's matrix - a dot-matrix panel with a red band sweeping it and lighting the dots, the
+  number counting up over it, `tags` (2-4 short words) flying in from both sides on thin red lines, the `label` typing
+  into an outlined pill below.
+- Pages and posts: zoom in from small, a light beam scans down them, the camera travels to the quote and leans in, the
+  rest of the page dims and the quote gets a glowing red box.
 
 ## Sound
 
-- Soft typing ticks while a head types (`key` cues, one per head).
-- A light whoosh on each push between cards; a small pop or tick as tiles, plates and rows land (the cards' own cues).
-- No hits or whooshes on the hard cuts between presenter and cards beyond the stack's usual short whoosh.
-- A dark, low music bed, quiet under the voice (`style.json` "sound").
+- A typing tick on each word of a head, a swish under its plate.
+- A soft low hit on each cut from the presenter to a card; a whoosh on each card-to-card move (a low thump under a
+  zoom).
+- The orbit: a pop, a whoosh as it bursts, a sparkle. The matrix: count ticks, a pop per tag, typing of the label.
+- Pages and posts: a soft riser under the beam, a click when the spotlight falls on the quote.
+- A dark, low music bed, quiet under the voice (style.json "sound").
 
 ## Planning rules for this look
 
@@ -64,6 +81,7 @@ scenes, the context check) and draws the links look's cards its own way (`page/g
     (the reference's "Sandcastles.AI Plugin");
   - the call to action at the end as a card with the product's tile and a real screenshot under a head like
     "Comment *"Format"* To Get|The Skill And Setup Instructions".
+- A `big` card takes `tags`: 2-4 words of 1-2 words each, said in the words around it (they fly in on the matrix).
 - Text cells have the links look's limits (check_plan `links_cells`): rewrite, never cut.
 
 ## Live scenes in this look

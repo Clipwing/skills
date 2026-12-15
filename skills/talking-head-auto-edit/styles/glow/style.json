@@ -62,7 +62,8 @@
   "plan": {
     "vfx": {
       "punch": false
-    }
+    },
+    "jumpzoom": 1.12
   },
   "sound": {
     "music": "library",
@@ -72,5 +73,9 @@
     ],
     "music_db": -18,
     "duck": 6
+  },
+  "cut": {
+    "max_pause": 0.1,
+    "pad": 0.03
   }
 }

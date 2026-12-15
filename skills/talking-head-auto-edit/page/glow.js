@@ -1,25 +1,34 @@
-// talking-head-auto-edit engine, part 4f: the `glow` look (styles/glow, Nerd 15.12: "copy this reference entirely": a
-// dark creator reel, references/style-glow.md). It reuses the links look's cards (links.js LK: the same plan, the same
-// card types) and changes how they are drawn:
-//   - a near-black stage with a faint dot grid;
-//   - a centred head that types in word by word; its second line on a glowing red plate that wipes in under the words
-//     (one line: a glowing red underline); `*words*` in a head are set in the italic serif;
-//   - brands as rounded app tiles in their real logo, glowing in their own colour; ideas as dark outlined tiles; the
-//     signal as a red plate with a red glow; links as thin dotted lines;
-//   - real pages and posts inside a glowing blue frame;
-//   - `logos` as an orbit around the subject (a red arc running round), `apps` / `mindmap` as a tree;
-//   - cards push sideways into each other (the old one out to the left, the new one in from the right); presenter and
-//     cards change on hard cuts (no window rising, no fade);
-//   - the presenter in a wide window at the bottom with no rim, the head breaking out of its top edge, one spoken word
-//     at a time centred just above it; over the full-frame presenter the same single word (captions.look "glow").
-// Every element arrives with a short fade out of a blur (as the reference's labels sharpen in), eased out.
+// talking-head-auto-edit engine, part 4f: the `glow` look (styles/glow, references/style-glow.md).
+// Nerd 15.12: "copy this reference entirely" - a dark creator reel; then "more dynamics, next-gen 10/10 animation, take
+// the reference's cards and transitions, not only its palette". What the reference does, and this file draws:
+//   - a near-black stage with a faint dot grid; a centred head typing in word by word, line 2 on a red plate that
+//     wipes in under it (one line: a red underline); `*words*` in the italic serif;
+//   - EVERY card lives in a layer: it pushes, zooms through or rises into the next one with motion blur; the camera
+//     pushes slowly into it while it is up; the whole picture blooms (a soft glow over the bright parts);
+//   - elements spring in from a dot (overshoot, blur to sharp); hero tiles catch a glint;
+//   - `logos`: the subject pops, then EXPLODES into an orbit of real app tiles that spins fast and settles;
+//   - `apps` / `mindmap`: a tree that REFLOWS - the centre sits alone, then rises as its nodes drop in under it;
+//   - `big`: the reference's matrix - a dot-matrix panel, a red glow band sweeping it, the number counting up over
+//     it, red tags flying in on thin lines from the sides, the label typing into an outlined pill;
+//   - real pages and posts in a glowing blue frame: they zoom in from small, a light beam scans down them, the camera
+//     travels to the quote, the rest of the page dims and the quote gets a glowing red box;
+//   - presenter and cards change on hard cuts; over the full-frame presenter the frame lands with a short punch and
+//     drifts in; one spoken word at a time, popping in.
+// Cards of words alone are not used in this look (Nerd 15.12: "fewer text inserts"; check_plan).
 'use strict';
 
 const GLOW = () => typeof STYLE !== 'undefined' && STYLE && STYLE.name === 'glow';
 const GK = {};   // glow's own card drawings (fall back to LK)
 const GL_WIN = () => { const M = MU(); return { x: 27 * M, y: 529 * M, w: 351 * M, h: 180 * M, r: 16 * M }; };
 const GL_CAP_Y = 487;   // mock y of the word over the window
-const GL_PUSH = .4;     // a card pushing the one before it out
+const GL_TR = .42;      // a card into the next one
+const GL_TYPE = .085;   // s between two words of a head
+
+// ------------------------------------------------------------------ easing
+const glBack = (x, s = 1.7) => { x = clamp(x); const c = s + 1; return 1 + c * Math.pow(x - 1, 3) + s * Math.pow(x - 1, 2); };
+const glExpo = x => (x = clamp(x)) >= 1 ? 1 : 1 - Math.pow(2, -10 * x);
+// a spring in: 0 -> overshoot -> 1 (the scale of an element popping in from a dot)
+const glPop = k => k >= 1 ? 1 : k <= 0 ? 0 : .18 + .82 * k + .2 * Math.sin(Math.PI * k) * (1 - k * .35);
 
 // ------------------------------------------------------------------ the stage: near black, a dot grid, a soft vignette
 function glowStage(g) {
@@ -39,34 +48,43 @@ function glowStage(g) {
 
 // ------------------------------------------------------------------ primitives (mock units; links.js calls these in glow)
 function glowShadow(g, col, blur) { g.shadowColor = col; g.shadowBlur = blur * MU(); g.shadowOffsetX = 0; g.shadowOffsetY = 0; }
+const glowBlur = (g, k, px) => { const bl = (1 - clamp(k)) * px * MU(); if (bl > .4) g.filter = `blur(${bl.toFixed(1)}px)`; };
 // arrival: a fade out of a blur with a small rise (the reference's labels sharpen in)
 function glowArrive(g, k, fn) {
-  if (k <= 0) return; g.save(); g.globalAlpha *= clamp(k); g.translate(0, (1 - k) * 4);
-  const bl = (1 - clamp(k)) * 7 * MU(); if (bl > .4) g.filter = `blur(${bl.toFixed(1)}px)`;
+  if (k <= 0) return; g.save(); g.globalAlpha *= clamp(k * 1.3); g.translate(0, (1 - k) * 7); glowBlur(g, k, 9);
   fn(); g.restore();
 }
-// a tile: a rounded square of side d centred on (x, y); style fill | hot | line | dash | white
+// a glint: a soft white band crossing a rounded square once (x, y centre, s side), p 0..1
+function glowGlint(g, x, y, s, r, p) {
+  if (!(p > 0 && p < 1)) return;
+  g.save(); roundRect(g, x - s / 2, y - s / 2, s, s, r); g.clip();
+  const gx = lerp(x - s * 1.2, x + s * 1.2, eIO(p)), gr = g.createLinearGradient(gx - s * .35, y - s * .35, gx + s * .35, y + s * .35);
+  gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.5, 'rgba(255,255,255,.75)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.globalCompositeOperation = 'lighter'; g.fillStyle = gr; g.fillRect(x - s / 2, y - s / 2, s, s); g.restore();
+}
+// a tile: a rounded square of side d centred on (x, y); style fill | hot | line | dash | white. It springs in from a dot.
 function glowTile(g, x, y, d, style = 'line', k = 1) {
-  if (k <= 0) return; const P = LP(), s = d * .9, r = s * .24, s0 = lerp(.86, 1, eOut(clamp(k)));
-  g.save(); g.globalAlpha *= clamp(k); g.translate(x, y); g.scale(s0, s0);
+  if (k <= 0) return; const P = LP(), s = d * .9, r = s * .24, s0 = glPop(clamp(k));
+  g.save(); g.globalAlpha *= Math.min(1, k * 1.6); g.translate(x, y); g.scale(s0, s0); glowBlur(g, k, 8);
   roundRect(g, -s / 2, -s / 2, s, s, r);
-  if (style === 'hot') { glowShadow(g, hexA(P.hot, .75), 26); g.fillStyle = P.hot; g.fill(); }
+  if (style === 'hot') { glowShadow(g, hexA(P.hot, .8), 28); g.fillStyle = P.hot; g.fill(); }
   else if (style === 'white') { glowShadow(g, 'rgba(255,255,255,.35)', 22); g.fillStyle = P.node; g.fill(); }
-  else if (style === 'fill') { glowShadow(g, 'rgba(255,255,255,.12)', 18); g.fillStyle = '#16171B'; g.fill(); g.shadowColor = 'transparent'; g.lineWidth = 1.6; g.strokeStyle = 'rgba(255,255,255,.7)'; g.stroke(); }
-  else { g.fillStyle = 'rgba(14,16,20,.9)'; g.fill(); g.lineWidth = 1.4; g.strokeStyle = 'rgba(255,255,255,.32)'; if (style === 'dash') g.setLineDash([4, 4]); g.stroke(); }
+  else if (style === 'fill') { glowShadow(g, 'rgba(255,255,255,.14)', 18); g.fillStyle = '#16171B'; g.fill(); g.shadowColor = 'transparent'; g.lineWidth = 1.6; g.strokeStyle = 'rgba(255,255,255,.75)'; g.stroke(); }
+  else { g.fillStyle = 'rgba(14,16,20,.92)'; g.fill(); g.lineWidth = 1.4; g.strokeStyle = 'rgba(255,255,255,.34)'; if (style === 'dash') g.setLineDash([4, 4]); g.stroke(); }
   g.restore();
 }
-const lum = hex => { const n = parseInt(String(hex || '#000').slice(1), 16); return (.299 * (n >> 16) + .587 * ((n >> 8) & 255) + .114 * (n & 255)) / 255; };
+const glLum = hex => { const n = parseInt(String(hex || '#000').slice(1), 16); return (.299 * (n >> 16) + .587 * ((n >> 8) & 255) + .114 * (n & 255)) / 255; };
 // a brand: its real logo as an app tile that glows in its own colour. A fetched picture fills the tile; a glyph is
-// white on its brand colour (a near-black brand: white on black with a thin white rim; a near-white one: dark on white)
+// white on its brand colour (a near-black brand: white on black with a thin white rim; a near-white one: dark on white).
+// o.glint: 0..1, a glint crossing it
 function glowBrand(g, x, y, d, name, k = 1, o = {}) {
   if (k <= 0) return; const P = LP(), lg = name ? logoOf(name) : null;
   if (!lg) return glowNode(g, x, y, d, initials(name, d), o.hot ? 'hot' : 'fill', k, { size: o.size });
-  const s = d * .9, r = s * .24, s0 = lerp(.86, 1, eOut(clamp(k)));
-  g.save(); g.globalAlpha *= clamp(k) * (o.fade ? .4 : 1); g.translate(x, y); g.scale(s0, s0);
-  const hex = lg.hex || '#000000', L = lum(hex), dark = L < .14 || lg.img, light = L > .86;
-  const halo = o.ring ? hexA(P.hot, .85) : lg.img ? 'rgba(255,255,255,.22)' : hexA(L < .14 ? '#FFFFFF' : hex, L < .14 ? .25 : .6);
-  roundRect(g, -s / 2, -s / 2, s, s, r); glowShadow(g, halo, o.ring ? 30 : 24);
+  const s = d * .9, r = s * .24, s0 = glPop(clamp(k));
+  g.save(); g.globalAlpha *= Math.min(1, k * 1.6) * (o.fade ? .4 : 1); g.translate(x, y); g.scale(s0, s0); glowBlur(g, k, 8);
+  const hex = lg.hex || '#000000', L = glLum(hex), dark = L < .14 || lg.img, light = L > .86;
+  const halo = o.ring ? hexA(P.hot, .85) : lg.img ? 'rgba(255,255,255,.26)' : hexA(L < .14 ? '#FFFFFF' : hex, L < .14 ? .28 : .65);
+  roundRect(g, -s / 2, -s / 2, s, s, r); glowShadow(g, halo, o.ring ? 32 : 26);
   if (lg.img) { g.fillStyle = '#fff'; g.fill(); g.shadowColor = 'transparent'; g.save(); roundRect(g, -s / 2, -s / 2, s, s, r); g.clip(); g.drawImage(lg.img, -s / 2, -s / 2, s, s); g.restore(); }
   else {
     g.fillStyle = light ? '#FFFFFF' : dark ? '#0B0B0D' : hex; g.fill(); g.shadowColor = 'transparent';
@@ -75,6 +93,7 @@ function glowBrand(g, x, y, d, name, k = 1, o = {}) {
     if (lg.draw) drawLogoMark(g, lg, -m / 2, -m / 2, m); else drawLogoMark(g, lg, -m / 2, -m / 2, m, light ? hex : '#FFFFFF');
   }
   if (o.ring) { g.lineWidth = 2.4; g.strokeStyle = P.hot; roundRect(g, -s / 2 - 4, -s / 2 - 4, s + 8, s + 8, r + 3); g.stroke(); }
+  g.filter = 'none'; if (o.glint) glowGlint(g, 0, 0, s, r, o.glint);
   g.restore();
 }
 function glowNode(g, x, y, d, text, style = 'line', k = 1, o = {}) {
@@ -87,34 +106,34 @@ function glowNode(g, x, y, d, text, style = 'line', k = 1, o = {}) {
     ls.forEach((l, i) => txt(g, l, x, y + (i - (ls.length - 1) / 2) * sz * 1.1));
   });
 }
-// a link: a thin dotted line (red and solid with a glow when hot); the arrowhead small
+// a link: a thin dotted line drawing itself fast (red and solid with a glow when hot), a bright dot running at its head
 function glowLink(g, x1, y1, x2, y2, r1, r2, k, o = {}) {
   if (k <= 0) return; const P = LP();
   const dx = x2 - x1, dy = y2 - y1, l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l;
   const ax = x1 + ux * (r1 + 4), ay = y1 + uy * (r1 + 4), bx = x2 - ux * (r2 + 5), by = y2 - uy * (r2 + 5);
-  const kk = clamp(k), ex = lerp(ax, bx, kk), ey = lerp(ay, by, kk);
+  const kk = glExpo(k), ex = lerp(ax, bx, kk), ey = lerp(ay, by, kk);
   g.save(); g.lineCap = 'round';
   if (o.hot) { glowShadow(g, hexA(P.hot, .9), 12); g.strokeStyle = P.hot; g.lineWidth = o.w ? Math.min(o.w, 3) : 2.4; }
-  else { g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 1.5; g.setLineDash([2.5, 4.5]); }
+  else { g.strokeStyle = 'rgba(255,255,255,.62)'; g.lineWidth = 1.5; g.setLineDash([2.5, 4.5]); }
   g.beginPath(); g.moveTo(ax, ay); g.lineTo(ex, ey); g.stroke(); g.setLineDash([]);
-  if (o.arrow !== false && kk > .75) {
-    const s = 7 * (kk - .75) / .25; g.beginPath(); g.moveTo(ex - ux * s + uy * s * .7, ey - uy * s - ux * s * .7); g.lineTo(ex, ey); g.lineTo(ex - ux * s - uy * s * .7, ey - uy * s + ux * s * .7); g.stroke();
+  if (kk < .98) { glowShadow(g, o.hot ? P.hot : '#fff', 10); g.fillStyle = o.hot ? '#FFD7D9' : '#fff'; g.beginPath(); g.arc(ex, ey, 2.4, 0, Math.PI * 2); g.fill(); }
+  else if (o.arrow !== false) {
+    const s = 6.5; g.beginPath(); g.moveTo(ex - ux * s + uy * s * .7, ey - uy * s - ux * s * .7); g.lineTo(ex, ey); g.lineTo(ex - ux * s - uy * s * .7, ey - uy * s + ux * s * .7); g.stroke();
   }
   g.restore();
 }
-// a plate: the reference's red tag (small radius, a red glow) or a dark outlined box; returns its width
+// a plate: the reference's red tag (small radius, a red glow) or a dark outlined box; it springs in. Returns its width.
 function glowPill(g, x, y, text, style = 'fill', k = 1, o = {}) {
   if (k <= 0) return 0; const P = LP(), h = o.h || 36, size = o.size || 16;
   let sz = size; g.save(); g.font = HF(sz); const s = String(text ?? ''), maxW = o.w || o.maxW || 340, pad = 28 + (o.logo ? h : 0) + (o.indent || 0);
-  while (sz > 12 && g.measureText(s).width + pad > maxW) { sz -= .5; g.font = HF(sz); }
+  while (sz > 10 && g.measureText(s).width + pad > maxW) { sz -= .5; g.font = HF(sz); }
   let two = null;
   if (g.measureText(s).width + pad > maxW) { sz = Math.min(sz, (h - 8) / 2.2); g.font = HF(sz); two = wrap(g, s, maxW - pad).slice(0, 2); }
   const w = o.w || (two ? maxW : g.measureText(s).width + 28 + (o.logo ? h - 6 : 0)), x0 = o.align === 'left' ? x : x - w / 2;
-  g.globalAlpha *= clamp(k); g.translate(0, (1 - k) * 4);
-  const bl = (1 - clamp(k)) * 6 * MU(); if (bl > .4) g.filter = `blur(${bl.toFixed(1)}px)`;
+  const kk = clamp(k), sc = glPop(kk);
+  g.globalAlpha *= Math.min(1, kk * 1.6); g.translate(x0 + w / 2, y); g.scale(sc, sc); g.translate(-(x0 + w / 2), -y); glowBlur(g, kk, 7);
   roundRect(g, x0, y - h / 2, w, h, Math.min(6, h * .18));
-  const hot = style === 'hot';
-  if (hot) { glowShadow(g, hexA(P.hot, .8), 22); g.fillStyle = P.hot; g.fill(); }
+  if (style === 'hot') { glowShadow(g, hexA(P.hot, .85), 24); g.fillStyle = P.hot; g.fill(); }
   else if (style === 'fill') { glowShadow(g, 'rgba(255,255,255,.1)', 14); g.fillStyle = '#121318'; g.fill(); g.shadowColor = 'transparent'; g.lineWidth = 1.5; g.strokeStyle = 'rgba(255,255,255,.62)'; g.stroke(); }
   else if (style === 'deep') { g.fillStyle = P.deep; g.fill(); g.lineWidth = 1.2; g.strokeStyle = 'rgba(255,255,255,.18)'; g.stroke(); }
   else { g.lineWidth = 1.4; g.strokeStyle = 'rgba(255,255,255,.36)'; if (style === 'dash') g.setLineDash([4, 4]); g.stroke(); g.setLineDash([]); }
@@ -125,19 +144,26 @@ function glowPill(g, x, y, text, style = 'fill', k = 1, o = {}) {
   if (two) two.forEach((l, i) => txt(g, l, tx0, y + (i - (two.length - 1) / 2) * sz * 1.1)); else txt(g, s, tx0, y);
   g.restore(); return w;
 }
-// a glowing blue frame around a real page or post (the reference's screenshots)
+// a glowing blue frame round a real page or post (the reference's screenshots)
 function glowFrame(g, x, y, w, h, k = 1) {
-  if (k <= 0 || h <= 0) return; const P = LP(), fc = (STYLE.glow && STYLE.glow.frame) || '#4D6BFF';
+  if (k <= 0 || h <= 0) return; const fc = (STYLE.glow && STYLE.glow.frame) || '#4D6BFF';
   g.save(); g.globalAlpha *= clamp(k);
-  roundRect(g, x - 3, y - 3, w + 6, h + 6, 10); glowShadow(g, hexA(fc, .75), 34); g.lineWidth = 2; g.strokeStyle = hexA(fc, .95); g.stroke();
+  roundRect(g, x - 3, y - 3, w + 6, h + 6, 10); glowShadow(g, hexA(fc, .8), 36); g.lineWidth = 2; g.strokeStyle = hexA(fc, .95); g.stroke();
   g.shadowColor = 'transparent'; g.lineWidth = 1; g.strokeStyle = 'rgba(190,205,255,.55)'; roundRect(g, x - 1, y - 1, w + 2, h + 2, 8); g.stroke();
   g.restore();
 }
+// a light beam scanning down a rect once (p 0..1): an orange-white band of added light
+function glowBeam(g, x, y, w, h, p) {
+  if (!(p > 0 && p < 1)) return;
+  const by = lerp(y - 40, y + h + 40, eIO(p)), a = Math.sin(Math.PI * p);
+  g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.globalCompositeOperation = 'lighter';
+  const gr = g.createLinearGradient(0, by - 46, 0, by + 46);
+  gr.addColorStop(0, 'rgba(255,90,40,0)'); gr.addColorStop(.42, `rgba(255,120,60,${(.45 * a).toFixed(3)})`); gr.addColorStop(.5, `rgba(255,236,210,${(.9 * a).toFixed(3)})`);
+  gr.addColorStop(.58, `rgba(255,120,60,${(.45 * a).toFixed(3)})`); gr.addColorStop(1, 'rgba(255,90,40,0)');
+  g.fillStyle = gr; g.fillRect(x, by - 46, w, 92); g.restore();
+}
 
 // ------------------------------------------------------------------ the head: centred, typed word by word, a red plate
-// The head "line 1|line 2": line 1 white, line 2 white on a red plate that wipes in under its words as they type. One
-// line only: white with a glowing red underline that draws under it. `*words*` are set in the italic serif (white).
-const GL_TYPE = .1;   // s between two words of a head
 function glowWords(s) {   // [{w, serif}]
   const out = []; let serif = false;
   for (const tok of String(s || '').split(/\s+/).filter(Boolean)) {
@@ -147,33 +173,37 @@ function glowWords(s) {   // [{w, serif}]
   }
   return out;
 }
-function glowHeadLayout(g, l1, l2) {   // sizes so both lines fit 360 mock units
-  const fit = (ws, size) => { let sz = size; for (; sz > 12; sz -= .5) { let w = 0; ws.forEach((x, i) => { w += glowWidth(g, x, sz) + (i ? sz * .24 : 0); }); if (w <= 340) break; } return sz; };
-  const a = glowWords(l1), b = glowWords(l2), s = Math.min(a.length ? fit(a, 21) : 21, b.length ? fit(b, 21) : 21);
-  return { a, b, s };
-}
 const glowSerif = sz => `italic 400 ${Math.round(sz * 1.12)}px ${SERIF}`;
 // a head word's font: Inter tracked in a little (as the reference), the serif as it is; measure and draw with the same
 function glowFont(g, wd, sz) { g.font = wd.serif ? glowSerif(sz) : HF(sz); if ('letterSpacing' in g) g.letterSpacing = wd.serif ? '0px' : `${(-sz * .025).toFixed(2)}px`; }
 function glowWidth(g, wd, sz) { glowFont(g, wd, sz); const w = g.measureText(wd.w).width; if ('letterSpacing' in g) g.letterSpacing = '0px'; return w; }
-function glowLine(g, ws, cx, y, sz, from, t, o = {}) {   // draws one line typed from `from`; returns {x0, x1, end}
+function glowHeadLayout(g, l1, l2) {   // one size so both lines fit 340 mock units
+  const fit = (ws, size) => { let sz = size; for (; sz > 12; sz -= .5) { let w = 0; ws.forEach((x, i) => { w += glowWidth(g, x, sz) + (i ? sz * .24 : 0); }); if (w <= 340) break; } return sz; };
+  const a = glowWords(l1), b = glowWords(l2), s = Math.min(a.length ? fit(a, 21) : 21, b.length ? fit(b, 21) : 21);
+  return { a, b, s };
+}
+// one line typed from `from`: each word drops in a little large out of a blur, grey to white
+function glowLine(g, ws, cx, y, sz, from, t, o = {}) {
   const widths = ws.map(x => glowWidth(g, x, sz)), gap = sz * .24;
   const tw = widths.reduce((s, w) => s + w, 0) + gap * Math.max(0, ws.length - 1); let x = cx - tw / 2; const x0 = x;
   ws.forEach((wd, i) => {
-    const k = o.still ? 1 : eOut(prog(t, from + i * GL_TYPE, .16));
+    const k = o.still ? 1 : clamp(prog(t, from + i * GL_TYPE, .2));
     if (k > 0) {
-      g.save(); g.globalAlpha *= clamp(k * 1.4); glowFont(g, wd, sz); g.textAlign = 'left'; g.textBaseline = 'middle';
-      g.fillStyle = k < 1 ? `rgba(245,245,245,${(.45 + .55 * k).toFixed(3)})` : LP().tx;
+      const e = eOut(k), sc = 1 + .22 * (1 - glBack(k, 2.2));
+      g.save(); g.globalAlpha *= Math.min(1, k * 2.2); glowFont(g, wd, sz); g.textAlign = 'left'; g.textBaseline = 'middle'; glowBlur(g, e, 5);
+      g.translate(x + widths[i] / 2, y); g.scale(sc, sc); g.translate(-(x + widths[i] / 2), -y);
+      g.fillStyle = k < 1 ? `rgba(245,245,245,${(.5 + .5 * e).toFixed(3)})` : LP().tx;
       glowShadow(g, 'rgba(0,0,0,.6)', 10); txt(g, wd.w, x, y + (wd.serif ? sz * .02 : 0)); g.restore();
     }
     x += widths[i] + gap;
   });
   return { x0, x1: x0 + tw, end: from + ws.length * GL_TYPE };
 }
+function sameHead(a, b) { return !!(a && b && isStack(a) && isStack(b) && headOf(a).join('|') === headOf(b).join('|')); }
 function glowHead(g, t, b, prev) {
   const P = LP(), ha = typeof headAt === 'function' ? headAt(b, t) : null, [l1, l2] = ha ? ha.head : headOf(b);
-  const same = !ha && prev && isStack(prev) && headOf(prev).join('|') === [l1, l2].join('|');
-  const from = ha ? ha.from : b.start + .02, { a, b: bw, s } = glowHeadLayout(g, l1, l2);
+  const same = !ha && sameHead(prev, b);
+  const from = ha ? ha.from : b.start + .04, { a, b: bw, s } = glowHeadLayout(g, l1, l2);
   const y1 = 58;
   if (!a.length && !bw.length) return y1;
   if (!(a.length && bw.length)) {   // one line: white, a glowing red underline drawing under it
@@ -183,14 +213,18 @@ function glowHead(g, t, b, prev) {
   }
   glowLine(g, a, 202, y1, s, from, t, { still: same });
   const y = y1 + s * 1.22, from2 = from + a.length * GL_TYPE;
-  // line 2: the plate wipes in under the words as they type, then the words over it
+  // line 2: the plate wipes in under the words as they type (its leading edge a hot white line), then the words
   const widths = bw.map(x => glowWidth(g, x, s)), tw = widths.reduce((p, w) => p + w, 0) + s * .24 * Math.max(0, bw.length - 1);
-  const px = 202 - tw / 2 - 7, pw = tw + 14, ph = s * 1.16, kp = same ? 1 : eIO(prog(t, from2 - .04, bw.length * GL_TYPE + .14));
-  if (kp > 0) { g.save(); glowShadow(g, hexA(P.hot, .85), 26); g.fillStyle = P.hot; g.fillRect(px, y - ph / 2, pw * kp, ph); g.restore(); }
+  const px = 202 - tw / 2 - 7, pw = tw + 14, ph = s * 1.16, kp = same ? 1 : glExpo(prog(t, from2 - .06, bw.length * GL_TYPE + .2));
+  if (kp > 0) {
+    g.save(); glowShadow(g, hexA(P.hot, .9), 28); g.fillStyle = P.hot; g.fillRect(px, y - ph / 2, pw * kp, ph);
+    if (kp < .995) { g.shadowColor = '#fff'; g.shadowBlur = 12 * MU(); g.fillStyle = '#FFE3E5'; g.fillRect(px + pw * kp - 2, y - ph / 2, 2.5, ph); }
+    g.restore();
+  }
   glowLine(g, bw, 202, y, s, from2, t, { still: same });
   return y + ph / 2 + 16;
   function underline(r, at, uy) {
-    const k = same ? 1 : eIO(prog(t, at, .45)); if (k <= 0) return;
+    const k = same ? 1 : glExpo(prog(t, at, .5)); if (k <= 0) return;
     g.save(); glowShadow(g, hexA(P.hot, .95), 14); g.strokeStyle = P.hot; g.lineWidth = 2.4; g.lineCap = 'round';
     g.beginPath(); g.moveTo(r.x0, uy); g.lineTo(lerp(r.x0, r.x1, k), uy); g.stroke(); g.restore();
   }
@@ -209,36 +243,89 @@ function glowGraph(g, t, b, A) {
   } catch (e) { if (!b._lkErr) { b._lkErr = 1; console.error(`GLOW ${b.type}@${b.start}: ${e.message}`); } }
   g.restore();
 }
+// the head's bottom without drawing it
+function glowHeadBottom(t, b, prev) { const sc = scratch('glowMeasure', 8, 8).getContext('2d'); sc.save(); sc.globalAlpha = 0; const y = glowHead(sc, t, b, prev); sc.restore(); return y; }
+// a card drawn into its own layer (screen pixels), so it can move, smear and zoom as one picture
+function glowCardLayer(key, t, b, A) {
+  const c = scratch(key, W, H), x = c.getContext('2d');
+  x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.filter = 'none'; x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, W, H);
+  x.save(); x.scale(MU(), MU()); glowGraph(x, t, b, A); x.restore();
+  return c;
+}
+// a layer moved / scaled about (cx, cy); a velocity (vx, vy px) smears it along its motion (motion blur)
+function glowPut(g, c, o = {}) {
+  const s = o.s ?? 1, dx = o.dx || 0, dy = o.dy || 0, cx = o.cx ?? W / 2, cy = o.cy ?? H / 2, a = o.alpha ?? 1, bl = o.blur || 0;
+  if (a <= .002) return;
+  const put = (ox, oy, al) => { g.save(); g.globalAlpha = al; g.translate(cx + dx + ox, cy + dy + oy); g.scale(s, s); g.translate(-cx, -cy);
+    if (bl > .5) g.filter = `blur(${bl.toFixed(1)}px)`; g.drawImage(c, 0, 0); g.restore(); };
+  const vx = o.vx || 0, vy = o.vy || 0, sp = Math.hypot(vx, vy);
+  if (sp > 6 * U) { const n = 6; for (let i = n; i >= 1; i--) put(-vx * i / n, -vy * i / n, a * .2); }
+  put(0, 0, a);
+}
+// how a card comes in from the card before it, by its place in the film (variety, as the reference)
+function glowMode(b) {
+  if (b._glMode) return b._glMode;
+  const cards = BEATS.filter(x => x._full && isStack(x)), i = cards.indexOf(b);
+  return (b._glMode = ['push', 'zoom', 'push', 'rise'][Math.max(0, i) % 4]);
+}
 async function drawGlow(g, t, b) {
   const M = MU(), prev = BEATS.filter(x => x._full && x !== b && touching(x, b)).pop();
+  const fromCard = !!(prev && isStack(prev) && prev.end <= b.start + .05);
   glowStage(g);
-  const fromCard = prev && isStack(prev);
-  g.save(); g.scale(M, M);
-  // measure the head without drawing it (the area depends on it), then draw it
-  const hb = glowHead(g, t, b, prev), A = glowArea(hb);
-  // the push: the card before slides out to the left while this one comes in from the right
-  const kp = fromCard ? eIO(prog(t, b.start, GL_PUSH)) : 1;
-  if (kp < 1) {
-    const hp = (() => { const sc = scratch('glowMeasure', 8, 8).getContext('2d'); sc.save(); sc.globalAlpha = 0; const y = glowHead(sc, prev.end - .02, prev, null); sc.restore(); return y; })();
-    g.save(); g.translate(-430 * kp, 0); g.globalAlpha = 1 - kp * .6; glowGraph(g, prev.end - .02, prev, glowArea(hp)); g.restore();
-    g.save(); g.translate(430 * (1 - kp), 0); glowGraph(g, t, b, A); g.restore();
-  } else glowGraph(g, t, b, A);
-  if (b.toast && t >= (b.toast.at ?? b.start + 1)) glowPill(g, 202, A.y + A.h - 14, b.toast.text || '', 'hot', kIn(t, b.toast.at ?? b.start + 1), { logo: b.toast.logo });
-  g.restore();
+  g.save(); g.scale(M, M); const hb = glowHead(g, t, b, prev); g.restore();
+  const A = glowArea(hb), acx = (A.x + A.w / 2) * M, acy = (A.y + A.h / 2) * M;
+  // the camera pushes slowly into the card while it is up (the reference's tiles keep growing)
+  // (a page or a post leans in on its own, towards what is read)
+  const life = Math.max(1, b.end - b.start), push = ['article', 'tweet', 'browser'].includes(b.type) ? 1 : 1 + .055 * eIO(prog(t, b.start, life));
+  const cur = glowCardLayer('glowCard', t, b, A);
+  const k = fromCard ? prog(t, b.start, GL_TR) : 1;
+  if (k < 1) {
+    const mode = glowMode(b), e = eIO(k), v = (eIO(Math.min(1, k + .07)) - e) * W;   // the speed, for the smear
+    const old = glowCardLayer('glowCardOld', prev.end - .02, prev, glowArea(glowHeadBottom(prev.end - .02, prev, null)));
+    const oldS = 1.055;
+    if (mode === 'push') {
+      glowPut(g, old, { s: oldS, cx: acx, cy: acy, dx: -W * 1.05 * e, vx: -v * 1.5 });
+      glowPut(g, cur, { s: push, cx: acx, cy: acy, dx: W * 1.05 * (1 - e), vx: -v * 1.5 });
+    } else if (mode === 'zoom') {   // the old card flies off small to the top left, the new one comes up through it
+      glowPut(g, old, { s: oldS * lerp(1, .3, e), cx: acx, cy: acy, dx: -W * .34 * e, dy: -H * .13 * e, alpha: 1 - eIn(k), blur: 6 * U * e });
+      const p2 = prog(t, b.start + .08, GL_TR - .04), e2 = eOut(p2);
+      glowPut(g, cur, { s: push * lerp(.6, 1, glBack(p2, 1.2)), cx: acx, cy: acy, alpha: Math.min(1, e2 * 1.8), blur: 10 * U * (1 - e2) });
+    } else {   // rise: the old card sinks back and blurs, the new one rises small from below
+      glowPut(g, old, { s: oldS * lerp(1, .88, e), cx: acx, cy: acy, alpha: 1 - eOut(k), blur: 10 * U * e });
+      const p2 = prog(t, b.start + .05, GL_TR), e2 = eOut(p2), v2 = (eOut(Math.min(1, p2 + .07)) - e2) * H * .24;
+      glowPut(g, cur, { s: push * lerp(.72, 1, glBack(p2, 1.1)), cx: acx, cy: acy, dy: H * .24 * (1 - e2), alpha: Math.min(1, e2 * 2), vy: -v2 * 1.5 });
+    }
+  } else {
+    // in from the presenter (a hard cut): the card lands with a short settle
+    const land = fromCard ? 0 : 1 - eOut(prog(t, b.start, .3));
+    glowPut(g, cur, { s: push * (1 + .07 * land), cx: acx, cy: acy });
+  }
+  if (b.toast && t >= (b.toast.at ?? b.start + 1)) { g.save(); g.scale(M, M); glowPill(g, 202, A.y + A.h - 14, b.toast.text || '', 'hot', kIn(t, b.toast.at ?? b.start + 1), { logo: b.toast.logo }); g.restore(); }
+  glowBloom(g);
   await drawPopWindow(g, t, GL_WIN());
   glowWindowWord(g, t);
 }
-// the word being said, centred just above the window (the reference: one word at a time, white, a soft shadow)
+// bloom: the bright parts of the picture spill a soft light (a quarter-size blurred copy, added)
+function glowBloom(g) {
+  const q = scratch('glowBloom', Math.ceil(W / 4), Math.ceil(H / 4)), x = q.getContext('2d');
+  x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, q.width, q.height);
+  x.filter = `blur(${Math.max(2, 5 * U).toFixed(1)}px)`; x.drawImage(g.canvas, 0, 0, q.width, q.height); x.filter = 'none';
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'lighter'; g.globalAlpha = .36; g.drawImage(q, 0, 0, W, H); g.restore();
+}
+// the word being said, centred just above the window
 function glowWindowWord(g, t) {
   const c = CHUNKS.find(x => t >= x.s - .02 && t < x.until); if (!c) return;
   glowWord(g, t, c, W / 2, GL_CAP_Y * MU(), (PLAN.captions?.size || 66) * U * .88);
 }
+// one word: pops in a little large out of a blur, white, a soft dark shadow
 function glowWord(g, t, c, cx, cy, size) {
-  const text = c.words.map(w => clean(w.w)).join(' '), k = eOut(prog(t, c.s - .02, .1));
+  const text = c.words.map(w => clean(w.w)).join(' '), k = clamp(prog(t, c.s - .03, .14)), e = glBack(k, 2);
   g.save(); g.font = font(size, 800, HEAD); g.textAlign = 'center'; g.textBaseline = 'middle';
-  const w = g.measureText(text).width, s = Math.min(1, W * .86 / w) * (1 + .06 * (1 - k));
-  g.translate(cx, cy); g.scale(s, s); g.globalAlpha = clamp(.35 + k);
-  g.shadowColor = 'rgba(0,0,0,.75)'; g.shadowBlur = 18 * U; g.shadowOffsetY = 2 * U; g.fillStyle = '#FFFFFF'; txt(g, text, 0, 0);
+  if ('letterSpacing' in g) g.letterSpacing = `${(-size * .02).toFixed(2)}px`;
+  const w = g.measureText(text).width, s = Math.min(1, W * .86 / w) * (1.25 - .25 * e);
+  g.translate(cx, cy); g.scale(s, s); g.globalAlpha = Math.min(1, .2 + k * 2);
+  const bl = (1 - k) * 6 * U; if (bl > .4) g.filter = `blur(${bl.toFixed(1)}px)`;
+  g.shadowColor = 'rgba(0,0,0,.8)'; g.shadowBlur = 18 * U; g.shadowOffsetY = 2 * U; g.fillStyle = '#FFFFFF'; txt(g, text, 0, 0);
   g.restore();
 }
 // captions.look "glow" over the full-frame presenter: the same single word
@@ -246,85 +333,224 @@ function glowCaptions(g, t, c) {
   const size = (PLAN.captions?.size || 66) * U;
   glowWord(g, t, c, W / 2, capY(t, size, PLAN.captions?.y || .67), size);
 }
+// the full-frame presenter (presenter.js multiplies its zoom by this): each time the film comes back to her from a card
+// the frame lands with a short punch (a little close, settling in 0.35 s) and then drifts in slowly
+function glowZoom(t) {
+  if (!GLOW() || !V) return 1;
+  if (BEATS.some(x => x._full && t >= x.start && t < x.end)) return 1;
+  const back = BEATS.filter(x => x._full && x.end <= t + 1e-3).reduce((m, x) => Math.max(m, x.end), -1);
+  const since = back < 0 ? t : t - back;
+  return (1 + .1 * (1 - eOut(clamp(since / .35)))) * (1 + .045 * eIO(clamp(since / 5)));
+}
 
 // ------------------------------------------------------------------ glow's own cards
-// logos: the subject in the middle (b.center, the group's label, or the first brand) and the others on an orbit round
-// it, turning; a red arc runs round the orbit. Two brands or fewer: side by side.
+// logos: the subject pops in the middle, then the others EXPLODE out of it onto an orbit that spins fast and settles
+// into a slow drift (the subject gives a little as they burst out); a red arc runs round the orbit
 GK.logos = (g, t, b, A) => {
   const it = (b.items || []).slice(0, 7);
   if (it.length < 3 && !b.center) return LK.logos(g, t, b, A);
   const cx = 202, cy = A.y + A.h * .5, P = LP();
   const center = b.center || (b.group && b.group.label) || null, ring = center ? it : it.slice(1), mid = center || it[0];
-  const rx = Math.min(150, A.w * .42), ry = Math.min(A.h * .38, 120), n = ring.length;
-  const t0 = atOf(b, ring[0], 0), spin = 1.6 * eOut(prog(t, b.start, 2.6)) + .12 * Math.max(0, t - b.start);
-  // the orbit and the red arc running round it
-  const ko = eOut(prog(t, b.start + .05, .5));
+  const rx = Math.min(152, A.w * .43), ry = Math.min(A.h * .4, 124), n = ring.length;
+  const c0 = b.viaAt ?? b.start + .04, t0 = Math.min(...ring.map((x, i) => atOf(b, x, i, .22)));
+  const dt = Math.max(0, t - t0), spin = 3.1 * (1 - Math.exp(-dt * 1.9)) + .14 * dt;
+  const ko = eOut(prog(t, t0, .6));
   if (ko > 0) {
-    g.save(); g.globalAlpha *= ko * .5; g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = 1.2; g.setLineDash([2, 5]); g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); g.stroke(); g.restore();
-    const a0 = spin * 1.3 + Math.PI * .2, len = Math.PI * .9 * ko;
+    g.save(); g.globalAlpha *= ko * .5; g.strokeStyle = 'rgba(255,255,255,.2)'; g.lineWidth = 1.2; g.setLineDash([2, 5]); g.beginPath(); g.ellipse(cx, cy, rx * ko, ry * ko, 0, 0, Math.PI * 2); g.stroke(); g.restore();
+    const a0 = spin * 1.25 + Math.PI * .2, len = Math.PI * .95 * ko;
     g.save(); glowShadow(g, hexA(P.hot, .95), 16); g.strokeStyle = P.hot; g.lineWidth = 2.6; g.lineCap = 'round';
-    g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, a0, a0 + len); g.stroke(); g.restore();
+    g.beginPath(); g.ellipse(cx, cy, rx * ko, ry * ko, 0, a0, a0 + len); g.stroke();
+    const hx = cx + Math.cos(a0 + len) * rx * ko, hy = cy + Math.sin(a0 + len) * ry * ko; g.fillStyle = '#FFE1E3'; g.beginPath(); g.arc(hx, hy, 3, 0, Math.PI * 2); g.fill(); g.restore();
   }
-  const pos = ring.map((x, i) => { const a = -Math.PI / 2 + i * Math.PI * 2 / n + spin; return [cx + Math.cos(a) * rx, cy + Math.sin(a) * ry, Math.sin(a)]; });
-  // back half first, then the subject, then the front half
+  const pos = ring.map((x, i) => { const out = glBack(prog(t, atOf(b, x, i, .22), .55), 1.3), a = -Math.PI / 2 + i * Math.PI * 2 / n + spin;
+    return [cx + Math.cos(a) * rx * out, cy + Math.sin(a) * ry * out, Math.sin(a), out]; });
   const order = ring.map((x, i) => i).sort((p, q) => pos[p][2] - pos[q][2]);
-  const one = i => { const x = ring[i], [ox, oy, z] = pos[i], d = 62 + z * 8; glowBrand(g, ox, oy, d, logoName(x), kIn(t, atOf(b, x, i, .3))); };
+  const one = i => { const x = ring[i], [ox, oy, z, out] = pos[i]; if (out <= 0) return; const d = 62 + z * 9;
+    g.save(); g.globalAlpha *= .6 + .4 * (z + 1) / 2; glowBrand(g, ox, oy, d, logoName(x), Math.min(1, out * 1.2)); g.restore(); };
   order.filter(i => pos[i][2] < 0).forEach(one);
-  const kc = kIn(t, b.viaAt ?? b.start + .02), dc = 98;
-  if (hasLogo(mid)) glowBrand(g, cx, cy, dc, logoName(mid), kc); else glowNode(g, cx, cy, dc, nameOf(mid), 'hot', kc, { size: 15 });
-  glowArrive(g, kIn(t, (b.viaAt ?? b.start) + .3), () => { if (hasLogo(mid)) lab(g, nameOf(mid), cx, cy + dc / 2 + 12, { size: 13, bold: true, maxW: 160 }); });
+  const kc = clamp(prog(t, c0, .5)), dc = 98, squash = 1 - .1 * Math.sin(Math.PI * clamp((t - t0) / .3));
+  g.save(); g.translate(cx, cy); g.scale(squash, squash); g.translate(-cx, -cy);
+  if (hasLogo(mid)) glowBrand(g, cx, cy, dc, logoName(mid), kc, { glint: prog(t, c0 + .45, .6) }); else glowNode(g, cx, cy, dc, nameOf(mid), 'hot', kc, { size: 15 });
+  g.restore();
+  glowArrive(g, kIn(t, c0 + .3), () => { if (hasLogo(mid)) lab(g, nameOf(mid), cx, cy + dc / 2 + 12, { size: 13, bold: true, maxW: 160 }); });
   order.filter(i => pos[i][2] >= 0).forEach(one);
 };
-// apps / mindmap: a tree - the centre on top, a dotted line down to a dotted bus, the nodes hanging under it on their words
+// apps / mindmap: a tree that reflows - the centre stands alone in the middle, then rises as its nodes drop in under
+// it on their words: a dotted line down, a dotted bus, a drop to each node
 function glowTree(g, t, b, A, center, items) {
   const it = items.slice(0, 5), n = it.length; if (!n) return;
-  const cx = 202, ty = A.y + Math.min(60, A.h * .22), by = ty + Math.min(110, A.h * .42), ny = by + Math.min(70, A.h * .26);
+  const cx = 202, ats = it.map((x, i) => atOf(b, x, i)), first = Math.min(...ats);
+  const lift = eIO(prog(t, first - .45, .6));
+  const tyTop = A.y + Math.min(62, A.h * .24), ty = lerp(A.y + A.h * .46, tyTop, lift);
+  const by = tyTop + Math.min(104, A.h * .38), ny = by + Math.min(70, A.h * .26);
   const xs = it.map((_, i) => n === 1 ? cx : 60 + i * (284 / (n - 1)));
-  const kc = kIn(t, b.viaAt ?? b.start + .05), first = atOf(b, it[0], 0);
-  if (hasLogo(center)) glowArrive(g, kc, () => lab(g, nameOf(center), cx, ty - 54, { size: 14, bold: true, maxW: 300 }));
-  glowLink(g, cx, ty, cx, by, 40, 0, eOut(prog(t, first - .35, .35)), { arrow: false });
-  const kb = eOut(prog(t, first - .1, .4));
-  if (n > 1 && kb > 0) { g.save(); g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 1.5; g.setLineDash([2.5, 4.5]); g.beginPath();
+  const c0 = b.viaAt ?? b.start + .05, kc = clamp(prog(t, c0, .5));
+  if (hasLogo(center)) glowArrive(g, kIn(t, c0 + .2), () => lab(g, nameOf(center), cx, ty - 56, { size: 14, bold: true, maxW: 300 }));
+  glowLink(g, cx, ty, cx, by, 42, 0, prog(t, first - .2, .3), { arrow: false });
+  const kb = glExpo(prog(t, first, .5));
+  if (n > 1 && kb > 0) { g.save(); g.strokeStyle = 'rgba(255,255,255,.62)'; g.lineWidth = 1.5; g.setLineDash([2.5, 4.5]); g.beginPath();
     g.moveTo(cx, by); g.lineTo(lerp(cx, xs[0], kb), by); g.moveTo(cx, by); g.lineTo(lerp(cx, xs[n - 1], kb), by); g.stroke(); g.restore(); }
   it.forEach((x, i) => {
-    const at = atOf(b, x, i), k = kIn(t, at), last = i === n - 1 && t >= at;
-    glowLink(g, xs[i], by, xs[i], ny, 0, 30, eOut(prog(t, at - .12, .3)), { arrow: false });
-    if (hasLogo(x)) glowBrand(g, xs[i], ny, 60, logoName(x), k, { ring: last && b.highlightLast });
-    else glowNode(g, xs[i], ny, 64, nameOf(x), 'fill', k, { size: 12 });
-    if (hasLogo(x)) glowArrive(g, k, () => lab(g, nameOf(x), xs[i], ny + 44, { size: 12, bold: true, maxW: 280 / Math.max(2, n) + 20 }));
+    const at = ats[i], k = clamp(prog(t, at, .5)), drop = (1 - glBack(k, 1.4)) * 34, last = i === n - 1 && t >= at;
+    glowLink(g, xs[i], by, xs[i], ny - 30, 0, 0, prog(t, at - .15, .25), { arrow: false });
+    if (k <= 0) return;
+    g.save(); g.translate(0, drop);
+    if (hasLogo(x)) glowBrand(g, xs[i], ny, 62, logoName(x), k, { ring: last && b.highlightLast, glint: prog(t, at + .3, .5) });
+    else glowNode(g, xs[i], ny, 66, nameOf(x), 'fill', k, { size: 12 });
+    if (hasLogo(x)) glowArrive(g, k, () => lab(g, nameOf(x), xs[i], ny + 45, { size: 12, bold: true, maxW: 280 / Math.max(2, n) + 20 }));
+    g.restore();
   });
-  if (hasLogo(center)) glowBrand(g, cx, ty, 78, logoName(center), kc); else glowNode(g, cx, ty, 82, nameOf(center), 'hot', kc, { size: 14 });
+  if (hasLogo(center)) glowBrand(g, cx, ty, 80, logoName(center), kc, { glint: prog(t, c0 + .4, .6) }); else glowNode(g, cx, ty, 84, nameOf(center), 'hot', kc, { size: 14 });
 }
 GK.apps = (g, t, b, A) => glowTree(g, t, b, A, b.center || '', b.nodes || []);
 GK.mindmap = (g, t, b, A) => glowTree(g, t, b, A, b.center || '', b.nodes || []);
-// a real post / page in its glowing frame (links.js draws the shot; the frame goes round what is shown)
-GK.tweet = (g, t, b, A) => {
-  LK.tweet(g, t, b, A);
-  const posts = b.posts && b.posts.length ? b.posts : [b], cur = [...posts].reverse().find(p => t >= (p.at ?? b.start)) || posts[0], img = cur.shot && IMG[cur.shot];
-  if (!img) return; const w = 361, h = Math.min(img.height * w / img.width, A.h - 8);
-  glowFrame(g, 22, A.y + 4, w, h, kIn(t, (cur.at ?? b.start) + .05));
+
+// big: the reference's matrix - a dot-matrix panel with a red glow band sweeping it, the number counting up over it,
+// red tags (b.tags) flying in on thin lines from both sides, the label typing into an outlined pill below
+function glowMatrix(g, t, b, A, num, unit, label, tags, at) {
+  const P = LP(), pw = 250, ph = Math.min(170, A.h * .62), px = 202 - pw / 2, py = A.y + (A.h - ph) / 2 - 14;
+  const kp = clamp(prog(t, b.start + .02, .5)), sc = .7 + .3 * glBack(kp, 1.2);
+  g.save(); g.globalAlpha *= Math.min(1, kp * 2); g.translate(202, py + ph / 2); g.scale(sc, sc); g.translate(-202, -(py + ph / 2));
+  roundRect(g, px, py, pw, ph, 10); glowShadow(g, 'rgba(255,255,255,.08)', 20); g.fillStyle = '#0A0B0F'; g.fill();
+  g.shadowColor = 'transparent'; g.lineWidth = 1.2; g.strokeStyle = 'rgba(255,255,255,.2)'; g.stroke();
+  // the dots, then the red band sweeping up and down, lighting the dots it crosses
+  const st = 11, cols = Math.floor((pw - 16) / st), rows = Math.floor((ph - 16) / st), ox = px + (pw - (cols - 1) * st) / 2, oy = py + (ph - (rows - 1) * st) / 2;
+  const sw = .5 + .5 * Math.sin((t - b.start) * 2.1 - Math.PI / 2), bandY = lerp(py + 18, py + ph - 18, sw), bandH = 30;
+  for (let r = 0; r < rows; r++) {
+    const y = oy + r * st, lit = Math.max(0, 1 - Math.abs(y - bandY) / bandH);
+    g.fillStyle = lit > 0 ? `rgba(255,${Math.round(lerp(255, 80, lit))},${Math.round(lerp(255, 80, lit))},${(.2 + .75 * lit).toFixed(3)})` : 'rgba(255,255,255,.2)';
+    for (let c = 0; c < cols; c++) { g.beginPath(); g.arc(ox + c * st, y, 1.5 + lit * .7, 0, Math.PI * 2); g.fill(); }
+  }
+  g.save(); g.beginPath(); roundRect(g, px, py, pw, ph, 10); g.clip(); g.globalCompositeOperation = 'lighter';
+  const gr = g.createLinearGradient(0, bandY - bandH, 0, bandY + bandH); gr.addColorStop(0, 'rgba(229,35,47,0)'); gr.addColorStop(.5, 'rgba(229,35,47,.55)'); gr.addColorStop(1, 'rgba(229,35,47,0)');
+  g.fillStyle = gr; g.fillRect(px, bandY - bandH, pw, bandH * 2); g.restore();
+  g.restore();
+  // the number over the panel
+  if (num) {
+    const kn = kIn(t, at), s2 = .8 + .2 * glBack(clamp(prog(t, at, .45)), 1.6);
+    g.save(); g.globalAlpha *= kn; g.translate(202, py + ph / 2); g.scale(s2, s2); g.translate(-202, -(py + ph / 2));
+    bigText(g, num, 202, py + ph / 2 - (unit ? 8 : 0), pw - 24, 78, P.tx, 1);
+    if (unit) lab(g, unit, 202, py + ph / 2 + 40, { size: 16, bold: true, color: '#FFD0D3', maxW: pw - 30 });
+    g.restore();
+  }
+  // tags fly in from the sides on thin red lines to a point of the panel
+  const tg = (tags || []).slice(0, 4), rowsN = Math.ceil(tg.length / 2);
+  tg.forEach((x, i) => {
+    const left = i % 2 === 0, row = Math.floor(i / 2), ty = rowsN <= 1 ? py + ph * .3 : lerp(py + 26, py + ph - 26, row / (rowsN - 1));
+    const ta = x.at ?? at + .35 + i * .22, k = clamp(prog(t, ta, .45)), e = glBack(k, 1.3);
+    if (k <= 0) return;
+    const ex = left ? px + 14 : px + pw - 14, sx = left ? 52 : 352, tx = lerp(left ? -70 : 475, sx, e);
+    g.save(); glowShadow(g, hexA(P.hot, .9), 8); g.strokeStyle = P.hot; g.lineWidth = 1.4; g.beginPath(); g.moveTo(tx + (left ? 34 : -34), ty); g.lineTo(lerp(tx, ex, glExpo(prog(t, ta + .15, .35))), ty); g.stroke();
+    g.fillStyle = '#FFE1E3'; g.beginPath(); g.arc(ex, ty, 2.6 * glExpo(prog(t, ta + .3, .2)), 0, Math.PI * 2); g.fill(); g.restore();
+    glowPill(g, tx, ty, x.text || x, 'hot', k, { h: 26, size: 13, maxW: 100 });
+  });
+  // the label types into an outlined pill under the panel
+  if (label) {
+    const la = b.label_at ?? at + .5, kl = clamp(prog(t, la, .35));
+    if (kl > 0) {
+      const s = String(label), chars = Math.ceil(s.length * clamp(prog(t, la + .1, Math.min(.9, s.length * .035))));
+      g.save(); g.font = HF(14); const full = g.measureText(s).width, w = Math.min(340, full + 26);
+      g.globalAlpha *= kl; roundRect(g, 202 - w / 2, py + ph + 14, w, 28, 5); g.fillStyle = '#0D0E12'; g.fill(); g.lineWidth = 1.4; g.strokeStyle = 'rgba(255,255,255,.8)'; g.stroke();
+      g.fillStyle = P.tx; g.textAlign = 'left'; g.textBaseline = 'middle'; txt(g, s.slice(0, chars), 202 - Math.min(full, w - 26) / 2, py + ph + 28.5);
+      g.restore();
+    }
+  }
+  if (b.source) glowArrive(g, kIn(t, b.start + .4), () => lab(g, String(b.source), 202, py - 14, { size: 12, color: P.mut, maxW: 340 }));
+}
+GK.big = (g, t, b, A) => {
+  if (b.value == null || b.letters || b.scene) return LK.big(g, t, b, A);
+  const at = b.count_at ?? b.start + .2;
+  glowMatrix(g, t, b, A, countText(b, t, at), b.unit || '', b.label || '', b.tags || [], at);
 };
+
+// a real page in its frame, alive: it zooms in from small, a light beam scans down it, then the camera travels to the
+// quote and leans in, the rest of the page dims and the quote gets a glowing red box
 GK.article = (g, t, b, A) => {
-  LK.article(g, t, b, A);
-  const qi = b.quote_img && IMG[b.quote_img]; if (!qi || blankImg(qi)) return;
+  const qi = b.quote_img && IMG[b.quote_img]; if (!qi || blankImg(qi)) return LK.article(g, t, b, A);
   const ti = b.top_img && !blankImg(IMG[b.top_img]) && IMG[b.top_img], hi = b.head_img && !blankImg(IMG[b.head_img]) && IMG[b.head_img];
-  const iw = 341, th = ti ? iw * ti.height / ti.width : 0, hh = hi ? Math.min(iw * hi.height / hi.width, 120) : 0, qh = iw * qi.height / qi.width;
-  const h = 10 + 26 + 10 + (th ? th + 8 : 0) + (hh ? hh + 8 : 0) + qh + 10;
-  glowFrame(g, 22, A.y + 4, 361, Math.min(h, A.h - 8), kIn(t, b.start + .05));
+  const x = 22, w = 361, pad = 10, iw = w - pad * 2, barH = 26, top = A.y + 4, maxH = A.h - 8;
+  const th = ti ? iw * ti.height / ti.width : 0, hh = hi ? Math.min(iw * hi.height / hi.width, 120) : 0, qh = iw * qi.height / qi.width;
+  const h = pad + barH + 10 + (th ? th + 8 : 0) + (hh ? hh + 8 : 0) + qh + pad, shown = Math.min(h, maxH), qy = h - pad - qh;
+  const go = eIO(prog(t, b.start + 1.1, 1.0)), want = clamp(qy + qh / 2 - shown / 2, 0, Math.max(0, h - shown)), scroll = want * go;
+  const lean = 1 + .08 * eIO(prog(t, b.start + 1.1, 2.2));
+  const k = clamp(prog(t, b.start, .5)), sc = .8 + .2 * glBack(k, 1.2), fcx = x + w / 2, fcy = top + shown / 2;
+  let host = ''; try { host = new URL(b.url).hostname.replace(/^www\./, ''); } catch { host = String(b.site || ''); }
+  g.save(); g.globalAlpha *= Math.min(1, k * 2); g.translate(fcx, fcy); g.scale(sc, sc); g.translate(-fcx, -fcy); glowBlur(g, eOut(k), 8);
+  g.save(); g.beginPath(); roundRect(g, x, top, w, shown, 10); g.clip();
+  g.fillStyle = '#fff'; g.fillRect(x, top, w, shown);
+  const qcy = top + qy - scroll + qh / 2; g.translate(fcx, qcy); g.scale(lean, lean); g.translate(-fcx, -qcy);
+  g.translate(0, -scroll); let y = top + pad;
+  g.fillStyle = '#F1F1EF'; roundRect(g, x + pad, y, iw, barH, barH / 2); g.fill();
+  const lg = logoOf(b.site) || logoOf(host); let bx = x + pad + 10;
+  if (lg) { drawLogoMark(g, lg, bx, y + barH / 2 - 7, 14); bx += 20; }
+  g.fillStyle = '#121212'; g.font = BF(12, 700); g.textAlign = 'left'; g.textBaseline = 'middle'; txt(g, host, bx, y + barH / 2 + .5);
+  y += barH + 10;
+  if (ti) { g.drawImage(ti, x + pad, y, iw, th); y += th + 8; }
+  if (hi) { g.save(); g.beginPath(); roundRect(g, x + pad, y, iw, hh, 8); g.clip(); const s2 = Math.max(iw / hi.width, hh / hi.height); g.drawImage(hi, x + pad + (iw - hi.width * s2) / 2, y + (hh - hi.height * s2) / 2, hi.width * s2, hi.height * s2); g.restore(); y += hh + 8; }
+  g.drawImage(qi, x + pad, y, iw, qh);
+  const ks = eOut(prog(t, b.start + 2.0, .45));
+  if (ks > 0) {
+    g.save(); g.fillStyle = `rgba(4,5,8,${(.6 * ks).toFixed(3)})`; g.beginPath(); g.rect(x - 60, top - 600, w + 120, h + 1200); g.rect(x + pad - 4, y - 4, iw + 8, qh + 8); g.fill('evenodd');
+    glowShadow(g, hexA(LP().hot, .95), 18); g.strokeStyle = LP().hot; g.lineWidth = 2.4 / lean; roundRect(g, x + pad - 4, y - 4, iw + 8, (qh + 8) * glExpo(prog(t, b.start + 2.0, .4)), 6); g.stroke(); g.restore();
+  }
+  g.restore();
+  glowBeam(g, x, top, w, shown, prog(t, b.start + .3, .9));
+  g.restore();
+  glowFrame(g, x, top, w, shown, Math.min(1, k * 2));
 };
-GK.browser = (g, t, b, A) => { LK.browser(g, t, b, A); if (b.shot && IMG[b.shot]) glowFrame(g, 22, A.y + 40, 361, A.h - 44, kIn(t, b.start + .5)); };
+// a real post: zooms in from small, the beam scans it, it leans in slowly while it is read (links.js reads it)
+GK.tweet = (g, t, b, A) => {
+  const posts = b.posts && b.posts.length ? b.posts : [b], cur = [...posts].reverse().find(p => t >= (p.at ?? b.start)) || posts[0], img = cur.shot && IMG[cur.shot];
+  const st = cur.at ?? b.start, k = clamp(prog(t, st, .5)), sc = (.8 + .2 * glBack(k, 1.2)) * (1 + .05 * eIO(prog(t, st + .5, 4)));
+  const w = 361, h = img ? Math.min(img.height * w / img.width, A.h - 8) : A.h - 8, cx = 22 + w / 2, cy = A.y + 4 + h / 2;
+  g.save(); g.globalAlpha *= Math.min(1, k * 2); g.translate(cx, cy); g.scale(sc, sc); g.translate(-cx, -cy); glowBlur(g, eOut(k), 8);
+  LK.tweet(g, t, b, A); g.filter = 'none';
+  if (img) { glowBeam(g, 22, A.y + 4, w, h, prog(t, st + .3, .9)); glowFrame(g, 22, A.y + 4, w, h, 1); }
+  g.restore();
+};
+GK.browser = (g, t, b, A) => {
+  const k = clamp(prog(t, b.start, .5)), sc = (.8 + .2 * glBack(k, 1.2)) * (1 + .05 * eIO(prog(t, b.start + .5, 4)));
+  g.save(); g.globalAlpha *= Math.min(1, k * 2); g.translate(202, A.y + A.h / 2); g.scale(sc, sc); g.translate(-202, -(A.y + A.h / 2));
+  LK.browser(g, t, b, A);
+  if (b.shot && IMG[b.shot]) { glowBeam(g, 22, A.y + 40, 361, A.h - 44, prog(t, b.start + .6, .9)); glowFrame(g, 22, A.y + 40, 361, A.h - 44, 1); }
+  g.restore();
+};
 GK.code = (g, t, b, A) => {
-  LK.code(g, t, b, A);
+  const k = clamp(prog(t, b.start, .5)), sc = .82 + .18 * glBack(k, 1.2);
   const ls = (b.lines || []).slice(0, 6), ph = Math.min(A.h - (b.result ? 70 : 10), ls.length * 22 + 26);
-  glowFrame(g, 22, A.y + 4, 361, ph, kIn(t, b.start + .05));
+  g.save(); g.globalAlpha *= Math.min(1, k * 2); g.translate(202, A.y + 4 + ph / 2); g.scale(sc, sc); g.translate(-202, -(A.y + 4 + ph / 2));
+  LK.code(g, t, b, A); glowFrame(g, 22, A.y + 4, 361, ph, 1); glowBeam(g, 22, A.y + 4, 361, ph, prog(t, b.start + .3, .8)); g.restore();
 };
 
 // ------------------------------------------------------------------ sounds of this look
+// typing ticks on each word of a head and a swish under its plate; a soft low hit when the film cuts from the
+// presenter to a card; a whoosh on each card-to-card move (a low thump under a zoom); the orbit's burst and sparkle;
+// the matrix's count ticks, tags and label typing; the beam's shimmer and the spotlight's click on a page
 function glowCues(b, add) {
   if (!GLOW() || !b._full || !isStack(b)) return;
   const prev = BEATS.filter(x => x._full && x !== b && touching(x, b)).pop(), [l1, l2] = headOf(b);
-  const same = prev && isStack(prev) && headOf(prev).join('|') === [l1, l2].join('|');
-  const n = glowWords(l1).length + glowWords(l2).length;
-  if (!same && n) add(b.start + .02, 'key', { len: n * GL_TYPE + .1, n: (l1 + ' ' + l2).trim().length, g: .45 });
-  if (prev && isStack(prev)) add(b.start - .04, 'whoosh', { len: GL_PUSH + .1, g: .35 });
+  const fromCard = !!(prev && isStack(prev) && prev.end <= b.start + .05);
+  const w1 = glowWords(l1).length, w2 = glowWords(l2).length;
+  if (!sameHead(prev, b)) {
+    for (let i = 0; i < w1 + w2; i++) add(b.start + .04 + i * GL_TYPE, 'key', { g: .3 });
+    if (w1 && w2) add(b.start + .04 + w1 * GL_TYPE - .04, 'wipe', { len: w2 * GL_TYPE + .25, g: .28 });
+  }
+  if (fromCard) {
+    const m = glowMode(b);
+    add(b.start - .06, 'whoosh', { len: GL_TR + .12, g: m === 'push' ? .6 : .5 });
+    if (m === 'zoom') add(b.start + .2, 'thump', { g: .3 });
+  } else add(b.start, 'thump', { g: .42 });
+  if (b.type === 'logos' && (b.items || []).length >= 3) {
+    const t0 = Math.min(...(b.items || []).map((x, i) => atOf(b, x, i, .22)));
+    add(b.viaAt ?? b.start + .04, 'pop', { g: .5 }); add(t0 - .05, 'whoosh', { len: .7, g: .45 }); add(t0 + .35, 'magic', { g: .28 });
+  }
+  if (b.type === 'big' && b.value != null) {
+    const at = b.count_at ?? b.start + .2; for (let i = 0; i < 7; i++) add(at + i * .1, 'tick', { g: .2 });
+    (b.tags || []).slice(0, 4).forEach((tg, i) => add((tg.at ?? at + .35 + i * .22) + .05, 'pop', { g: .38 }));
+    if (b.label) add((b.label_at ?? at + .5) + .1, 'key', { len: Math.min(.9, String(b.label).length * .035), g: .28 });
+  }
+  if (['article', 'tweet', 'browser', 'code'].includes(b.type)) {
+    add(b.start + .3, 'riser', { len: .9, g: .22 });
+    if (b.type === 'article' && b.quote_img) add(b.start + 2.0, 'click', { g: .42 });
+  }
 }

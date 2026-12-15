@@ -61,6 +61,8 @@ function presenterXf(t, opt = {}) {
   const ow = typeof overlayRoom === 'function' ? overlayRoom(t) : 0; if (ow > 0) zoom = lerp(zoom, 1, ow);
   // the creator look's punches: a quick push on the beats that land (creator.js hitZoom)
   if (typeof hitZoom === 'function') zoom *= hitZoom(t);
+  // the glow look: the frame lands with a short punch each time the film comes back to her, then drifts in (glow.js)
+  if (typeof glowZoom === 'function') zoom *= glowZoom(t);
   const s0 = Math.max(W / sw, H / sh), s = s0 * zoom;
   const aim = aimAt(t);
   const fx = (cam.fx ?? aim.x) * sw, fy = (cam.fy ?? aim.y) * sh;
