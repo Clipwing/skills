@@ -148,19 +148,21 @@ function glowWords(s) {   // [{w, serif}]
   return out;
 }
 function glowHeadLayout(g, l1, l2) {   // sizes so both lines fit 360 mock units
-  const fit = (ws, size) => { let sz = size; for (; sz > 12; sz -= .5) { let w = 0; ws.forEach((x, i) => { g.font = x.serif ? glowSerif(sz) : HF(sz); w += g.measureText(x.w).width + (i ? sz * .26 : 0); }); if (w <= 340) break; } return sz; };
+  const fit = (ws, size) => { let sz = size; for (; sz > 12; sz -= .5) { let w = 0; ws.forEach((x, i) => { w += glowWidth(g, x, sz) + (i ? sz * .24 : 0); }); if (w <= 340) break; } return sz; };
   const a = glowWords(l1), b = glowWords(l2), s = Math.min(a.length ? fit(a, 21) : 21, b.length ? fit(b, 21) : 21);
   return { a, b, s };
 }
 const glowSerif = sz => `italic 400 ${Math.round(sz * 1.12)}px ${SERIF}`;
+// a head word's font: Inter tracked in a little (as the reference), the serif as it is; measure and draw with the same
+function glowFont(g, wd, sz) { g.font = wd.serif ? glowSerif(sz) : HF(sz); if ('letterSpacing' in g) g.letterSpacing = wd.serif ? '0px' : `${(-sz * .025).toFixed(2)}px`; }
+function glowWidth(g, wd, sz) { glowFont(g, wd, sz); const w = g.measureText(wd.w).width; if ('letterSpacing' in g) g.letterSpacing = '0px'; return w; }
 function glowLine(g, ws, cx, y, sz, from, t, o = {}) {   // draws one line typed from `from`; returns {x0, x1, end}
-  const widths = ws.map(x => { g.font = x.serif ? glowSerif(sz) : HF(sz); return g.measureText(x.w).width; }), gap = sz * .26;
+  const widths = ws.map(x => glowWidth(g, x, sz)), gap = sz * .24;
   const tw = widths.reduce((s, w) => s + w, 0) + gap * Math.max(0, ws.length - 1); let x = cx - tw / 2; const x0 = x;
   ws.forEach((wd, i) => {
     const k = o.still ? 1 : eOut(prog(t, from + i * GL_TYPE, .16));
     if (k > 0) {
-      g.save(); g.globalAlpha *= clamp(k * 1.4); g.font = wd.serif ? glowSerif(sz) : HF(sz); g.textAlign = 'left'; g.textBaseline = 'middle';
-      if (!wd.serif && 'letterSpacing' in g) g.letterSpacing = `${(-sz * .025).toFixed(2)}px`;
+      g.save(); g.globalAlpha *= clamp(k * 1.4); glowFont(g, wd, sz); g.textAlign = 'left'; g.textBaseline = 'middle';
       g.fillStyle = k < 1 ? `rgba(245,245,245,${(.45 + .55 * k).toFixed(3)})` : LP().tx;
       glowShadow(g, 'rgba(0,0,0,.6)', 10); txt(g, wd.w, x, y + (wd.serif ? sz * .02 : 0)); g.restore();
     }
@@ -182,7 +184,7 @@ function glowHead(g, t, b, prev) {
   glowLine(g, a, 202, y1, s, from, t, { still: same });
   const y = y1 + s * 1.22, from2 = from + a.length * GL_TYPE;
   // line 2: the plate wipes in under the words as they type, then the words over it
-  const widths = bw.map(x => { g.font = x.serif ? glowSerif(s) : HF(s); return g.measureText(x.w).width; }), tw = widths.reduce((p, w) => p + w, 0) + s * .26 * Math.max(0, bw.length - 1);
+  const widths = bw.map(x => glowWidth(g, x, s)), tw = widths.reduce((p, w) => p + w, 0) + s * .24 * Math.max(0, bw.length - 1);
   const px = 202 - tw / 2 - 7, pw = tw + 14, ph = s * 1.16, kp = same ? 1 : eIO(prog(t, from2 - .04, bw.length * GL_TYPE + .14));
   if (kp > 0) { g.save(); glowShadow(g, hexA(P.hot, .85), 26); g.fillStyle = P.hot; g.fillRect(px, y - ph / 2, pw * kp, ph); g.restore(); }
   glowLine(g, bw, 202, y, s, from2, t, { still: same });
