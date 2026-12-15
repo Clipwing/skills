@@ -515,12 +515,6 @@ GK.browser = (g, t, b, A) => {
   if (b.shot && IMG[b.shot]) { glowBeam(g, 22, A.y + 40, 361, A.h - 44, prog(t, b.start + .6, .9)); glowFrame(g, 22, A.y + 40, 361, A.h - 44, 1); }
   g.restore();
 };
-GK.code = (g, t, b, A) => {
-  const k = clamp(prog(t, b.start, .5)), sc = .82 + .18 * glBack(k, 1.2);
-  const ls = (b.lines || []).slice(0, 6), ph = Math.min(A.h - (b.result ? 70 : 10), ls.length * 22 + 26);
-  g.save(); g.globalAlpha *= Math.min(1, k * 2); g.translate(202, A.y + 4 + ph / 2); g.scale(sc, sc); g.translate(-202, -(A.y + 4 + ph / 2));
-  LK.code(g, t, b, A); glowFrame(g, 22, A.y + 4, 361, ph, 1); glowBeam(g, 22, A.y + 4, 361, ph, prog(t, b.start + .3, .8)); g.restore();
-};
 
 // ------------------------------------------------------------------ sounds of this look
 // typing ticks on each word of a head and a swish under its plate; a soft low hit when the film cuts from the
@@ -553,4 +547,162 @@ function glowCues(b, add) {
     add(b.start + .3, 'riser', { len: .9, g: .22 });
     if (b.type === 'article' && b.quote_img) add(b.start + 2.0, 'click', { g: .42 });
   }
+}
+
+// ------------------------------------------------------------------ an app window (chat, code): dark, a title bar, the blue frame
+function glowWindow(g, x, y, w, h, title, k, o = {}) {
+  if (k <= 0) return; const P = LP();
+  g.save(); roundRect(g, x, y, w, h, 12); g.fillStyle = '#0C0E13'; g.fill();
+  g.save(); g.clip(); g.fillStyle = '#14171E'; g.fillRect(x, y, w, 28);
+  ['#FF5F57', '#FEBC2E', '#28C840'].forEach((c, i) => { g.fillStyle = c; g.beginPath(); g.arc(x + 16 + i * 14, y + 14, 4.2, 0, Math.PI * 2); g.fill(); });
+  g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(x, y + 28, w, 1);
+  let tx = x + w / 2;
+  if (o.logo && logoOf(o.logo)) { glowBrand(g, x + w / 2 - (title ? 10 + Math.min(200, title.length * 4.2) : 0), y + 14, 22, o.logo, 1); tx += 12; }
+  if (title) { g.font = o.mono ? `600 12px ui-monospace, Menlo, monospace` : HF(12); g.fillStyle = P.mut; g.textAlign = 'center'; g.textBaseline = 'middle'; txt(g, title, tx, y + 14.5); }
+  g.restore(); g.restore();
+  glowFrame(g, x, y, w, h, 1);
+}
+// chat: an app window; my messages land on the right as red plates, the assistant's on the left in a dark bubble -
+// three dots bounce while it "thinks", then its text types out with a caret; the window scrolls as messages come
+GK.chat = (g, t, b, A) => {
+  const P = LP(), ms = (b.messages || []).slice(-4), x = 22, w = 361, top = A.y + 4;
+  const need = ms.reduce((m, x2) => { const { ls, sz } = lines(g, x2.text || '', x2.from !== 'ai' ? 250 : 262, x2.from !== 'ai' ? 19 : 20, true, x2.from !== 'ai' ? 3 : 5); return m + ls.length * sz * 1.25 + 32; }, 60);
+  const h = clamp(need, A.h * .55, A.h - 8);
+  const k = clamp(prog(t, b.start, .5)), sc = .82 + .18 * glBack(k, 1.2);
+  g.save(); g.globalAlpha *= Math.min(1, k * 2); g.translate(202, top + h / 2); g.scale(sc, sc); g.translate(-202, -(top + h / 2)); glowBlur(g, eOut(k), 8);
+  glowWindow(g, x, top, w, h, b.assistant || b.title || 'Chat', 1, { logo: b.assistant });
+  g.filter = 'none';
+  g.save(); roundRect(g, x, top + 29, w, h - 29, 12); g.clip();
+  // lay the messages out, then scroll so the newest stays in view (eased: the window reflows as they come)
+  const items = ms.map((m, i) => {
+    const at = atOf(b, m, i, 1), me = m.from !== 'ai', { ls, sz } = lines(g, m.text || '', me ? 250 : 262, me ? 19 : 20, true, me ? 3 : 5);
+    return { m, at, me, ls, sz, hgt: ls.length * sz * 1.25 + 20 };
+  });
+  let yy = top + 44; items.forEach(it => { it.y = yy; yy += it.hgt + 12; });
+  const room = top + h - 14, shownBottom = items.reduce((m, it) => t >= it.at - .05 ? Math.max(m, it.y + it.hgt) : m, top + 44);
+  const target = Math.max(0, shownBottom - room); let scroll = 0;
+  items.forEach(it => { const need = Math.max(0, it.y + it.hgt - room); scroll = lerp(scroll, Math.max(scroll, need), eIO(prog(t, it.at - .1, .35))); });
+  scroll = Math.min(scroll, target + 1e-6) || scroll;
+  g.translate(0, -scroll);
+  items.forEach(it => {
+    const { m, at, me, ls, sz, hgt } = it, kk = clamp(prog(t, at, .45)); if (kk <= 0) return;
+    const bw = Math.min(me ? 276 : 290, Math.max(...ls.map(l => { g.font = HF(sz); return g.measureText(l).width; })) + 26);
+    const bx = me ? x + w - 14 - bw : x + 46, by = it.y, s = glPop(kk), ox = me ? bx + bw : bx;
+    g.save(); g.globalAlpha *= Math.min(1, kk * 1.8); g.translate(ox, by); g.scale(s, s); g.translate(-ox, -by); glowBlur(g, kk, 6);
+    roundRect(g, bx, by, bw, hgt, 12);
+    if (me) { glowShadow(g, hexA(P.hot, .7), 18); g.fillStyle = P.hot; g.fill(); }
+    else { g.fillStyle = '#191B22'; g.fill(); g.lineWidth = 1.2; g.strokeStyle = 'rgba(255,255,255,.22)'; g.stroke(); }
+    g.shadowColor = 'transparent'; g.filter = 'none';
+    const think = me ? 0 : .5, tk = t - at;
+    if (!me && tk < think) {   // the assistant thinks: three dots bounce
+      [0, 1, 2].forEach(i => { const yb = Math.max(0, Math.sin((tk * 9) - i * .9)) * 4; g.fillStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.arc(bx + 18 + i * 11, by + hgt / 2 - yb, 3, 0, Math.PI * 2); g.fill(); });
+    } else {
+      const full = ls.join(' '), n = me ? full.length : Math.floor(full.length * clamp((tk - think) / Math.max(.5, (m.dur || full.length * .028))));
+      g.font = HF(sz); g.fillStyle = '#fff'; g.textAlign = 'left'; g.textBaseline = 'middle';
+      let left = n, ly = by + 10 + sz * .62, lastX = bx + 13;
+      for (const l of ls) { if (left <= 0) break; const part = l.slice(0, left); txt(g, part, bx + 13, ly); lastX = bx + 13 + g.measureText(part).width; left -= l.length + 1; if (left > 0) ly += sz * 1.25; }
+      if (!me && n < full.length && Math.floor(t * 4) % 2 === 0) { g.fillStyle = P.hot; g.fillRect(lastX + 2, ly - sz * .55, 2, sz * 1.1); }
+    }
+    g.restore();
+    if (!me) { g.save(); g.translate(0, 0); if (logoOf(b.assistant)) glowBrand(g, x + 26, by + 14, 30, b.assistant, kk); else glowNode(g, x + 26, by + 14, 30, 'AI', 'hot', kk, { size: 10 }); g.restore(); }
+  });
+  g.restore();
+  glowBeam(g, x, top, w, h, prog(t, b.start + .3, .8));
+  g.restore();
+};
+// code: an editor window; the lines type in with a caret behind line numbers, a removed line goes red and is struck
+// through as its replacement types; the line being said glows; the result drops out under the window as a red plate
+GK.code = (g, t, b, A) => {
+  const P = LP(), ls = (b.lines || []).slice(0, 7), lh = 25, x = 22, w = 361, top = A.y + 4;
+  const ph = Math.min(A.h - (b.result ? 74 : 10), ls.length * lh + 46);
+  const k = clamp(prog(t, b.start, .5)), sc = .82 + .18 * glBack(k, 1.2);
+  g.save(); g.globalAlpha *= Math.min(1, k * 2); g.translate(202, top + ph / 2); g.scale(sc, sc); g.translate(-202, -(top + ph / 2)); glowBlur(g, eOut(k), 8);
+  glowWindow(g, x, top, w, ph, b.file || b.title || (b.terminal ? 'Terminal' : ''), 1, { mono: true });
+  g.filter = 'none';
+  g.save(); roundRect(g, x, top + 29, w, ph - 29, 12); g.clip();
+  g.font = `500 16px ui-monospace, Menlo, monospace`; g.textAlign = 'left'; g.textBaseline = 'middle';
+  const addAt = (ls.find(l => l.add) || {}).at; let caret = null, live = -1;
+  ls.forEach((l, i) => { const at = l.del ? b.start : atOf(b, l, i, .6); if (t >= at - .05) live = i; });
+  ls.forEach((l, i) => {
+    const at = l.del ? b.start : atOf(b, l, i, .6), s = String(l.text || ''), typing = l.del ? 1 : clamp((t - at) / Math.max(.3, s.length * .028)), n = Math.floor(s.length * typing);
+    if (t < at - .05) return; const y = top + 29 + 12 + i * lh + lh / 2;
+    if (i === live && !l.del) { g.save(); glowShadow(g, hexA(P.hot, .5), 10); g.fillStyle = 'rgba(229,35,47,.14)'; g.fillRect(x + 1, y - lh / 2, w - 2, lh); g.restore(); }
+    if (l.del || l.add) { g.fillStyle = l.del ? 'rgba(229,35,47,.24)' : 'rgba(77,107,255,.2)'; g.fillRect(x + 1, y - lh / 2 + 1, w - 2, lh - 2); }
+    g.fillStyle = 'rgba(255,255,255,.28)'; txt(g, String(i + 1).padStart(2, ' '), x + 8, y);
+    if (l.del || l.add) { g.fillStyle = l.del ? P.hot : '#8EA2FF'; txt(g, l.del ? '−' : '+', x + 30, y); }
+    g.fillStyle = l.out ? P.mut : P.tx;
+    const shown = (b.terminal && !l.out ? '$ ' : '') + s.slice(0, n); txt(g, shown, x + 42, y);
+    if (n < s.length && !l.del) caret = [x + 42 + g.measureText(shown).width + 1, y];
+    if (l.del && addAt != null) { const kk = glExpo(prog(t, addAt - .1, .35)); if (kk > 0) { g.fillStyle = P.hot; g.fillRect(x + 42, y + 1, g.measureText(shown).width * kk, 2); } }
+  });
+  if (caret && Math.floor(t * 4) % 2 === 0) { g.fillStyle = P.hot; g.fillRect(caret[0], caret[1] - 8, 8, 16); }
+  g.restore();
+  glowBeam(g, x, top, w, ph, prog(t, b.start + .3, .8));
+  g.restore();
+  if (b.result) {
+    const at = b.result.at ?? b.end - 1.2, kk = clamp(prog(t, at + .15, .5));
+    glowLink(g, 202, top + ph, 202, top + ph + 44 - (1 - glBack(kk, 1.3)) * 10, 0, 16, prog(t, at, .3), { hot: true, arrow: false });
+    glowPill(g, 202, top + ph + 58 - (1 - glBack(kk, 1.3)) * 14, b.result.text || '', 'hot', kk, { size: 15, maxW: 340 });
+  }
+};
+
+// ------------------------------------------------------------------ the live scenes' helpers in this look (live.js merges
+// them into A): the reference's own moves, in card units (the card is 950 wide), so a scene written for one video moves
+// like the rest of the film. Times are seconds from the beat start, like `t`.
+function glowLiveApi(c, b, w, h, t) {
+  const K = w / 361, P = LP();   // card units per mock unit
+  t = t - b.start;   // liveApi gets the film's time; scenes count from the beat's start
+  const at = (x, y, fn) => { c.save(); c.translate(x, y); c.scale(K, K); fn(); c.restore(); };
+  const inK = fn => { c.save(); c.scale(K, K); fn(); c.restore(); };
+  return {
+    // a raw 0..1 progress (for springs) and the springs themselves
+    pop: (start, d = .5) => clamp(prog(t, start, d)),
+    spring: glPop, back: glBack, expo: glExpo,
+    // a rounded tile springing in from a dot: style 'fill' (dark, white rim) | 'hot' (red, glowing) | 'line' | 'dash'
+    tile(x, y, size, style = 'fill', k = 1) { at(x, y, () => glowTile(c, 0, 0, size / K / .9, style, k)); },
+    // a tile with a word in it
+    node(x, y, size, text, style = 'fill', k = 1, o = {}) { at(x, y, () => glowNode(c, 0, 0, size / K / .9, text, style, k, { size: o.size ? o.size / K : undefined })); },
+    // a real logo as a glowing app tile springing in; {glint: 0..1 progress of a glint, ring: true}; false when none
+    brand(name, x, y, size, k = 1, o = {}) { if (!logoOf(name)) return false; at(x, y, () => glowBrand(c, 0, 0, size / K / .9, name, k, o)); return true; },
+    // a red tag plate (style 'hot') or a dark outlined box ('fill'), springing in; {size, h, maxW} in card units
+    plate(text, x, y, k = 1, o = {}) { at(x, y, () => glowPill(c, 0, 0, text, o.style || 'hot', k, { h: (o.h || 76) / K, size: (o.size || 36) / K, maxW: (o.maxW || 700) / K })); },
+    // a thin dotted line drawing itself with a bright dot at its head (hot: red, solid, glowing); {hot, arrow, r1, r2}
+    link(x1, y1, x2, y2, k = 1, o = {}) { inK(() => glowLink(c, x1 / K, y1 / K, x2 / K, y2 / K, (o.r1 || 0) / K, (o.r2 || 0) / K, k, o)); },
+    // the glowing blue frame (round a screenshot or a window)
+    frame(x, y, ww, hh, k = 1) { inK(() => glowFrame(c, x / K, y / K, ww / K, hh / K, k)); },
+    // an app window: dark, a title bar with three dots, the blue frame; {logo, mono}
+    window(x, y, ww, hh, title = '', o = {}) { inK(() => glowWindow(c, x / K, y / K, ww / K, hh / K, title, 1, o)); },
+    // a light beam scanning down a rect once, p 0..1 (e.g. A.pop(0.3, 0.9))
+    beam(x, y, ww, hh, p) { inK(() => glowBeam(c, x / K, y / K, ww / K, hh / K, p)); },
+    // a glint crossing a square tile of side `size` centred at (x, y), p 0..1
+    glint(x, y, size, p) { glowGlint(c, x, y, size * .9, size * .9 * .24, p); },
+    // the reference's matrix: a dark panel of dots with a red band sweeping up and down it, lighting the dots it crosses
+    matrix(x, y, ww, hh, k = 1, o = {}) {
+      if (k <= 0) return; const st = o.step || 30, cols = Math.max(2, Math.floor((ww - 30) / st)), rows = Math.max(2, Math.floor((hh - 30) / st));
+      const ox = x + (ww - (cols - 1) * st) / 2, oy = y + (hh - (rows - 1) * st) / 2, sw = .5 + .5 * Math.sin(t * (o.speed || 2.1) - Math.PI / 2);
+      const bandY = lerp(y + 40, y + hh - 40, sw), bandH = o.band || 80;
+      c.save(); c.globalAlpha *= clamp(k); roundRect(c, x, y, ww, hh, 26); c.fillStyle = '#0A0B0F'; c.fill(); c.lineWidth = 3; c.strokeStyle = 'rgba(255,255,255,.2)'; c.stroke();
+      for (let r = 0; r < rows; r++) { const yy = oy + r * st, lit = Math.max(0, 1 - Math.abs(yy - bandY) / bandH);
+        c.fillStyle = lit > 0 ? `rgba(255,${Math.round(lerp(255, 80, lit))},${Math.round(lerp(255, 80, lit))},${(.2 + .75 * lit).toFixed(3)})` : 'rgba(255,255,255,.2)';
+        for (let i = 0; i < cols; i++) { c.beginPath(); c.arc(ox + i * st, yy, 4 + lit * 2, 0, Math.PI * 2); c.fill(); } }
+      c.save(); roundRect(c, x, y, ww, hh, 26); c.clip(); c.globalCompositeOperation = 'lighter';
+      const gr = c.createLinearGradient(0, bandY - bandH, 0, bandY + bandH); gr.addColorStop(0, 'rgba(229,35,47,0)'); gr.addColorStop(.5, 'rgba(229,35,47,.55)'); gr.addColorStop(1, 'rgba(229,35,47,0)');
+      c.fillStyle = gr; c.fillRect(x, bandY - bandH, ww, bandH * 2); c.restore(); c.restore();
+    },
+    // the spotlight: the whole card dims except a rect, which gets a glowing red box drawing round it (k 0..1)
+    spotlight(x, y, ww, hh, k = 1) {
+      if (k <= 0) return; c.save(); c.fillStyle = `rgba(4,5,8,${(.62 * clamp(k)).toFixed(3)})`; c.beginPath(); c.rect(-50, -50, w + 100, h + 100); c.rect(x, y, ww, hh); c.fill('evenodd');
+      glowShadow(c, hexA(P.hot, .95), 18); c.strokeStyle = P.hot; c.lineWidth = 6; roundRect(c, x, y, ww, hh * glExpo(k), 14); c.stroke(); c.restore();
+    },
+    // text typed in letter by letter from `start` (s from the beat start) with a red caret while it types; returns its width
+    type(s, x, y, start, o = {}) {
+      s = String(s ?? ''); const n = Math.floor(s.length * clamp((t - start) / Math.max(.2, s.length * (o.speed || .03)))); if (n <= 0) return 0;
+      c.save(); c.font = `${o.weight ?? 800} ${Math.round(o.size || 40)}px ${o.family === 'mono' ? 'ui-monospace, Menlo, monospace' : HEAD}`; c.fillStyle = o.color || P.tx; c.textAlign = 'left'; c.textBaseline = 'middle';
+      const part = s.slice(0, n); txt(c, part, x, y); const wd = c.measureText(part).width;
+      if (n < s.length && Math.floor(t * 4) % 2 === 0) { c.fillStyle = P.hot; c.fillRect(x + wd + 4, y - (o.size || 40) * .5, 5, (o.size || 40)); }
+      c.restore(); return wd;
+    },
+    // an element arriving: a fade out of a blur, a small rise (k 0..1, from A.ease.out(A.pop(start)))
+    arrive(k, fn) { if (k <= 0) return; c.save(); c.globalAlpha *= clamp(k * 1.3); c.translate(0, (1 - k) * 18); const bl = (1 - clamp(k)) * 9 * MU(); if (bl > .4) c.filter = `blur(${bl.toFixed(1)}px)`; fn(); c.restore(); },
+  };
 }

@@ -101,6 +101,9 @@ function liveApi(c, b, w, h, t) {
       return w ? w.s - b.start : null;
     },
   };
+  // the glow look: the reference's own moves (glow.js glowLiveApi: springs, glowing tiles and logos, red plates, dotted
+  // links, the matrix, the beam, the spotlight, typing), so a scene moves like the rest of the film
+  if (typeof GLOW === 'function' && GLOW() && typeof glowLiveApi === 'function') Object.assign(A, glowLiveApi(c, b, w, h, t));
   return A;
 }
 

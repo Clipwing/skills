@@ -140,3 +140,13 @@ const kq = A.prog(t, q, 0.6); if (kq > 0) {
   A.panel(-170, -30, 340, 60, { fill: A.ink, r: 30, shadow: 0.25 }); A.text('your question', 0, 2, { size: 28, align: 'center', color: '#fff' }); c.restore();
 }
 ```
+
+## In the glow look (Nerd 15.12)
+
+`A` also has the look's own moves (page/glow.js `glowLiveApi`), so a scene moves like the rest of the film: `A.brand`
+(a real logo as a glowing app tile springing in, with `glint` / `ring`), `A.node` / `A.tile`, `A.plate` (a red tag or
+an outlined box), `A.link` (a dotted line drawing with a bright dot at its head), `A.window` (a dark app window in the
+glowing blue frame), `A.frame`, `A.beam` (a light beam scanning down once), `A.matrix` (the dot panel with a sweeping
+red band), `A.spotlight` (dim all but a rect, a red box round it), `A.type` (typing with a red caret), `A.glint`,
+`A.arrive`, `A.pop(start, dur)` (a raw 0..1 progress for springs), `A.spring` / `A.back` / `A.expo`. Card units (950
+wide), times from the beat start. A window or panel zooms in from small: `0.82 + 0.18 * A.back(k, 1.2)`.
