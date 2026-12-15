@@ -359,8 +359,9 @@ function buildCues() {
       if (b.in === 'self') add(b.start, 'whoosh', { len: .7, g: .6 });
       if (['blur', 'zoom'].includes(b.out)) add(b.end - TR[b.out] / 2, 'whoosh', { len: TR[b.out] + .15, g: .8 });
       if (b.out === 'self') add(b.end - .7, 'whoosh', { len: .7, g: .55 });
-      if (V && b.in === 'cut' && !b._touchPrev) add(b.start - .08, 'whoosh', { len: .35, g: .6 });     // presenter -> card
-      if (V && b.out === 'cut' && !b._touchNext) add(b.end - .08, 'whoosh', { len: .35, g: .8 });     // card -> presenter: louder into the face
+      // the glow look cuts silently between presenter and cards (Lera / Nerd 15.12: a boom at the start, a stray whoosh at the end)
+      if (V && b.in === 'cut' && !b._touchPrev && PLAN.style !== 'glow') add(b.start - .08, 'whoosh', { len: .35, g: .6 });     // presenter -> card
+      if (V && b.out === 'cut' && !b._touchNext && PLAN.style !== 'glow') add(b.end - .08, 'whoosh', { len: .35, g: .8 });     // card -> presenter: louder into the face
     }
     const at = (x, i, d, s = .6) => x?.at ?? (b.start + d + i * s);
     if (b.type === 'title') add(b.start - .1, 'key', { len: (b.text || '').length / (b.cps || 24), n: (b.text || '').length });
@@ -382,8 +383,9 @@ function buildCues() {
     if (b.type === 'notify' || b.type === 'cards') (b.items || []).forEach((x, i) => add(at(x, i, .3, .7), 'pop', { g: .7 }));
     if (b.type === 'meter') (b.bars || []).forEach((x, i) => add(at(x, i, .3, .8), 'tick', { g: .5 }));
     if (b.type === 'apps') (b.nodes || []).forEach((x, i) => add(at(x, i, .4, .6), 'pop', { g: .7 }));
-    if (b.type === 'punch') (b.items || [b]).forEach((x, i) => add(at(x, i, 0, 1), 'whoosh', { len: .35, g: .4 }));
-    if (b.type === 'say') add(b.start, 'whoosh', { len: .3, g: .35 });
+    // (glow draws no say / punch - their moments are the presenter with captions - so they make no sound either)
+    if (b.type === 'punch' && PLAN.style !== 'glow') (b.items || [b]).forEach((x, i) => add(at(x, i, 0, 1), 'whoosh', { len: .35, g: .4 }));
+    if (b.type === 'say' && PLAN.style !== 'glow') add(b.start, 'whoosh', { len: .3, g: .35 });
     if (b.type === 'endscreen') { add(b.start + .8, 'pop'); add(b.start + 1.7, 'click'); }
     // the stack's cards (Lera's reels) and the overlays from her refs (03.12)
     if (b.type === 'tweet' && b.montage) { const ps = (b.posts || []).slice(0, 3), gp = Math.max(1.8, (b.end - b.start - .3) / Math.max(1, ps.length)); ps.forEach((x, i) => add(b.start + i * gp, i ? 'whoosh' : 'pop', { g: .55 })); }   // a swipe as each post takes the screen

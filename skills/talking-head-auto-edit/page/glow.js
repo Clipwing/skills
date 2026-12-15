@@ -383,7 +383,8 @@ function glowZoom(t) {
   if (BEATS.some(x => x._full && t >= x.start && t < x.end)) return 1;
   const back = BEATS.filter(x => x._full && x.end <= t + 1e-3).reduce((m, x) => Math.max(m, x.end), -1);
   const since = back < 0 ? t : t - back;
-  return (1 + .1 * (1 - eOut(clamp(since / .35)))) * (1 + .045 * eIO(clamp(since / 5)));
+  // a gentle punch and drift: with the jump framing on top, more cut her head off (polish 15.12)
+  return (1 + .055 * (1 - eOut(clamp(since / .35)))) * (1 + .025 * eIO(clamp(since / 5)));
 }
 
 // ------------------------------------------------------------------ glow's own cards
@@ -412,7 +413,7 @@ GK.logos = (g, t, b, A) => {
   const order = ring.map((x, i) => i).sort((p, q) => pos[p][2] - pos[q][2]);
   // every brand carries its name under its tile (Lera 15.12: MIT's mark alone was not read)
   const one = i => { const x = ring[i], [ox, oy, z, out] = pos[i]; if (out <= 0) return; const d = dr + z * 6;
-    g.save(); g.globalAlpha *= .6 + .4 * (z + 1) / 2; glowBrand(g, ox, oy, d, logoName(x), Math.min(1, out * 1.2));
+    g.save(); glowBrand(g, ox, oy, d, logoName(x), Math.min(1, out * 1.2));   // never translucent (Nerd 15.12): depth by size only
     if (hasLogo(x)) glowArrive(g, Math.min(1, out), () => lab(g, nameOf(x), ox, oy + d / 2 + 10, { size: 11, bold: true, maxW: 110 })); g.restore(); };   // a name tile needs no label
   order.filter(i => pos[i][2] < 0).forEach(one);
   const kc = clamp(prog(t, c0, .5)), squash = 1 - .1 * Math.sin(Math.PI * clamp((t - t0) / .3));
@@ -582,7 +583,8 @@ function glowCues(b, add) {
   if (fromCard) add(b.start - .06, 'whoosh', { len: GL_TR + .12, g: glowMode(b) === 'push' ? .5 : .42 });
   if (b.type === 'logos' && (b.items || []).length >= 3) {
     const t0 = Math.min(...(b.items || []).map((x, i) => atOf(b, x, i, .22)));
-    add(b.viaAt ?? b.start + .04, 'pop', { g: .5 }); add(t0 - .05, 'whoosh', { len: .7, g: .45 }); add(t0 + .35, 'magic', { g: .28 });
+    // the burst's whoosh only when it is clear of the card's own entry whoosh (two at once read as one muddy sound)
+    add(b.viaAt ?? b.start + .04, 'pop', { g: .5 }); if (!(fromCard && t0 - b.start < .5)) add(t0 - .05, 'whoosh', { len: .7, g: .45 }); add(t0 + .35, 'magic', { g: .28 });
   }
   if (b.type === 'big' && b.value != null) {
     const at = b.count_at ?? b.start + .2; for (let i = 0; i < 7; i++) add(at + i * .1, 'tick', { g: .2 });
