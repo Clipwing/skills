@@ -146,6 +146,10 @@ blank page. A drawing made of tiles, plates and arrows of words is filler, howev
   title bar (the viewer's GitHub repositories, their chat, their inbox), not a diagram of plates and empty columns:
   the rows are concrete and named, a number on each, and on the question the spotlight lands on the one figure
   that asks it ("Shipped 0").
+- (Nerd 15.12, 2: the full repositories window was overloaded; he chose the commit graph of four concepts) The ending
+  shows ONE recognisable piece of that interface, big, with few words: GitHub's contribution graph lighting up red
+  in the first months and going dark after, the GitHub mark and "your commits" over it, and on the question one red
+  plate with the figure ("Shipped 0"). No rows of names, sub-lines and bars together.
 
 ## Live scenes in this look
 

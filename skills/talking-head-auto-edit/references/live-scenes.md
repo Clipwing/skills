@@ -168,4 +168,6 @@ a number from the story (a digit in the brief); check_plan rejects a scene with 
 it, show the page (`article`) instead of drawing it; when nothing real fits, leave the sentence on the presenter.
 Glow, Nerd 15.12: the ending scene is the viewer's own interface in a big `A.window` with the product's logo in its
 title bar (their GitHub repositories with named rows and stuck progress, their chat) and the spotlight on the one figure
-the question asks about - never columns of plates and empty dashed slots.
+the question asks about - never columns of plates and empty dashed slots. Keep it to ONE recognisable piece of the interface with few words
+(Nerd 15.12, 2: a full window of rows, sub-lines and bars was overloaded; the contribution graph that lights up and goes
+dark, with one plate "Shipped 0" on the question, was chosen).
