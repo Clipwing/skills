@@ -256,14 +256,15 @@ function glowCardLayer(key, t, b, A) {
   x.save(); x.scale(MU(), MU()); glowGraph(x, t, b, A); x.restore();
   return c;
 }
-// a layer moved / scaled about (cx, cy); a velocity (vx, vy px) smears it along its motion (motion blur)
+// a layer moved / scaled about (cx, cy); a velocity (vx, vy px) softens it while it moves fast (motion blur)
 function glowPut(g, c, o = {}) {
   const s = o.s ?? 1, dx = o.dx || 0, dy = o.dy || 0, cx = o.cx ?? W / 2, cy = o.cy ?? H / 2, a = o.alpha ?? 1, bl = o.blur || 0;
   if (a <= .002) return;
   const put = (ox, oy, al) => { g.save(); g.globalAlpha = al; g.translate(cx + dx + ox, cy + dy + oy); g.scale(s, s); g.translate(-cx, -cy);
     if (bl > .5) g.filter = `blur(${bl.toFixed(1)}px)`; g.drawImage(c, 0, 0); g.restore(); };
-  const vx = o.vx || 0, vy = o.vy || 0, sp = Math.hypot(vx, vy);
-  if (sp > 6 * U) { const n = 6; for (let i = n; i >= 1; i--) put(-vx * i / n, -vy * i / n, a * .2); }
+  // motion blur as one soft blur that grows with the speed (Nerd 15.12: the stacked copies read as ghosting)
+  const sp = Math.hypot(o.vx || 0, o.vy || 0), mb = Math.min(12 * U, sp * .06);
+  if (mb > bl + .5) { g.save(); g.globalAlpha = a; g.translate(cx + dx, cy + dy); g.scale(s, s); g.translate(-cx, -cy); g.filter = `blur(${mb.toFixed(1)}px)`; g.drawImage(c, 0, 0); g.restore(); return; }
   put(0, 0, a);
 }
 // how a card comes in from the card before it, by its place in the film (variety, as the reference)
@@ -491,7 +492,8 @@ GK.article = (g, t, b, A) => {
   const th = ti ? iw * ti.height / ti.width : 0, hh = hi ? Math.min(iw * hi.height / hi.width, 120) : 0, qh = iw * qi.height / qi.width;
   const h = pad + barH + 10 + (th ? th + 8 : 0) + (hh ? hh + 8 : 0) + qh + pad, shown = Math.min(h, maxH), qy = h - pad - qh;
   const go = eIO(prog(t, b.start + 1.1, 1.0)), want = clamp(qy + qh / 2 - shown / 2, 0, Math.max(0, h - shown)), scroll = want * go;
-  const lean = 1 + .08 * eIO(prog(t, b.start + 1.1, 2.2));
+  // no lean into the page: its lines run edge to edge, any zoom cuts them (Nerd 15.12); the camera only travels
+  const lean = 1;
   const k = clamp(prog(t, b.start, .5)), sc = .8 + .2 * glBack(k, 1.2), fcx = x + w / 2, fcy = top + shown / 2;
   let host = ''; try { host = new URL(b.url).hostname.replace(/^www\./, ''); } catch { host = String(b.site || ''); }
   g.save(); g.globalAlpha *= Math.min(1, k * 2); g.translate(fcx, fcy); g.scale(sc, sc); g.translate(-fcx, -fcy); glowBlur(g, eOut(k), 8);
