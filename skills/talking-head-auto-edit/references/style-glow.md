@@ -114,6 +114,19 @@ scenes, the context check) and draws the links look's cards its own way (`page/g
 - (Lera 15.12) Nothing abstract: no scene made of symbols alone (play and flag glyphs, bare counters); show the
   concrete things with their names (the side projects as named repos, the people, the papers).
 
+- (Lera 15.12, 3) Her head clearly breaks out of the take's top edge (the window starts at 60 % of the height).
+- (Lera 15.12, 3) On a page the yellow marker is enough: no red box round the quote; the page itself has the red frame
+  (sources red, app windows blue).
+- (Lera 15.12, 3) No toast plates (check_plan).
+- (Lera 15.12, 3) Nothing overlaps: no line through a plate, no plate under a shape; brands never touch the subject
+  in an orbit.
+- (Lera 15.12, 3) A plate that lands stays readable: at least 1.5 s before its scene ends, or it is not there; a
+  plate that only restates what she says is dropped.
+- (Lera 15.12, 3) A card comes on its words: the ending's card on the question itself, not before it. The look keeps
+  her full frame up to ~5 s between cards (check_plan), as the reference does.
+- (Lera 15.12, 3) A logo that is not the brand's recognised mark (a university seal, a tiny favicon) is not used:
+  the brand is a name tile instead.
+
 ## Live scenes in this look
 
 Written like in clean (references/live-scenes.md), drawn straight on the dark stage: `A.ink` is white, `A.accent` the

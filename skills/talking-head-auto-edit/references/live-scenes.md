@@ -160,3 +160,5 @@ short verdict), never a bare "="; text never overlaps a chart or line; a scene i
 Glow, Lera 15.12: every logo has its name under it; a number in a scene says what it counts in words next to it;
 no abstract scenes of symbols alone - show the concrete things, named (repos, people, papers); the card area is
 shorter in this look (the presenter's window sits above the feed's bottom overlay), so scenes are wide rather than tall.
+Glow, Lera 15.12 (3): nothing overlaps (no line through a plate, no plate under a shape, 40 units between); a plate
+that lands is up for 1.5 s at least before the scene ends, or it is dropped; no plate that only restates the speech.

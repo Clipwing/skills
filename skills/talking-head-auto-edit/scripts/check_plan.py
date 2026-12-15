@@ -238,6 +238,9 @@ def main():
                 ww = _w(tx)
                 if ww and hw and ww <= hw: E(f"{b['type']}@{b['start']}: \"{tx}\" only repeats the head (Lera 15.12: the same words in the captions, the head and the card); the card shows something the head does not say")
             pass
+        # no toast plates (Lera 15.12: "the red plate is better gone")
+        for b in fulls:
+            if b.get("toast"): E(f"{b['type']}@{b['start']}: a `toast` plate; the glow look has none (Lera 15.12) - put the fact on the card itself")
         # a number says what it counts (Lera 15.12: "46% months later" - 46% of whom, doing what?): a big / stat card's
         # unit and label together hold at least three words
         for b in fulls:
@@ -344,7 +347,10 @@ def main():
                 if not str(b.get("speaker") or "").strip(): E(f"quote@{b['start']}: say whose words they are (`speaker`)")
         stacked = sorted(fulls, key=lambda x: x["start"])
         for x, y in zip(stacked, stacked[1:]):   # the presenter alone for long in the middle (v4: 8 s of lines in a row)
-            if y["start"] - x["end"] > 2.6: E(f"{y['start'] - x['end']:.1f} s on the presenter between {x['type']}@{x['start']} and {y['type']}@{y['start']}: at most ~2 s (one `say`); give the rest a card")
+            # glow: the reference keeps her full frame up to ~5 s, and a card waits for its words (Lera 15.12: the question's
+            # card came too early) - up to 5 s on the presenter
+            most = 5.0 if plan.get("style") == "glow" else 2.6
+            if y["start"] - x["end"] > most: E(f"{y['start'] - x['end']:.1f} s on the presenter between {x['type']}@{x['start']} and {y['type']}@{y['start']}: at most ~{'5 s in the glow look' if most > 3 else '2 s (one `say`)'}; give the rest a card")
         for b in fulls:
             # effects only by the words (Nerd 10.12: a cracked tile over "slower" made no sense): the word that calls for it
             fx = [k for k in ("crack", "stamp", "strike") if b.get(k)] + (["struck before-row"] if b["type"] == "beforeafter" and b.get("strike", True) and b.get("cue_word") is not None else [])

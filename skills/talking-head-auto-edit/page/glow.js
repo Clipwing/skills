@@ -32,7 +32,7 @@ const GK = {};   // glow's own card drawings (fall back to LK)
 const GL_LAYOUT = () => (typeof PLAN !== 'undefined' && PLAN.glowLayout) || (STYLE.glow && STYLE.glow.layout) || 'edge';   // Nerd 15.12 chose B (edge)
 const GL_WIN = () => {
   const M = MU(), L = GL_LAYOUT();
-  if (L === 'edge') return { x: 0, y: 403 * M, w: W, h: H - 403 * M, r: 0 };
+  if (L === 'edge') return { x: 0, y: 430 * M, w: W, h: H - 430 * M, r: 0 };   // (Lera 15.12: the head breaks out clearly, as before)
   if (L === 'half') return { x: 0, y: 360 * M, w: W, h: H - 360 * M, r: 0 };
   if (L === 'cutout') return { x: 0, y: 420 * M, w: W, h: H - 420 * M, r: 0, bare: true };
   return { x: 27 * M, y: 427 * M, w: 351 * M, h: 150 * M, r: 16 * M };
@@ -166,9 +166,10 @@ function glowPill(g, x, y, text, style = 'fill', k = 1, o = {}) {
   if (two) two.forEach((l, i) => txt(g, l, tx0, y + (i - (two.length - 1) / 2) * sz * 1.1)); else txt(g, s, tx0, y);
   g.restore(); return w;
 }
-// a glowing blue frame round a real page or post (the reference's screenshots)
-function glowFrame(g, x, y, w, h, k = 1) {
-  if (k <= 0 || h <= 0) return; const fc = (STYLE.glow && STYLE.glow.frame) || '#4D6BFF';
+// a glowing frame round a real page or post (the reference's screenshots): red round a source (Lera 15.12: "the red
+// frame round the whole article"), blue round an app window (o.app)
+function glowFrame(g, x, y, w, h, k = 1, o = {}) {
+  if (k <= 0 || h <= 0) return; const fc = o.app ? ((STYLE.glow && STYLE.glow.frame) || '#4D6BFF') : LP().hot;
   g.save(); g.globalAlpha *= clamp(k);
   roundRect(g, x - 3, y - 3, w + 6, h + 6, 10); glowShadow(g, hexA(fc, .8), 36); g.lineWidth = 2; g.strokeStyle = hexA(fc, .95); g.stroke();
   g.shadowColor = 'transparent'; g.lineWidth = 1; g.strokeStyle = 'rgba(190,205,255,.55)'; roundRect(g, x - 1, y - 1, w + 2, h + 2, 8); g.stroke();
@@ -342,7 +343,7 @@ async function drawGlow(g, t, b) {
     const land = fromCard ? 0 : 1 - eOut(prog(t, b.start, .3));
     glowPut(g, cur, { s: push * (1 + .07 * land), cx: acx, cy: acy, dy: cdy });
   }
-  if (b.toast && t >= (b.toast.at ?? b.start + 1)) { g.save(); g.scale(M, M); glowPill(g, 202, A.y + A.h - 14, b.toast.text || '', 'hot', kIn(t, b.toast.at ?? b.start + 1), { logo: b.toast.logo }); g.restore(); }
+  // no toast plates in this look (Lera 15.12: "the red plate is better gone")
   glowBloom(g);
   if (GL_LAYOUT() !== 'full') await glowPopWindow(g, t, GL_WIN());
   glowWindowWord(g, t);
@@ -393,7 +394,9 @@ GK.logos = (g, t, b, A) => {
   if (it.length < 3 && !b.center) return LK.logos(g, t, b, A);
   const cx = 202, cy = A.y + A.h * .5, P = LP();
   const center = b.center || (b.group && b.group.label) || null, ring = center ? it : it.slice(1), mid = center || it[0];
-  const rx = Math.min(152, A.w * .43), ry = Math.min(A.h * .4, 124), n = ring.length;
+  // sizes follow the area, and the ellipse keeps every brand clear of the subject (Lera 15.12: MIT ran into Anthropic)
+  const dc = Math.min(98, A.h * .34), dr = Math.min(60, A.h * .22), n = ring.length;
+  const rx = Math.min(160, A.w * .44), ry = Math.max(Math.min(A.h * .42, 124), dc / 2 + dr / 2 + 26);
   const c0 = b.viaAt ?? b.start + .04, t0 = Math.min(...ring.map((x, i) => atOf(b, x, i, .22)));
   const dt = Math.max(0, t - t0), spin = 3.1 * (1 - Math.exp(-dt * 1.9)) + .14 * dt;
   const ko = eOut(prog(t, t0, .6));
@@ -404,15 +407,15 @@ GK.logos = (g, t, b, A) => {
     g.beginPath(); g.ellipse(cx, cy, rx * ko, ry * ko, 0, a0, a0 + len); g.stroke();
     const hx = cx + Math.cos(a0 + len) * rx * ko, hy = cy + Math.sin(a0 + len) * ry * ko; g.fillStyle = '#FFE1E3'; g.beginPath(); g.arc(hx, hy, 3, 0, Math.PI * 2); g.fill(); g.restore();
   }
-  const pos = ring.map((x, i) => { const out = glBack(prog(t, atOf(b, x, i, .22), .55), 1.3), a = -Math.PI / 2 + i * Math.PI * 2 / n + spin;
+  const pos = ring.map((x, i) => { const out = Math.max(0, glBack(prog(t, atOf(b, x, i, .22), .55), 1.3)), a = -Math.PI / 2 + i * Math.PI * 2 / n + spin;
     return [cx + Math.cos(a) * rx * out, cy + Math.sin(a) * ry * out, Math.sin(a), out]; });
   const order = ring.map((x, i) => i).sort((p, q) => pos[p][2] - pos[q][2]);
   // every brand carries its name under its tile (Lera 15.12: MIT's mark alone was not read)
-  const one = i => { const x = ring[i], [ox, oy, z, out] = pos[i]; if (out <= 0) return; const d = 58 + z * 8;
+  const one = i => { const x = ring[i], [ox, oy, z, out] = pos[i]; if (out <= 0) return; const d = dr + z * 6;
     g.save(); g.globalAlpha *= .6 + .4 * (z + 1) / 2; glowBrand(g, ox, oy, d, logoName(x), Math.min(1, out * 1.2));
-    glowArrive(g, Math.min(1, out), () => lab(g, nameOf(x), ox, oy + d / 2 + 10, { size: 11, bold: true, maxW: 110 })); g.restore(); };
+    if (hasLogo(x)) glowArrive(g, Math.min(1, out), () => lab(g, nameOf(x), ox, oy + d / 2 + 10, { size: 11, bold: true, maxW: 110 })); g.restore(); };   // a name tile needs no label
   order.filter(i => pos[i][2] < 0).forEach(one);
-  const kc = clamp(prog(t, c0, .5)), dc = 98, squash = 1 - .1 * Math.sin(Math.PI * clamp((t - t0) / .3));
+  const kc = clamp(prog(t, c0, .5)), squash = 1 - .1 * Math.sin(Math.PI * clamp((t - t0) / .3));
   g.save(); g.translate(cx, cy); g.scale(squash, squash); g.translate(-cx, -cy);
   if (hasLogo(mid)) glowBrand(g, cx, cy, dc, logoName(mid), kc, { glint: prog(t, c0 + .45, .6) }); else glowNode(g, cx, cy, dc, nameOf(mid), 'hot', kc, { size: 15 });
   g.restore();
@@ -483,7 +486,7 @@ function glowMatrix(g, t, b, A, num, unit, label, tags, at) {
     const left = i % 2 === 0, row = Math.floor(i / 2), ty = rowsN <= 1 ? py + ph * .3 : lerp(py + 26, py + ph - 26, row / (rowsN - 1));
     const ta = x.at ?? at + .35 + i * .22, k = clamp(prog(t, ta, .45)), e = glBack(k, 1.3);
     if (k <= 0) return;
-    const ex = left ? px + 14 : px + pw - 14, sx = left ? 52 : 352, tx = lerp(left ? -70 : 475, sx, e);
+    const ex = left ? px + 14 : px + pw - 14, sx = left ? 68 : 336, tx = lerp(left ? -70 : 475, sx, e);
     g.save(); glowShadow(g, hexA(P.hot, .9), 8); g.strokeStyle = P.hot; g.lineWidth = 1.4; g.beginPath(); g.moveTo(tx + (left ? 34 : -34), ty); g.lineTo(lerp(tx, ex, glExpo(prog(t, ta + .15, .35))), ty); g.stroke();
     g.fillStyle = '#FFE1E3'; g.beginPath(); g.arc(ex, ty, 2.6 * glExpo(prog(t, ta + .3, .2)), 0, Math.PI * 2); g.fill(); g.restore();
     glowPill(g, tx, ty, x.text || x, 'hot', k, { h: 26, size: 13, maxW: 100 });
@@ -536,7 +539,7 @@ GK.article = (g, t, b, A) => {
   const ks = eOut(prog(t, b.start + 2.0, .45));
   if (ks > 0) {
     g.save(); g.fillStyle = `rgba(4,5,8,${(.6 * ks).toFixed(3)})`; g.beginPath(); g.rect(x - 60, top - 600, w + 120, h + 1200); g.rect(x + pad - 4, y - 4, iw + 8, qh + 8); g.fill('evenodd');
-    glowShadow(g, hexA(LP().hot, .95), 18); g.strokeStyle = LP().hot; g.lineWidth = 2.4 / lean; roundRect(g, x + pad - 4, y - 4, iw + 8, (qh + 8) * glExpo(prog(t, b.start + 2.0, .4)), 6); g.stroke(); g.restore();
+    g.restore();   // (Lera 15.12: the yellow marker is enough, no red box round the quote)
   }
   g.restore();
   glowBeam(g, x, top, w, shown, prog(t, b.start + .3, .9));
@@ -603,7 +606,7 @@ function glowWindow(g, x, y, w, h, title, k, o = {}) {
   if (o.logo && logoOf(o.logo)) { glowBrand(g, x + w / 2 - (title ? 10 + Math.min(200, title.length * 4.2) : 0), y + 14, 22, o.logo, 1); tx += 12; }
   if (title) { g.font = o.mono ? `600 12px ui-monospace, Menlo, monospace` : HF(12); g.fillStyle = P.mut; g.textAlign = 'center'; g.textBaseline = 'middle'; txt(g, title, tx, y + 14.5); }
   g.restore(); g.restore();
-  glowFrame(g, x, y, w, h, 1);
+  glowFrame(g, x, y, w, h, 1, { app: true });
 }
 // chat: an app window; my messages land on the right as red plates, the assistant's on the left in a dark bubble -
 // three dots bounce while it "thinks", then its text types out with a caret; the window scrolls as messages come
@@ -760,7 +763,7 @@ async function glowPopWindow(g, t, w) {
   if (!m) return drawWindow(g, t, w);
   const img = await frame(t * FPS + 1), sw = INFO.width, sh = INFO.height, asp = w.w / w.h, ht = aim.top * sh;
   // a tall full-width window (edge / half) frames her a little wider: the head breaks out less, the shoulders show
-  const pop = w.r === 0 ? 34 : POP;
+  const pop = w.r === 0 ? 118 : POP;
   let cw, ch, cx, cy;
   for (let zoom = 1; zoom <= 2.4; zoom += .04) {
     cw = Math.min(sw, sh * asp) / zoom; ch = cw / asp; const k = w.w / cw;
