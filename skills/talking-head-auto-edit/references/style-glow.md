@@ -28,9 +28,11 @@ scenes, the context check) and draws the links look's cards its own way (`page/g
   - `apps` / `mindmap`: a tree - the centre on top, a dotted line down to a dotted bus, up to 5 nodes hanging under it
     on their words (the reference's "Sandcastles.AI" over Claude, ChatGPT, Grok).
   - a number set huge in white with a red glow.
-- **Presenter window** low in the frame but above the social apps' bottom overlay (Lera 15.12): its bottom 380 px
-  over the frame's bottom, ~87 % of the width, ~21 % of the height, rounded corners, no rim, the head breaking out of
-  its top edge; the area under it stays dark (the feed's description sits there).
+- **Presenter** (Nerd 15.12 chose layout B, `edge`, from five concepts): the take full width from 56 % of the height
+  down to the frame's bottom, no rim, framed a little wide (shoulders show), the head breaking out of its top edge; her
+  face sits above the feed's bottom overlay and her body runs under it, so there is no empty band (Lera 15.12: the
+  description covers the bottom ~380 px). Other framings for tests: style.json glow.layout / plan `glowLayout` =
+  window | edge | half | cutout | full (glow.js GL_WIN).
 - **Captions**: one word at a time (a name stays whole, "Palo Alto", "Unit 42"; a number keeps its unit), heavy white
   with a soft dark shadow, no pill, no colour: centred just above the window on a card, at 67 % of the height over the
   full-frame presenter.

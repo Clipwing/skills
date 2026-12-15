@@ -47,7 +47,8 @@
     "hotInk": "#FFFFFF",
     "deep": "#0E1014",
     "node": "#FFFFFF",
-    "frame": "#4D6BFF"
+    "frame": "#4D6BFF",
+    "layout": "edge"
   },
   "captions": {
     "look": "glow",

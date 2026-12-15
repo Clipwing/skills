@@ -21,8 +21,24 @@ const GLOW = () => typeof STYLE !== 'undefined' && STYLE && STYLE.name === 'glow
 const GK = {};   // glow's own card drawings (fall back to LK)
 // the presenter's window sits above the social apps' bottom overlay (Lera 15.12: "in the feed the description will cover
 // me up to the forehead"): its bottom 380 px over the frame's bottom (H - 380 of 1920), the word over it, the cards above
-const GL_WIN = () => { const M = MU(); return { x: 27 * M, y: 427 * M, w: 351 * M, h: 150 * M, r: 16 * M }; };
-const GL_CAP_Y = 388;   // mock y of the word over the window
+// The presenter's framing (Nerd 15.12: "too much empty space under her - other framings?"): PLAN.glowLayout or the
+// style's glow.layout -
+//   window: a rounded window, its bottom 380 px over the frame's bottom, dark under it;
+//   edge:   the take full width from 56 % of the height down to the frame's bottom, her face high in it, the head
+//           breaking out of its top (her body runs under the feed's overlay: no empty band);
+//   half:   the same from 50 % down (a bigger presenter, smaller cards);
+//   cutout: no window - she is cut out by the matte and stands on the stage from the frame's bottom up;
+//   full:   she fills the frame behind everything, darkened towards the top; the cards float over the top half.
+const GL_LAYOUT = () => (typeof PLAN !== 'undefined' && PLAN.glowLayout) || (STYLE.glow && STYLE.glow.layout) || 'edge';   // Nerd 15.12 chose B (edge)
+const GL_WIN = () => {
+  const M = MU(), L = GL_LAYOUT();
+  if (L === 'edge') return { x: 0, y: 403 * M, w: W, h: H - 403 * M, r: 0 };
+  if (L === 'half') return { x: 0, y: 360 * M, w: W, h: H - 360 * M, r: 0 };
+  if (L === 'cutout') return { x: 0, y: 420 * M, w: W, h: H - 420 * M, r: 0, bare: true };
+  return { x: 27 * M, y: 427 * M, w: 351 * M, h: 150 * M, r: 16 * M };
+};
+// the word said: over the window (or over the head breaking out of it); in `full`, over her chest
+const GL_CAP = () => { const L = GL_LAYOUT(); return L === 'full' ? 440 : L === 'cutout' ? 362 : GL_WIN().y / MU() - (L === 'window' ? 39 : 50); };
 const GL_TR = .42;      // a card into the next one
 const GL_TYPE = .085;   // s between two words of a head
 
@@ -238,7 +254,7 @@ function glowHead(g, t, b, prev) {
 
 // ------------------------------------------------------------------ the composition
 // the area a card's graph lives in (mock units), under the head and over the word above the window
-const glowArea = hb => { const y = Math.max(hb, 100); return { x: 22, y, w: 361, h: GL_CAP_Y - 28 - y }; };
+const glowArea = hb => { const y = Math.max(hb, 100), bot = GL_LAYOUT() === 'full' ? 392 : GL_CAP() - 28; return { x: 22, y, w: 361, h: bot - y }; };
 function glowGraph(g, t, b, A) {
   const fn = GK[b.type] || LK[b.type]; if (!fn) return;
   g.save();
@@ -293,7 +309,11 @@ function glowBox(b, A) {
 async function drawGlow(g, t, b) {
   const M = MU(), prev = BEATS.filter(x => x._full && x !== b && touching(x, b)).pop();
   const fromCard = !!(prev && isStack(prev) && prev.end <= b.start + .05);
-  glowStage(g);
+  if (GL_LAYOUT() === 'full') {
+    await drawPresenter(g, t, { noVignette: true });
+    const gr = g.createLinearGradient(0, 0, 0, H * .78); gr.addColorStop(0, 'rgba(6,6,6,.94)'); gr.addColorStop(.62, 'rgba(6,6,6,.82)'); gr.addColorStop(1, 'rgba(6,6,6,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  } else glowStage(g);
   g.save(); g.scale(M, M); const hb = glowHead(g, t, b, prev); g.restore();
   const A = glowArea(hb), acx = (A.x + A.w / 2) * M, acy = (A.y + A.h / 2) * M;
   // the camera pushes slowly into the card while it is up (the reference's tiles keep growing)
@@ -324,7 +344,7 @@ async function drawGlow(g, t, b) {
   }
   if (b.toast && t >= (b.toast.at ?? b.start + 1)) { g.save(); g.scale(M, M); glowPill(g, 202, A.y + A.h - 14, b.toast.text || '', 'hot', kIn(t, b.toast.at ?? b.start + 1), { logo: b.toast.logo }); g.restore(); }
   glowBloom(g);
-  await glowPopWindow(g, t, GL_WIN());
+  if (GL_LAYOUT() !== 'full') await glowPopWindow(g, t, GL_WIN());
   glowWindowWord(g, t);
 }
 // bloom: the bright parts of the picture spill a soft light (a quarter-size blurred copy, added)
@@ -337,7 +357,7 @@ function glowBloom(g) {
 // the word being said, centred just above the window
 function glowWindowWord(g, t) {
   const c = CHUNKS.find(x => t >= x.s - .02 && t < x.until); if (!c) return;
-  glowWord(g, t, c, W / 2, GL_CAP_Y * MU(), (PLAN.captions?.size || 66) * U * .88);
+  glowWord(g, t, c, W / 2, GL_CAP() * MU(), (PLAN.captions?.size || 66) * U * .88);
 }
 // one word: pops in a little large out of a blur, white, a soft dark shadow
 function glowWord(g, t, c, cx, cy, size) {
@@ -739,10 +759,12 @@ async function glowPopWindow(g, t, w) {
   const aim = popAim(), m = STYLE.popout === false || aim.top == null ? null : await matte(t * FPS + 1);
   if (!m) return drawWindow(g, t, w);
   const img = await frame(t * FPS + 1), sw = INFO.width, sh = INFO.height, asp = w.w / w.h, ht = aim.top * sh;
+  // a tall full-width window (edge / half) frames her a little wider: the head breaks out less, the shoulders show
+  const pop = w.r === 0 ? 34 : POP;
   let cw, ch, cx, cy;
   for (let zoom = 1; zoom <= 2.4; zoom += .04) {
     cw = Math.min(sw, sh * asp) / zoom; ch = cw / asp; const k = w.w / cw;
-    cx = clamp(aim.x * sw, cw / 2, sw - cw / 2); cy = ht + POP * U / k + ch / 2;
+    cx = clamp(aim.x * sw, cw / 2, sw - cw / 2); cy = ht + pop * U / k + ch / 2;
     if (cy + ch / 2 <= sh && Math.abs(cx - aim.x * sw) < cw * .12) break;
   }
   cy = Math.min(cy, sh - ch / 2);
@@ -755,11 +777,11 @@ async function glowPopWindow(g, t, w) {
   const room = scratch('glowRoom', W, H), rx = room.getContext('2d');
   rx.setTransform(1, 0, 0, 1, 0, 0); rx.globalCompositeOperation = 'source-over'; rx.clearRect(0, 0, W, H);
   rx.fillStyle = 'rgba(0,0,0,.5)'; rx.fillRect(0, 0, W, H); rx.globalCompositeOperation = 'destination-out'; rx.drawImage(hm, 0, 0); rx.globalCompositeOperation = 'source-over';
-  g.save(); shadow(g, 40 * U, 16 * U, .3); g.fillStyle = '#111'; roundRect(g, w.x, w.y, w.w, w.h, w.r); g.fill(); noShadow(g);
-  roundRect(g, w.x, w.y, w.w, w.h, w.r); g.clip(); g.drawImage(img, ox, oy, dw, dh); g.drawImage(room, 0, 0); g.restore();
+  if (!w.bare) { g.save(); shadow(g, 40 * U, 16 * U, .3); g.fillStyle = '#111'; roundRect(g, w.x, w.y, w.w, w.h, w.r); g.fill(); noShadow(g);
+  roundRect(g, w.x, w.y, w.w, w.h, w.r); g.clip(); g.drawImage(img, ox, oy, dw, dh); g.drawImage(room, 0, 0); g.restore(); }
   // her, cut out by the hard matte, over the window's top edge, with a thin rim light
   const c = clear(L.cut); c.drawImage(img, ox, oy, dw, dh); c.globalCompositeOperation = 'destination-in'; c.drawImage(hm, 0, 0); c.globalCompositeOperation = 'source-over';
-  g.save(); g.beginPath(); g.rect(w.x - 40 * U, 0, w.w + 80 * U, w.y + w.r); g.clip();
+  g.save(); g.beginPath(); if (w.bare) g.rect(0, 0, W, H); else g.rect(w.x - 40 * U, 0, w.w + 80 * U, w.y + w.r); g.clip();
   g.shadowColor = 'rgba(200,215,255,.55)'; g.shadowBlur = 10 * U; g.drawImage(L.cut, 0, 0); g.shadowColor = 'transparent'; g.drawImage(L.cut, 0, 0);
   g.restore();
 }
