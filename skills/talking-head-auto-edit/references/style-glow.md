@@ -84,6 +84,20 @@ scenes, the context check) and draws the links look's cards its own way (`page/g
 - A `big` card takes `tags`: 2-4 words of 1-2 words each, said in the words around it (they fly in on the matrix).
 - Text cells have the links look's limits (check_plan `links_cells`): rewrite, never cut.
 
+## Lera's rules (15.12), checked where code can
+
+- Nothing says the same thing three times: a card's words (plates, labels, tags, the result) never just repeat its
+  head; the captions already say the words (check_plan).
+- One set of logos on at most two cards: show the brands once, then show what happens with them (generic tool tiles,
+  `{ }` blocks, a window) (check_plan).
+- Logos sit close together, never out at the screen's edges: a row or a tree of brands spans at most ~260 mock units
+  (glow.js); in a live scene keep logos between x 120 and 830.
+- No label hangs alone in the air: every word sits on something (a plate, a tile, a window, an axis) or is dropped.
+- Nothing glued: at least 40 card units between a plate and the bar or panel next to it.
+- A process said as words ("step, stop, sync") is a timeline that fills as it is said: a block per word with a glyph
+  (play, pause, a turning arrow), not a row of logos.
+- No low hits or booms in the sound: the cut from the presenter to a card is silent (glow.js).
+
 ## Live scenes in this look
 
 Written like in clean (references/live-scenes.md), drawn straight on the dark stage: `A.ink` is white, `A.accent` the

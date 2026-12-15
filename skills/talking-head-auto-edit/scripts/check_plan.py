@@ -229,6 +229,26 @@ def main():
     # full-frame presenter with the one-word captions (glow.js); a tree holds 5
     # nodes; a head is two short lines (it types in word by word)
     if plan.get("style") == "glow":
+        def _w(x): return {w for w in re.findall(r"[a-z0-9']+", str(x).lower()) if len(w) > 2}
+        for b in fulls:
+            hw = _w(str(b.get("head") or "").replace("*", ""))
+            texts = [b.get("label"), b.get("unit"), b.get("text")] + [x.get("text") if isinstance(x, dict) else x for x in (b.get("tags") or [])]
+            if b.get("result"): texts.append(b["result"].get("text"))
+            for tx in texts:
+                ww = _w(tx)
+                if ww and hw and ww <= hw: E(f"{b['type']}@{b['start']}: \"{tx}\" only repeats the head (Lera 15.12: the same words in the captions, the head and the card); the card shows something the head does not say")
+            pass
+        # the same logos again and again (Lera 15.12: "nearly the whole video shows these 3 logos"): one set of brands on
+        # at most two cards (a live scene's `logos` count)
+        sets = {}
+        for b in fulls:
+            names = set()
+            for key in ("items", "nodes", "steps", "logos"):
+                for x in b.get(key) or []:
+                    if isinstance(x, dict) and (x.get("logo") or b["type"] in ("logos", "live")) and x.get("text"): names.add(str(x.get("logo") or x["text"]).lower())
+            if len(names) >= 2: sets.setdefault(frozenset(names), []).append(f"{b['type']}@{b['start']}")
+        for names, where in sets.items():
+            if len(where) > 2: E(f"the same logos ({', '.join(sorted(names))}) on {len(where)} cards ({', '.join(where)}); at most two (Lera 15.12): show them once, then what they do")
         for b in fulls:
             if b["type"] in ("apps", "mindmap") and len(b.get("nodes") or []) > 5: E(f"{b['type']}@{b['start']}: {len(b['nodes'])} nodes; the glow tree hangs at most 5 under its centre")
             for i, ln in enumerate(str(b.get("head") or "").replace("*", "").split("|")):
@@ -256,7 +276,8 @@ def main():
             Wn(f"a `big` hook card opens the video though a {src[0]['type']} was found (@{src[0]['start']}): bring the source in sooner, on the words that bring it in")
         if (dur or 0) >= 30 and len(says) < 2: E(f"{len(says)} `say` beat(s): give 3-4 short punchy sentences their `say` between two cards (one every ~10 s)")
         need = 2 if len(fulls) >= 4 else 1   # Nerd 11.12: "живых сцен хочется побольше, от двух в видео"
-        if lives > 4: E(f"{lives} live scenes: at most four, each for an idea that truly moves")
+        most = 5 if plan.get("style") == "glow" else 4   # glow has no cards of words: an idea without a picture is a live scene
+        if lives > most: E(f"{lives} live scenes: at most {most}, each for an idea that truly moves")
         if lives < need and len(fulls) >= 3: E(f"{lives} live scene(s): give {need} of the ideas that move (a process that runs, a thing that fills up, breaks, races; one by one vs all at once) a `live` card written for this video, with its brief and fallback (Nerd 11.12: at least two)")
         # the card fits its words (Nerd 11.12: "визуализации должны по контексту подходить"): something on it is said
         # around it - a name, a number, a word of the sentence - checked in code, not only asked

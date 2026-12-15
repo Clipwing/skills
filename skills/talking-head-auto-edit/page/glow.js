@@ -403,7 +403,7 @@ function glowTree(g, t, b, A, center, items) {
   const lift = eIO(prog(t, first - .45, .6));
   const tyTop = A.y + Math.min(62, A.h * .24), ty = lerp(A.y + A.h * .46, tyTop, lift);
   const by = tyTop + Math.min(104, A.h * .38), ny = by + Math.min(70, A.h * .26);
-  const xs = it.map((_, i) => n === 1 ? cx : 60 + i * (284 / (n - 1)));
+  const gap = n > 1 ? Math.min(104, 260 / (n - 1)) : 0, xs = it.map((_, i) => cx + (i - (n - 1) / 2) * gap);   // close together, clear of the safe area (Lera 15.12)
   const c0 = b.viaAt ?? b.start + .05, kc = clamp(prog(t, c0, .5));
   if (hasLogo(center)) glowArrive(g, kIn(t, c0 + .2), () => lab(g, nameOf(center), cx, ty - 56, { size: 14, bold: true, maxW: 300 }));
   glowLink(g, cx, ty, cx, by, 42, 0, prog(t, first - .2, .3), { arrow: false });
@@ -417,7 +417,7 @@ function glowTree(g, t, b, A, center, items) {
     g.save(); g.translate(0, drop);
     if (hasLogo(x)) glowBrand(g, xs[i], ny, 62, logoName(x), k, { ring: last && b.highlightLast, glint: prog(t, at + .3, .5) });
     else glowNode(g, xs[i], ny, 66, nameOf(x), 'fill', k, { size: 12 });
-    if (hasLogo(x)) glowArrive(g, k, () => lab(g, nameOf(x), xs[i], ny + 45, { size: 12, bold: true, maxW: 280 / Math.max(2, n) + 20 }));
+    if (hasLogo(x)) glowArrive(g, k, () => lab(g, nameOf(x), xs[i], ny + 45, { size: 12, bold: true, maxW: gap ? gap - 6 : 160 }));
     g.restore();
   });
   if (hasLogo(center)) glowBrand(g, cx, ty, 80, logoName(center), kc, { glint: prog(t, c0 + .4, .6) }); else glowNode(g, cx, ty, 84, nameOf(center), 'hot', kc, { size: 14 });
@@ -538,8 +538,8 @@ GK.browser = (g, t, b, A) => {
 };
 
 // ------------------------------------------------------------------ sounds of this look
-// typing ticks on each word of a head and a swish under its plate; a soft low hit when the film cuts from the
-// presenter to a card; a whoosh on each card-to-card move (a low thump under a zoom); the orbit's burst and sparkle;
+// typing ticks on each word of a head and a swish under its plate; a whoosh on each card-to-card move (the cut from
+// the presenter is silent); the orbit's burst and sparkle;
 // the matrix's count ticks, tags and label typing; the beam's shimmer and the spotlight's click on a page
 function glowCues(b, add) {
   if (!GLOW() || !b._full || !isStack(b)) return;
@@ -550,11 +550,9 @@ function glowCues(b, add) {
     for (let i = 0; i < w1 + w2; i++) add(b.start + .04 + i * GL_TYPE, 'key', { g: .3 });
     if (w1 && w2) add(b.start + .04 + w1 * GL_TYPE - .04, 'wipe', { len: w2 * GL_TYPE + .25, g: .28 });
   }
-  if (fromCard) {
-    const m = glowMode(b);
-    add(b.start - .06, 'whoosh', { len: GL_TR + .12, g: m === 'push' ? .6 : .5 });
-    if (m === 'zoom') add(b.start + .2, 'thump', { g: .3 });
-  } else add(b.start, 'thump', { g: .42 });
+  // no low hits (Lera 15.12: the cut from the presenter to the first card sounded like an explosion): a whoosh on a
+  // card-to-card move only, the cut itself silent like the reference's
+  if (fromCard) add(b.start - .06, 'whoosh', { len: GL_TR + .12, g: glowMode(b) === 'push' ? .5 : .42 });
   if (b.type === 'logos' && (b.items || []).length >= 3) {
     const t0 = Math.min(...(b.items || []).map((x, i) => atOf(b, x, i, .22)));
     add(b.viaAt ?? b.start + .04, 'pop', { g: .5 }); add(t0 - .05, 'whoosh', { len: .7, g: .45 }); add(t0 + .35, 'magic', { g: .28 });
@@ -761,3 +759,16 @@ async function glowPopWindow(g, t, w) {
   g.shadowColor = 'rgba(200,215,255,.55)'; g.shadowBlur = 10 * U; g.drawImage(L.cut, 0, 0); g.shadowColor = 'transparent'; g.drawImage(L.cut, 0, 0);
   g.restore();
 }
+
+// flow: a compact row (Lera 15.12: the gaps between the logos were wide and the row stuck to the block's bottom) -
+// tiles close together, a dotted link drawing to each on its word, labels at one gap under them; the last one red/ringed
+GK.flow = (g, t, b, A) => {
+  const st = (b.steps || []).slice(0, 4), n = st.length; if (n > 4 || b.vertical || b.transfer) return LK.flow(g, t, b, A);
+  const d = 78, gap = n > 1 ? Math.min(118, 300 / (n - 1)) : 0, y = A.y + A.h * .5 - 12, xs = st.map((_, i) => 202 + (i - (n - 1) / 2) * gap);
+  st.forEach((s, i) => {
+    const at = atOf(b, s, i), k = clamp(prog(t, at, .5)), last = i === n - 1;
+    if (i) glowLink(g, xs[i - 1], y, xs[i], y, d * .45, d * .45, prog(t, at - .2, .35), { hot: last });
+    if (hasLogo(s)) glowBrand(g, xs[i], y, d, logoName(s), k, { ring: last && t >= at, glint: prog(t, at + .3, .5) }); else glowNode(g, xs[i], y, d, nameOf(s), last ? 'hot' : 'fill', k, { size: 13 });
+    glowArrive(g, k, () => lab(g, nameOf(s), xs[i], y + d / 2 + 14, { size: 13, bold: true, maxW: gap ? gap - 8 : 160 }));
+  });
+};

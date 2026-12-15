@@ -150,3 +150,8 @@ glowing blue frame), `A.frame`, `A.beam` (a light beam scanning down once), `A.m
 red band), `A.spotlight` (dim all but a rect, a red box round it), `A.type` (typing with a red caret), `A.glint`,
 `A.arrive`, `A.pop(start, dur)` (a raw 0..1 progress for springs), `A.spring` / `A.back` / `A.expo`. Card units (950
 wide), times from the beat start. A window or panel zooms in from small: `0.82 + 0.18 * A.back(k, 1.2)`.
+
+Lera's rules for scenes in the glow look (15.12): no word floating on its own (each sits on a plate, a tile, a window
+or an axis); at least 40 units between neighbours (a plate never glued to a bar); logos between x 120 and 830; the
+scene never repeats the card's head as a plate; a brand set already shown on a card becomes generic tiles or `{ }`
+blocks here; a process said as words is a timeline of blocks that fills as it is said.
