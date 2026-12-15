@@ -27,7 +27,9 @@ The look described here is the `clean` style, the default. Other looks for talki
 `creator` (the presenter keeps the frame: title lockups tucked behind the head, words floating beside it, stickers and
 doodles, an inset for a new part, cards on a dark split over the presenter; read `references/style-creator.md` before
 planning in it), and `links` (9:16: planned exactly like clean, every card drawn as a small graph of real logos,
-ideas and labelled arrows on a teal split over the presenter; `references/style-links.md`). The overlays `lockup`,
+ideas and labelled arrows on a teal split over the presenter; `references/style-links.md`), and `glow` (9:16: planned
+like clean; a near-black stage, heads typing in on a glowing red plate, real logos as glowing app tiles in an orbit or a
+tree, real pages in glowing blue frames, one-word captions, cards pushing sideways, hard cuts; `references/style-glow.md`). The overlays `lockup`,
 `sticker` and `inset` work in every style.
 
 ## What you need

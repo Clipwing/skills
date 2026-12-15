@@ -463,7 +463,7 @@ function popAim() {
 }
 async function drawPopWindow(g, t, w) {
   const aim = popAim(), m = STYLE.popout === false || aim.top == null ? null : await matte(t * FPS + 1);
-  if (!m) { await drawWindow(g, t, w); g.save(); g.strokeStyle = C.accent; g.lineWidth = 5 * U; roundRect(g, w.x, w.y, w.w, w.h, w.r); g.stroke(); g.restore(); return; }
+  if (!m) { await drawWindow(g, t, w); if (STYLE.rim === false) return; g.save(); g.strokeStyle = C.accent; g.lineWidth = 5 * U; roundRect(g, w.x, w.y, w.w, w.h, w.r); g.stroke(); g.restore(); return; }
   const img = await frame(t * FPS + 1), sw = INFO.width, sh = INFO.height, asp = w.w / w.h, ht = aim.top * sh;
   // the widest crop that puts the face in the middle and the head top POP px above the window, inside the take
   let cw, ch, cx, cy;
@@ -476,7 +476,7 @@ async function drawPopWindow(g, t, w) {
   const k = w.w / cw, ox = w.x - (cx - cw / 2) * k, oy = w.y - (cy - ch / 2) * k;
   g.save(); shadow(g, 40 * U, 16 * U, .3); g.fillStyle = '#222'; roundRect(g, w.x, w.y, w.w, w.h, w.r); g.fill(); noShadow(g);
   roundRect(g, w.x, w.y, w.w, w.h, w.r); g.clip(); g.drawImage(img, ox, oy, sw * k, sh * k); g.restore();
-  g.save(); g.strokeStyle = C.accent; g.lineWidth = 5 * U; roundRect(g, w.x, w.y, w.w, w.h, w.r); g.stroke(); g.restore();
+  if (STYLE.rim !== false) { g.save(); g.strokeStyle = C.accent; g.lineWidth = 5 * U; roundRect(g, w.x, w.y, w.w, w.h, w.r); g.stroke(); g.restore(); }   // glow: no rim
   // her, cut out by the matte, over the window's top edge (and its rim)
   const c = clear(L.cut); c.drawImage(img, ox, oy, sw * k, sh * k); c.globalCompositeOperation = 'destination-in'; c.drawImage(m, ox, oy, sw * k, sh * k); c.globalCompositeOperation = 'source-over';
   g.save(); g.beginPath(); g.rect(w.x, 0, w.w, w.y + w.r); g.clip(); g.drawImage(L.cut, 0, 0); g.restore();

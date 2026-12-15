@@ -1,0 +1,76 @@
+{
+  "name": "glow",
+  "label": "Glow",
+  "description": "A near-black stage with a faint dot grid. A centred two-line head types in word by word, its second line on a glowing red plate (one line: a glowing red underline). Real app icons as rounded tiles that glow in their brand colour, orbiting the subject or hanging off it as a tree; real pages and posts in glowing blue frames; red tag plates on thin lines. The presenter in a wide window at the bottom, the head breaking out of its top edge, one spoken word at a time just above it. Cards push sideways into each other; presenter and cards change on hard cuts. Rules: references/style-glow.md.",
+  "rules": "references/style-glow.md",
+  "layout": "split",
+  "rim": false,
+  "fonts": {
+    "head": "Inter-800.woff2",
+    "body": "Inter-800.woff2",
+    "serif": "InstrumentSerif-Italic.woff2"
+  },
+  "colors": {
+    "paper": "#0E1014",
+    "paper2": "#14171D",
+    "ink": "#F5F5F5",
+    "ink2": "#C9C9CE",
+    "mute": "#8E8E93",
+    "line": "#3A3A40",
+    "green": "#F5F5F5",
+    "red": "#E5232F",
+    "accent": "#E5232F",
+    "mark": "#E5232F",
+    "markInk": "#FFFFFF",
+    "yellow": "#E5232F",
+    "blue": "#4D6BFF",
+    "pills": [
+      "#E5232F",
+      "#4D6BFF",
+      "#F5F5F5",
+      "#8E8E93",
+      "#E5232F",
+      "#4D6BFF"
+    ],
+    "hub": "#4D6BFF",
+    "chart": "#E5232F",
+    "chart2": "#4D6BFF",
+    "chart3": "#F5F5F5",
+    "stage": "#060606"
+  },
+  "glow": {
+    "stage": "#060606",
+    "text": "#F5F5F5",
+    "mute": "#8E8E93",
+    "line": "#5A5A60",
+    "hot": "#E5232F",
+    "hotInk": "#FFFFFF",
+    "deep": "#0E1014",
+    "node": "#FFFFFF",
+    "frame": "#4D6BFF"
+  },
+  "captions": {
+    "look": "glow",
+    "words": 1,
+    "chars": 16,
+    "size": 66,
+    "y": 0.67,
+    "upper": false,
+    "highlight": false
+  },
+  "captions_lock": true,
+  "plan": {
+    "vfx": {
+      "punch": false
+    }
+  },
+  "sound": {
+    "music": "library",
+    "tracks": [
+      "MA_IgorVitte_Gloss_Main.mp3",
+      "MA_RingSound_DustyBeats_Main.mp3"
+    ],
+    "music_db": -18,
+    "duck": 6
+  }
+}

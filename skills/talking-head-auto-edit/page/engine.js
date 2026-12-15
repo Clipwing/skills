@@ -24,7 +24,7 @@ function buildBeats() {
   // the last thing a card says must stay readable: at least READ s after it lands (+ a little per character)
   const READ = 1.6;
   full.forEach(b => { if (TR_ALIAS[b.in]) b.in = TR_ALIAS[b.in]; if (TR_ALIAS[b.out]) b.out = TR_ALIAS[b.out]; });
-  if (['clean', 'links'].includes(PLAN.style || 'clean')) full.forEach(b => { for (const k of ['in', 'out']) if (b[k] === 'leak' || b[k] === 'flash') b[k] = 'cut'; });   // no leaks or flashes in clean (and links)
+  if (['clean', 'links', 'glow'].includes(PLAN.style || 'clean')) full.forEach(b => { for (const k of ['in', 'out']) if (b[k] === 'leak' || b[k] === 'flash') b[k] = 'cut'; });   // no leaks or flashes in clean (and links)
   full.forEach((b, i) => {
     // a quote stays until its last word has been said and read (never into the next card). A title is not stretched
     // here: it must not hang while the presenter talks on; scripts/hold.py gives it a pause in the voice instead
@@ -97,7 +97,7 @@ async function drawState(g, t, beat) {   // beat null = presenter + overlays
   if (beat) { if (isStack(beat)) await drawStack(g, t, beat); else await SCENES[beat.type](g, t, beat); }
   else {
     const xf = await drawPresenter(g, Math.min(t, SPEECH_END + 1));
-    for (const b of BEATS) if (!b._full && t >= b.start && t < b.end && OVER[b.type]) await OVER[b.type](g, t, b, xf);
+    for (const b of BEATS) if (!b._full && t >= b.start && t < b.end && OVER[b.type] && !(PLAN.style === 'glow' && ['say', 'punch', 'words'].includes(b.type))) await OVER[b.type](g, t, b, xf);
     if (BRAND.logo && BRAND.watermark) { g.save(); g.globalAlpha = .85; const lw = 120 * U, lh = lw * BRAND.logo.height / BRAND.logo.width; g.drawImage(BRAND.logo, W - lw - 40 * U, 36 * U, lw, lh); g.restore(); }
   }
   g.restore();
@@ -182,7 +182,20 @@ const WEAK = new Set(['a', 'an', 'the', 'to', 'of', 'and', 'or', 'but', 'nor', '
 const bare = w => String(w).toLowerCase().replace(/[^a-z0-9']/g, '');
 const num = w => /^[$€£]?\d/.test(String(w));
 const glued = (a, b) => (num(a) && /^(to|or|-|–|x|%|percent)$/i.test(bare(b) || b)) || (/^(to|or)$/i.test(bare(a)) && num(b));
+// the glow look (Nerd 15.12, the reference): one word at a time; a name stays whole ("Palo Alto", "Unit 42", "Claude
+// Code") and a number keeps its unit ("531 domains"), at most 3 words / 18 letters
+function glowSplit(ws) {
+  const cap = w => /^["“(]?[A-Z0-9]/.test(String(w.w)) && !/^(I|A)$/.test(String(w.w)), out = [];
+  ws.forEach((w, i) => {
+    const cur = out[out.length - 1], p = cur && cur[cur.length - 1];
+    const join = cur && !w._break && cur.length < 3 && cur.map(x => x.w).join(' ').length + 1 + String(w.w).length <= 18 && !/[.,;:!?]["'”’)]*$/.test(String(p.w))
+      && (w._join || glued(p.w, w.w) || (num(p.w) && !num(w.w) && !WEAK.has(bare(w.w))) || (cap(p) && cap(w) && !num(p.w)) || (cap(p) && num(w.w)));
+    if (join) cur.push(w); else out.push([w]);
+  });
+  return out;
+}
 function splitPhrase(ws, max, maxCh) {
+  if (PLAN.captions?.look === 'glow') return glowSplit(ws);
   const len = w => String(w.w).length, n = ws.length;
   if (n <= 1) return [ws];
   const total = ws.reduce((a, w) => a + len(w), 0) + n - 1, lines = Math.max(Math.ceil(n / max), Math.ceil(total / maxCh)), ideal = total / lines;
@@ -209,7 +222,7 @@ function buildCaptions() {
   const joins = new Set((PLAN.captions?.joins || []).map(t => near(+t)).filter(i => i > 0));
   // the words a `say` prints itself are not captions too (Lera 12.12, "why do the captions repeat so often": the line
   // before the say already showed "own research", then the say "research."); a note that turns captions on there wins
-  const says = BEATS.filter(b => b.type === 'say' && b.captions !== true);
+  const says = PLAN.style === 'glow' ? [] : BEATS.filter(b => b.type === 'say' && b.captions !== true);   // glow draws no say: its words stay captions
   const bySay = w => says.some(b => w.s >= b.start - .15 && w.s < b.end - .05) && capsForced(w.s) !== 'on';
   const phrases = []; let cur = [];
   CW.forEach((w, i) => {
@@ -246,7 +259,7 @@ function captionMode(t, active) {
     return 'pill';
   }
   const over = V ? ['callout', 'subscribe', 'punch', 'say'] : ['words', 'callout', 'subscribe', 'punch', 'say'];
-  const covered = BEATS.some(b => !b._full && over.includes(b.type) && t >= b.start - .15 && t < b.end + .1);
+  const covered = BEATS.some(b => !b._full && over.includes(b.type) && !(PLAN.style === 'glow' && ['say', 'punch'].includes(b.type)) && t >= b.start - .15 && t < b.end + .1);
   return covered && forced !== 'on' ? 'none' : 'big';
 }
 // the captions' line in 9:16: at captions.y (0.7) unless the face reaches it; then under the chin, at most 0.88
@@ -262,6 +275,7 @@ function captions(g, t, hide) {
   const c = CHUNKS.find(c => t >= c.s - .02 && t < c.until); if (!c || hide) return;
   if (PLAN.captions?.look === 'soft') return softCaptions(g, t, c);
   if (PLAN.captions?.look === 'float') return floatCaptions(g, t, c);   // the creator look: words beside the head (creator.js)
+  if (PLAN.captions?.look === 'glow') return glowCaptions(g, t, c);     // the glow look: one word at a time (glow.js)
   const size = (PLAN.captions?.size || 84) * U, y = capY(t, size, PLAN.captions?.y || .7), pop = 1 + .07 * (1 - eOut(prog(t, c.s, .14)));
   g.save(); g.translate(W / 2, y); g.scale(pop, pop); g.font = font(size, 800); g.textAlign = 'left'; g.textBaseline = 'middle'; g.lineJoin = 'round';
   const text = c.words.map(w => clean(w.w)), sp = g.measureText(' ').width, widths = text.map(x => g.measureText(x).width);
@@ -318,7 +332,7 @@ async function seek(t) {
   }
   if (!drawn) { const b = active.find(x => t >= x.start && t < x.end) || null; await drawState(ctx, t, b); }
   // no light leaks or flashes in the clean look (Lera 08.12: she doesn't like them; one came back over a `say` 10.12)
-  const noFlash = ['clean', 'links'].includes(PLAN.style || 'clean');
+  const noFlash = ['clean', 'links', 'glow'].includes(PLAN.style || 'clean');
   for (const a of noFlash ? [] : PLAN.accents || []) { if (t >= a.t && t < a.t + (a.d || .6)) { const k = (t - a.t) / (a.d || .6); if (a.type === 'leak') lightLeak(ctx, k); if (a.type === 'flash') flash(ctx, Math.sin(Math.PI * k) * .9); } }
   if (PLAN.captions?.enabled ?? V) {
     const mode = captionMode(t, active);
@@ -386,9 +400,10 @@ function buildCues() {
     if (b.toast) add(b.toast.at ?? (b.start + 1.2), 'chime', { g: .55 });
     leraCues(b, add);      // the sounds of the clean look's own events (Nerd 10.12: a sound for every event)
     creatorCues(b, add);   // the overlays of creator.js (lockup, sticker, inset) and the creator look's punches
+    if (typeof glowCues === 'function') glowCues(b, add);   // the glow look: heads typing in, cards pushing
   }
   for (const k of TALK) if (k.snap) add(k.t, 'whoosh', { len: .25, g: .3 });
-  if (!['clean', 'links'].includes(PLAN.style || 'clean')) for (const a of PLAN.accents || []) add(a.t, a.type === 'flash' ? 'hit' : 'whoosh', { len: a.d || .6, g: .5 });
+  if (!['clean', 'links', 'glow'].includes(PLAN.style || 'clean')) for (const a of PLAN.accents || []) add(a.t, a.type === 'flash' ? 'hit' : 'whoosh', { len: a.d || .6, g: .5 });
   return cues.sort((a, b) => a.t - b.t);
 }
 
@@ -402,6 +417,9 @@ async function loadStyle() {
   STYLE = st;
   if (st.colors) C = { ...C, ...st.colors };
   if (st.captions) PLAN.captions = { ...st.captions, ...(PLAN.captions || {}) };
+  // a look whose captions are part of the picture keeps their shape whatever the plan says (glow: one word at a time,
+  // where the reference has them); the plan's own hide / show / breaks / joins / marks still hold
+  if (st.captions && st.captions_lock) for (const k of ['look', 'words', 'chars', 'size', 'y', 'highlight', 'upper']) if (k in st.captions) PLAN.captions[k] = st.captions[k];
   // the look's defaults for the plan (vfx, transitions, jumpzoom...): the plan's own values win
   for (const [k, v] of Object.entries(st.plan || {})) PLAN[k] = v && typeof v === 'object' && !Array.isArray(v) ? { ...v, ...(PLAN[k] || {}) } : (PLAN[k] ?? v);
   const face = async (fam, file, weights) => { for (const w of weights) { const f = new FontFace(fam, `url(/style/${name}/${file})`, { weight: String(w) }); await f.load(); document.fonts.add(f); } };

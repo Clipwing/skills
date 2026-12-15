@@ -98,7 +98,7 @@ def main():
         L = b["end"] - b["start"]
         if b["type"] in FULL and L < 1.2: Wn(f"{tag}: {L:.1f} s is too short to read")
         # Lera's look (Clean, 09.12): a card holds while it builds, up to ~12 s, its header moving on with `heads`
-        if b["type"] in FULL and b["type"] != "endscreen" and L > (13 if plan.get("style", "clean") in ("clean", "links") else 9): Wn(f"{tag}: {L:.1f} s on one card: split it or cut back to the presenter")
+        if b["type"] in FULL and b["type"] != "endscreen" and L > (13 if plan.get("style", "clean") in ("clean", "links", "glow") else 9): Wn(f"{tag}: {L:.1f} s on one card: split it or cut back to the presenter")
         for h in b.get("heads") or []:
             if not (isinstance(h, dict) and str(h.get("head") or "").strip() and isinstance(h.get("at"), (int, float)) and b["start"] < h["at"] < b["end"] - .8):
                 E(f"{tag}: each of `heads` is {{\"at\": a word's time inside the card (0.8 s before its end at the latest), \"head\": \"line|boxed line\"}}")
@@ -190,7 +190,7 @@ def main():
         E("no `accents` (light leaks, flashes) in the creator look")
     # Lera's look (Nerd 09.12, her 41 s video second by second): the first card at ~1 s, cards up 2-7 s (~4 s on
     # average), 3-4 short `say` lines back on the presenter between cards, no abstract live cards
-    lera = plan.get("style", "clean") in ("clean", "links") and a.aspect == "9:16"   # links: Lera's set, drawn as graphs
+    lera = plan.get("style", "clean") in ("clean", "links", "glow") and a.aspect == "9:16"   # links / glow: Lera's set, drawn as graphs / glowing tiles
     says = [b for b in beats if b.get("type") == "say"]
     for b in says:
         L = b["end"] - b["start"]
@@ -200,7 +200,7 @@ def main():
             if f["start"] < b["end"] - .1 and f["end"] > b["start"] + .1: E(f"say@{b['start']} overlaps {f['type']}@{f['start']}: a `say` sits in a gap between two cards")
     # links (Nerd 12.12: "never cut a text with three dots in a video, rewrite it so it fits its cell"): every
     # text on a card fits its circle or pill at the size the look draws it; longer ones are rewritten, not cut
-    if plan.get("style") == "links":
+    if plan.get("style") in ("links", "glow"):   # glow draws the links cards (page/glow.js)
         for b in fulls:
             for where, txt, most in links_cells(b):
                 t = str(txt or "").strip()
@@ -217,6 +217,14 @@ def main():
         rest = [b for b in wordy if b["type"] != "compare"]
         if len(rest) > 1:
             E(f"{', '.join(b['type'] + '@' + str(b['start']) for b in rest)}: {len(rest)} cards of words only; at most one in the links look: give the others logos, numbers or a picture (a `logos`, `meter`, `stat`, `live` card)")
+    # glow (Nerd 15.12, references/style-glow.md): a `say` / `punch` is planned as in clean (its rhythm) but drawn as the
+    # full-frame presenter with the one-word captions (glow.js); a tree holds 5
+    # nodes; a head is two short lines (it types in word by word)
+    if plan.get("style") == "glow":
+        for b in fulls:
+            if b["type"] in ("apps", "mindmap") and len(b.get("nodes") or []) > 5: E(f"{b['type']}@{b['start']}: {len(b['nodes'])} nodes; the glow tree hangs at most 5 under its centre")
+            for i, ln in enumerate(str(b.get("head") or "").replace("*", "").split("|")):
+                if len(ln.strip()) > 34: E(f"{b['type']}@{b['start']}: head line {i + 1} \"{ln.strip()}\" is {len(ln.strip())} characters; at most 34 in the glow look (it types in word by word): say it shorter")
     lives = sum(1 for b in beats if b.get("type") == "live" or b.get("was_live"))   # a scene that failed its stills and became its fallback card still counts (abc r6 11.12)
     if lera and len(fulls) >= 3:
         avg = sum(b["end"] - b["start"] for b in fulls) / len(fulls)

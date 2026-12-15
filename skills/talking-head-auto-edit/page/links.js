@@ -12,10 +12,10 @@
 // source and grow their arrowhead last; numbers count up eased out; the card leaves with a short fade (eased in).
 'use strict';
 
-const LINKS = () => typeof STYLE !== 'undefined' && STYLE && STYLE.name === 'links' && typeof V !== 'undefined' && V;
+const LINKS = () => typeof STYLE !== 'undefined' && STYLE && ['links', 'glow'].includes(STYLE.name) && typeof V !== 'undefined' && V;   // glow (glow.js) draws the same cards its own way
 const LK = {};   // type -> function (g, t, b, area): draws the graph in mock units inside area {x, y, w, h}
 const LP = () => {   // the palette (styles/links/style.json "links"), with the design canvas's values as defaults
-  const s = (typeof STYLE !== 'undefined' && STYLE.links) || {};
+  const s = (typeof STYLE !== 'undefined' && (STYLE.links || STYLE.glow)) || {};
   return { st: s.stage || '#0F3B3A', tx: s.text || '#EAF2EF', mut: s.mute || '#A9C4C0', line: s.line || '#5B8E8A',
     hot: s.hot || '#F07F5F', hotInk: s.hotInk || '#2A100A', deep: s.deep || '#0B2E2D', node: s.node || '#FFFFFF' };
 };
@@ -26,7 +26,7 @@ const ENTER = .42;
 const atOf = (b, it, i, step = .45) => (it && it.at != null ? it.at : b.start + .25 + i * step);
 const kIn = (t, at, d = ENTER) => eOut(prog(t, at - .04, d));
 // one motion: fade + rise (3 mock units ~ 8 px)
-function arrive(g, k, fn) { if (k <= 0) return; g.save(); g.globalAlpha *= clamp(k); g.translate(0, (1 - k) * 3); fn(); g.restore(); }
+function arrive(g, k, fn) { if (typeof GLOW === 'function' && GLOW()) return glowArrive(g, k, fn); if (k <= 0) return; g.save(); g.globalAlpha *= clamp(k); g.translate(0, (1 - k) * 3); fn(); g.restore(); }
 
 // ------------------------------------------------------------------ text
 const HF = (s, w = 800) => font(s, w, HEAD);
@@ -55,6 +55,7 @@ function lines(g, s, maxW, size, bold = true, maxLines = 3) {   // wrap at size,
 
 // ------------------------------------------------------------------ the parts of a graph
 function circle(g, x, y, d, style = 'line', k = 1) {
+  if (typeof GLOW === 'function' && GLOW()) return glowTile(g, x, y, d, style, k);
   const P = LP(); if (k <= 0) return; g.save(); g.globalAlpha *= clamp(k); g.translate(0, (1 - k) * 3);
   g.beginPath(); g.arc(x, y, d / 2, 0, Math.PI * 2);
   if (style === 'fill') { g.fillStyle = P.tx; g.fill(); }
@@ -65,6 +66,7 @@ function circle(g, x, y, d, style = 'line', k = 1) {
 }
 // a node: a circle with its text inside (wrapped) or a logo; style fill | hot | line | dash
 function node(g, x, y, d, text, style = 'line', k = 1, o = {}) {
+  if (typeof GLOW === 'function' && GLOW()) return glowNode(g, x, y, d, text, style, k, o);
   if (k <= 0) return; const P = LP(); circle(g, x, y, d, style, k);
   if (text == null || text === '') return;
   g.save(); g.globalAlpha *= clamp(k); g.translate(0, (1 - k) * 3);
@@ -76,6 +78,7 @@ function node(g, x, y, d, text, style = 'line', k = 1, o = {}) {
 }
 // a brand: its real logo on a white circle (or, with none, a filled node with its name); ring: a coral ring
 function brand(g, x, y, d, name, k = 1, o = {}) {
+  if (typeof GLOW === 'function' && GLOW()) return glowBrand(g, x, y, d, name, k, o);
   if (k <= 0) return; const P = LP(), lg = name ? logoOf(name) : null;
   if (!lg) return node(g, x, y, d, initials(name, d), o.hot ? 'hot' : 'fill', k, { size: o.size });
   g.save(); g.globalAlpha *= clamp(k) * (o.fade ? .45 : 1); g.translate(0, (1 - k) * 3);
@@ -91,6 +94,7 @@ function initials(name, d) {
 }
 // a link from (x1, y1) to (x2, y2), leaving r1 / r2 free at the ends, drawn to k; o: hot, dash, w, arrow (default true)
 function link(g, x1, y1, x2, y2, r1, r2, k, o = {}) {
+  if (typeof GLOW === 'function' && GLOW()) return glowLink(g, x1, y1, x2, y2, r1, r2, k, o);
   if (k <= 0) return; const P = LP();
   const dx = x2 - x1, dy = y2 - y1, l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l;
   const ax = x1 + ux * (r1 + 4), ay = y1 + uy * (r1 + 4), bx = x2 - ux * (r2 + 6), by = y2 - uy * (r2 + 6);
@@ -107,6 +111,7 @@ function link(g, x1, y1, x2, y2, r1, r2, k, o = {}) {
 const kLink = (t, at) => eOut(prog(t, at - .1, .45));
 // a pill: text on a rounded bar; style fill | hot | line | dash | deep; returns its width
 function pill(g, x, y, text, style = 'fill', k = 1, o = {}) {
+  if (typeof GLOW === 'function' && GLOW()) return glowPill(g, x, y, text, style, k, o);
   if (k <= 0) return 0; const P = LP(), h = o.h || 40, size = o.size || 17;
   let sz = size; g.save(); g.font = HF(sz); const s = String(text ?? ''), maxW = o.w || o.maxW || 340, pad = 32 + (o.logo ? h : 0) + (o.indent || 0);
   while (sz > 13 && g.measureText(s).width + pad > maxW) { sz -= .5; g.font = HF(sz); }   // shrink first
@@ -134,7 +139,9 @@ function countText(b, t, at) {
 }
 function bigText(g, s, cx, cy, maxW, size, color, k = 1) {
   if (k <= 0) return size; g.save(); g.font = HF(size); let sz = size; const w = g.measureText(s).width; if (w > maxW) { sz = size * maxW / w; g.font = HF(sz); }
-  g.globalAlpha *= clamp(k); g.fillStyle = color || LP().tx; g.textAlign = 'center'; g.textBaseline = 'middle'; txt(g, s, cx, cy + (1 - k) * 3); g.restore(); return sz;
+  g.globalAlpha *= clamp(k); g.fillStyle = color || LP().tx; g.textAlign = 'center'; g.textBaseline = 'middle';
+  if (typeof GLOW === 'function' && GLOW()) { g.shadowColor = hexA(LP().hot, .55); g.shadowBlur = 30 * MU(); }   // glow: big type glows red
+  txt(g, s, cx, cy + (1 - k) * 3); g.restore(); return sz;
 }
 const nameOf = it => (it && typeof it === 'object') ? (it.text || it.title || it.label || it.app || '') : String(it ?? '');
 const logoName = it => (it && typeof it === 'object') ? (it.logo || it.domain || it.text || it.app) : it;
@@ -154,6 +161,7 @@ function linksHead(g, t, b, prev) {
   return y + 12;
 }
 async function drawLinks(g, t, b) {
+  if (typeof GLOW === 'function' && GLOW()) return drawGlow(g, t, b);   // the glow look (glow.js)
   const P = LP(), M = MU();
   const prev = BEATS.filter(x => x._full && x !== b && touching(x, b)).pop(), next = BEATS.find(x => x._full && x !== b && touching(b, x));
   g.fillStyle = P.st; g.fillRect(0, 0, W, H);
