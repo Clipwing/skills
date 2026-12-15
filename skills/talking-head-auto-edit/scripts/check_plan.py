@@ -247,6 +247,19 @@ def main():
             if b["type"] in ("big", "stat") and b.get("value") is not None:
                 ws = re.findall(r"[A-Za-z][A-Za-z'-]*", " ".join(str(b.get(k) or "") for k in ("unit", "label")))
                 if len(ws) < 3: E(f"{b['type']}@{b['start']}: {b.get('value')} with \"{' '.join(ws)}\": say what it counts (\"still used coding agents\", \"more projects started\"), at least three words")
+        # slop (Lera 15.12, 4: a seller scene of word tiles, "sells / publishes" plates and a blank page): a glow live scene
+        # shows something real - a brand's logo (`logos`) or a number from the story (a digit in its brief)
+        for b in fulls:
+            if b["type"] == "live" and not b.get("logos") and not re.search(r"\d", str(b.get("brief") or "")):
+                E(f"live@{b['start']}: no real logo and no number - tiles, plates and arrows of words read as slop (Lera 15.12): show the real page or post, the brand's logo, a number from the story, or leave it on the presenter")
+        # a real source found but not shown, while scenes are drawn (Lera 15.12, 4: real material first)
+        arts = work / "articles"
+        drawn = sum(1 for b in fulls if b["type"] == "live")
+        if arts.is_dir() and drawn:
+            used = " ".join(json.dumps(b) for b in fulls)
+            idle = sorted(d.name for d in arts.iterdir() if d.is_dir() and (d / "quote.png").exists() and d.name not in used)
+            if idle and len([b for b in fulls if b["type"] in ("article", "tweet")]) < 2:
+                Wn(f"{len(idle)} found source page(s) not shown ({', '.join(idle[:4])}) while {drawn} scene(s) are drawn: a real page beats a drawing (Lera 15.12) - use the ones that say something new")
         # a scene shown twice (Nerd 15.12: "the last screen repeats"): no two live scenes with the same code
         seen = {}
         for b in fulls:
@@ -292,7 +305,9 @@ def main():
             Wn(f"a `big` hook card opens the video though a {src[0]['type']} was found (@{src[0]['start']}): bring the source in sooner, on the words that bring it in")
         if (dur or 0) >= 30 and len(says) < 2: E(f"{len(says)} `say` beat(s): give 3-4 short punchy sentences their `say` between two cards (one every ~10 s)")
         need = 2 if len(fulls) >= 4 else 1   # Nerd 11.12: "живых сцен хочется побольше, от двух в видео"
-        most = 5 if plan.get("style") == "glow" else 4   # glow has no cards of words: an idea without a picture is a live scene
+        # glow (Lera 15.12, 4: "the scenes look like slop"): drawn tiles + plates + arrows read as filler, so at most three
+        # live scenes, the real pages, posts, logos and numbers carry the rest
+        most = 3 if plan.get("style") == "glow" else 4
         if lives > most: E(f"{lives} live scenes: at most {most}, each for an idea that truly moves")
         if lives < need and len(fulls) >= 3: E(f"{lives} live scene(s): give {need} of the ideas that move (a process that runs, a thing that fills up, breaks, races; one by one vs all at once) a `live` card written for this video, with its brief and fallback (Nerd 11.12: at least two)")
         # the card fits its words (Nerd 11.12: "визуализации должны по контексту подходить"): something on it is said

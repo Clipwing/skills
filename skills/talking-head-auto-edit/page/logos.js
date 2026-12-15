@@ -38,7 +38,8 @@ async function loadLogoPictures() {
 }
 function pictureLogo(k, title) {
   const im = LOGO_IMG[k]; if (!im) return null;
-  return { slug: k, title, hex: '#000000', img: im, draw(g, s) { g.drawImage(im, 0, 0, s, s); } };
+  // a wide official logo (a wordmark from Wikidata) keeps its shape, centred in the square
+  return { slug: k, title, hex: '#000000', img: im, draw(g, s) { const f = Math.min(s / im.width, s / im.height); g.drawImage(im, (s - im.width * f) / 2, (s - im.height * f) / 2, im.width * f, im.height * f); } };
 }
 // the mark of a brand named inside a piece of text ("Cursor harness", "Claude Code setup"): the longest fetched name
 // that stands as its own words (Nerd 10.12: rows named brands and showed no logo)

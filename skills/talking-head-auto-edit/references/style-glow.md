@@ -124,8 +124,24 @@ scenes, the context check) and draws the links look's cards its own way (`page/g
   plate that only restates what she says is dropped.
 - (Lera 15.12, 3) A card comes on its words: the ending's card on the question itself, not before it. The look keeps
   her full frame up to ~5 s between cards (check_plan), as the reference does.
-- (Lera 15.12, 3) A logo that is not the brand's recognised mark (a university seal, a tiny favicon) is not used:
-  the brand is a name tile instead.
+- (Lera 15.12, 4 - replaces the rule above) An organisation's logo is its official mark, never a name tile in its
+  place: `fetch_logos.py` takes it from Wikidata's "logo image" (P154, the file on Wikimedia Commons) when the brand
+  table has no entry, and marks kept with the skill (`page/brand/<domain>.png`, MIT's 2023 logo) win over both.
+  A wide wordmark spends the tile's width (glow.js).
+
+## No slop (Lera 15.12, 4)
+
+Lera: "the scenes still look like slop" - a seller scene of word tiles, "sells" / "publishes" plates, arrows and a
+blank page. A drawing made of tiles, plates and arrows of words is filler, however well it moves. So:
+
+- Real material first: the source's own page (the study, the article, the post) with its line marked, the real
+  logos, the real numbers. A found page that says something new is shown before anything is drawn (check_plan warns
+  of pages found but not shown while scenes are drawn).
+- At most three live scenes (check_plan), each showing something real: a brand's logo (`logos`) or a number from
+  the story (check_plan: no logo and no digit in its brief is an error).
+- A sentence with nothing real to show stays on the presenter (her full frame, up to ~5 s): a `say` there is drawn as
+  her frame with the captions, which is how the reference handles it.
+- The hook is the real headline when one was found, not a drawn metaphor of it.
 
 ## Live scenes in this look
 

@@ -106,7 +106,7 @@ function glowBrand(g, x, y, d, name, k = 1, o = {}) {
   const halo = o.ring ? hexA(P.hot, .85) : lg.img ? 'rgba(255,255,255,.26)' : hexA(L < .14 ? '#FFFFFF' : hex, L < .14 ? .28 : .65);
   roundRect(g, -s / 2, -s / 2, s, s, r); glowShadow(g, halo, o.ring ? 32 : 26);
   if (lg.img) {   // a fetched picture keeps a margin inside its white tile, whole (Nerd 15.12: "Slack barely fits")
-    g.fillStyle = '#fff'; g.fill(); g.shadowColor = 'transparent'; const im = lg.img, m = s * .68, f = Math.min(m / im.width, m / im.height);
+    g.fillStyle = '#fff'; g.fill(); g.shadowColor = 'transparent'; const im = lg.img, wide = im.width > im.height * 1.4, f = Math.min(s * (wide ? .82 : .68) / im.width, s * .68 / im.height);   // a wide wordmark (MIT's) spends the tile's width, not 68% of it (Lera 15.12)
     g.drawImage(im, -im.width * f / 2, -im.height * f / 2, im.width * f, im.height * f); }
   else {
     g.fillStyle = light ? '#FFFFFF' : dark ? '#0B0B0D' : hex; g.fill(); g.shadowColor = 'transparent';

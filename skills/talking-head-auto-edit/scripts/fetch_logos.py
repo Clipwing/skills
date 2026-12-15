@@ -37,11 +37,13 @@ DOMAINS = {
     "aws": "aws.amazon.com", "amazon": "amazon.com", "nvidia": "nvidia.com", "tesla": "tesla.com", "zapier": "zapier.com", "make": "make.com",
     "n8n": "n8n.io", "airtable": "airtable.com", "trello": "trello.com", "asana": "asana.com", "jira": "atlassian.com", "linear": "linear.app",
     "hubspot": "hubspot.com", "salesforce": "salesforce.com", "buffer": "buffer.com", "substack": "substack.com", "medium": "medium.com",
-    "spotify": "spotify.com", "netflix": "netflix.com", "uber": "uber.com", "airbnb": "airbnb.com", "duolingo": "duolingo.com",
+    "mit": "mit.edu", "massachusetts institute of technology": "mit.edu", "spotify": "spotify.com", "netflix": "netflix.com", "uber": "uber.com", "airbnb": "airbnb.com", "duolingo": "duolingo.com",
 }
 # official marks (gilbarbara/logos, CC0, rendered to 256 px PNG) for brands whose sites ship only a small favicon,
 # so Google has nothing bigger (Slack: 32 px everywhere, Nerd 04.12)
 BRAND = Path(__file__).resolve().parent.parent / "page" / "brand"
+# sites whose icon is not the organisation's logo: page/brand holds the official mark (MIT's 2023 logo, Wikimedia Commons)
+OFFICIAL = {"mit.edu"}
 FIELDS_LIST = {"logos": "items", "apps": "nodes", "tiles": "items", "flow": "steps", "notify": "items", "calendar": "marks", "cards": "items", "live": "logos"}
 
 
@@ -197,6 +199,40 @@ def fetch(domain, size, tried=None):
     return best
 
 
+def wikidata_logo(name, domain, tried):
+    """The organisation's official logo from Wikidata (property P154, the file on Wikimedia Commons, rendered to a
+    512 px PNG) - for an organisation that is not in our brand table, whose site icon is often not its logo (Lera 15.12:
+    MIT's favicon is not MIT's logo). The entity is found by its name and must have the same official website (P856)
+    as `domain`, so "MIT" is the institute and not the licence."""
+    api = "https://www.wikidata.org/w/api.php?"
+    def get(params):
+        with urllib.request.urlopen(urllib.request.Request(api + urllib.parse.urlencode(params), headers=UA), timeout=30) as r:
+            return json.loads(r.read())
+    try:
+        hits = get({"action": "wbsearchentities", "search": name, "language": "en", "limit": 6, "format": "json"}).get("search", [])
+        ids = "|".join(h["id"] for h in hits)
+        if not ids: tried.append("wikidata: no entity"); return b""
+        ents = get({"action": "wbgetentities", "ids": ids, "props": "claims", "format": "json"}).get("entities", {})
+    except Exception as e:
+        tried.append(f"wikidata: {e}"); return b""
+    host = lambda u: re.sub(r"^www\.", "", urllib.parse.urlparse(u).hostname or "")
+    want = re.sub(r"^www\.", "", domain)
+    for qid in ids.split("|"):
+        claims = ents.get(qid, {}).get("claims", {})
+        sites = [c["mainsnak"].get("datavalue", {}).get("value", "") for c in claims.get("P856", [])]
+        logos = [c["mainsnak"].get("datavalue", {}).get("value", "") for c in claims.get("P154", [])]
+        if not logos or not any(host(x) == want or host(x).endswith("." + want) for x in sites if x): continue
+        url = "https://commons.wikimedia.org/wiki/Special:FilePath/" + urllib.parse.quote(logos[0].replace(" ", "_")) + "?width=512"
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30) as r:
+                data = as_png(r.read())
+        except Exception as e:
+            tried.append(f"wikidata {qid}: {e}"); continue
+        w, h = png_size(data); tried.append(f"wikidata {qid} {logos[0]}: {w}x{h}")
+        if min(w, h) >= 64 and max(w, h) <= 3.2 * min(w, h): return data   # a mark or a short wordmark, not a banner
+    return b""
+
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("plan"); ap.add_argument("--work"); ap.add_argument("--size", type=int, default=256)
     a = ap.parse_args()
@@ -213,7 +249,13 @@ def main():
         if not domain: continue   # not a brand we know (a word like "Prompts"): no logo
         dest = folder / f"{domain}.png"
         tried = []
-        data = dest.read_bytes() if dest.exists() else fetch(domain, a.size, tried)
+        # where a site's icon is not the organisation's logo, the official mark kept with the skill wins (OFFICIAL);
+        # an organisation outside the brand table gets its official logo from Wikidata (Lera 15.12: MIT's real logo)
+        known = domain in DOMAINS.values()
+        kept = BRAND / f"{domain}.png"
+        data = (dest.read_bytes() if dest.exists() else kept.read_bytes() if domain in OFFICIAL and kept.exists()
+                else b"" if known else wikidata_logo(name, domain, tried))
+        if not data: data = fetch(domain, a.size, tried)
         w, h = png_size(data)
         if min(w, h) < 64 and (BRAND / f"{domain}.png").exists():   # the official mark kept with the skill
             data = (BRAND / f"{domain}.png").read_bytes(); w, h = png_size(data); tried.append("page/brand")

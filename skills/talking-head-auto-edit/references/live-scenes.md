@@ -162,3 +162,7 @@ no abstract scenes of symbols alone - show the concrete things, named (repos, pe
 shorter in this look (the presenter's window sits above the feed's bottom overlay), so scenes are wide rather than tall.
 Glow, Lera 15.12 (3): nothing overlaps (no line through a plate, no plate under a shape, 40 units between); a plate
 that lands is up for 1.5 s at least before the scene ends, or it is dropped; no plate that only restates the speech.
+Glow, Lera 15.12 (4) - no slop: tiles, plates and arrows of words ("sells", "publishes", a blank page) read as filler.
+At most three scenes in a film, each showing something real - a brand's real logo (`logos`, drawn with `A.brand`) or
+a number from the story (a digit in the brief); check_plan rejects a scene with neither. When the source's page says
+it, show the page (`article`) instead of drawing it; when nothing real fits, leave the sentence on the presenter.
