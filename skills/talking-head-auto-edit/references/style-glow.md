@@ -28,8 +28,9 @@ scenes, the context check) and draws the links look's cards its own way (`page/g
   - `apps` / `mindmap`: a tree - the centre on top, a dotted line down to a dotted bus, up to 5 nodes hanging under it
     on their words (the reference's "Sandcastles.AI" over Claude, ChatGPT, Grok).
   - a number set huge in white with a red glow.
-- **Presenter window** at the bottom: ~87 % of the width, ~25 % of the height, rounded corners, no rim, the head
-  breaking out of its top edge (the matte, `drawPopWindow`).
+- **Presenter window** low in the frame but above the social apps' bottom overlay (Lera 15.12): its bottom 380 px
+  over the frame's bottom, ~87 % of the width, ~21 % of the height, rounded corners, no rim, the head breaking out of
+  its top edge; the area under it stays dark (the feed's description sits there).
 - **Captions**: one word at a time (a name stays whole, "Palo Alto", "Unit 42"; a number keeps its unit), heavy white
   with a soft dark shadow, no pill, no colour: centred just above the window on a card, at 67 % of the height over the
   full-frame presenter.
@@ -104,6 +105,12 @@ scenes, the context check) and draws the links look's cards its own way (`page/g
   on a plate in free space.
 - (Nerd 15.12) A scene is never shown twice (no callback of an earlier scene's picture); the ending is its own picture
   (check_plan).
+
+- (Lera 15.12) Every logo carries its name under it: a mark alone (MIT's bars) is not read.
+- (Lera 15.12) A number says what it counts: "46%" + "still used coding agents", never "46%" + "months later";
+  the head gives the context (who, when), the card the fact (check_plan: three words at least for a big / stat).
+- (Lera 15.12) Nothing abstract: no scene made of symbols alone (play and flag glyphs, bare counters); show the
+  concrete things with their names (the side projects as named repos, the people, the papers).
 
 ## Live scenes in this look
 

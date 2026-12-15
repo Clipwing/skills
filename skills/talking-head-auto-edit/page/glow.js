@@ -19,8 +19,10 @@
 
 const GLOW = () => typeof STYLE !== 'undefined' && STYLE && STYLE.name === 'glow';
 const GK = {};   // glow's own card drawings (fall back to LK)
-const GL_WIN = () => { const M = MU(); return { x: 27 * M, y: 529 * M, w: 351 * M, h: 180 * M, r: 16 * M }; };
-const GL_CAP_Y = 487;   // mock y of the word over the window
+// the presenter's window sits above the social apps' bottom overlay (Lera 15.12: "in the feed the description will cover
+// me up to the forehead"): its bottom 380 px over the frame's bottom (H - 380 of 1920), the word over it, the cards above
+const GL_WIN = () => { const M = MU(); return { x: 27 * M, y: 427 * M, w: 351 * M, h: 150 * M, r: 16 * M }; };
+const GL_CAP_Y = 388;   // mock y of the word over the window
 const GL_TR = .42;      // a card into the next one
 const GL_TYPE = .085;   // s between two words of a head
 
@@ -208,7 +210,7 @@ function glowHead(g, t, b, prev) {
   const P = LP(), ha = typeof headAt === 'function' ? headAt(b, t) : null, [l1, l2] = ha ? ha.head : headOf(b);
   const same = !ha && sameHead(prev, b);
   const from = ha ? ha.from : b.start + .04, { a, b: bw, s } = glowHeadLayout(g, l1, l2);
-  const y1 = 58;
+  const y1 = 52;
   if (!a.length && !bw.length) return y1;
   if (!(a.length && bw.length)) {   // one line: white, a glowing red underline drawing under it
     const ws = a.length ? a : bw, r = glowLine(g, ws, 202, y1, s, from, t, { still: same });
@@ -236,7 +238,7 @@ function glowHead(g, t, b, prev) {
 
 // ------------------------------------------------------------------ the composition
 // the area a card's graph lives in (mock units), under the head and over the word above the window
-const glowArea = hb => { const y = Math.max(hb, 104); return { x: 22, y, w: 361, h: GL_CAP_Y - 30 - y }; };
+const glowArea = hb => { const y = Math.max(hb, 100); return { x: 22, y, w: 361, h: GL_CAP_Y - 28 - y }; };
 function glowGraph(g, t, b, A) {
   const fn = GK[b.type] || LK[b.type]; if (!fn) return;
   g.save();
@@ -385,8 +387,10 @@ GK.logos = (g, t, b, A) => {
   const pos = ring.map((x, i) => { const out = glBack(prog(t, atOf(b, x, i, .22), .55), 1.3), a = -Math.PI / 2 + i * Math.PI * 2 / n + spin;
     return [cx + Math.cos(a) * rx * out, cy + Math.sin(a) * ry * out, Math.sin(a), out]; });
   const order = ring.map((x, i) => i).sort((p, q) => pos[p][2] - pos[q][2]);
-  const one = i => { const x = ring[i], [ox, oy, z, out] = pos[i]; if (out <= 0) return; const d = 62 + z * 9;
-    g.save(); g.globalAlpha *= .6 + .4 * (z + 1) / 2; glowBrand(g, ox, oy, d, logoName(x), Math.min(1, out * 1.2)); g.restore(); };
+  // every brand carries its name under its tile (Lera 15.12: MIT's mark alone was not read)
+  const one = i => { const x = ring[i], [ox, oy, z, out] = pos[i]; if (out <= 0) return; const d = 58 + z * 8;
+    g.save(); g.globalAlpha *= .6 + .4 * (z + 1) / 2; glowBrand(g, ox, oy, d, logoName(x), Math.min(1, out * 1.2));
+    glowArrive(g, Math.min(1, out), () => lab(g, nameOf(x), ox, oy + d / 2 + 10, { size: 11, bold: true, maxW: 110 })); g.restore(); };
   order.filter(i => pos[i][2] < 0).forEach(one);
   const kc = clamp(prog(t, c0, .5)), dc = 98, squash = 1 - .1 * Math.sin(Math.PI * clamp((t - t0) / .3));
   g.save(); g.translate(cx, cy); g.scale(squash, squash); g.translate(-cx, -cy);

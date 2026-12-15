@@ -238,6 +238,12 @@ def main():
                 ww = _w(tx)
                 if ww and hw and ww <= hw: E(f"{b['type']}@{b['start']}: \"{tx}\" only repeats the head (Lera 15.12: the same words in the captions, the head and the card); the card shows something the head does not say")
             pass
+        # a number says what it counts (Lera 15.12: "46% months later" - 46% of whom, doing what?): a big / stat card's
+        # unit and label together hold at least three words
+        for b in fulls:
+            if b["type"] in ("big", "stat") and b.get("value") is not None:
+                ws = re.findall(r"[A-Za-z][A-Za-z'-]*", " ".join(str(b.get(k) or "") for k in ("unit", "label")))
+                if len(ws) < 3: E(f"{b['type']}@{b['start']}: {b.get('value')} with \"{' '.join(ws)}\": say what it counts (\"still used coding agents\", \"more projects started\"), at least three words")
         # a scene shown twice (Nerd 15.12: "the last screen repeats"): no two live scenes with the same code
         seen = {}
         for b in fulls:

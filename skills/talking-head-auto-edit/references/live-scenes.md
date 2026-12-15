@@ -157,3 +157,6 @@ scene never repeats the card's head as a plate; a brand set already shown on a c
 blocks here; a process said as words is a timeline of blocks that fills as it is said.
 A comparison names both sides and the measure on the picture itself and lands a verdict with content (a number, a
 short verdict), never a bare "="; text never overlaps a chart or line; a scene is never repeated later in the film.
+Glow, Lera 15.12: every logo has its name under it; a number in a scene says what it counts in words next to it;
+no abstract scenes of symbols alone - show the concrete things, named (repos, people, papers); the card area is
+shorter in this look (the presenter's window sits above the feed's bottom overlay), so scenes are wide rather than tall.
