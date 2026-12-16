@@ -137,7 +137,7 @@ blank page. A drawing made of tiles, plates and arrows of words is filler, howev
 - Real material first: the source's own page (the study, the article, the post) with its line marked, the real
   logos, the real numbers. A found page that says something new is shown before anything is drawn (check_plan warns
   of pages found but not shown while scenes are drawn).
-- At most three live scenes (check_plan), each showing something real: a brand's logo (`logos`) or a number from
+- At most six live scenes (check_plan; three before Nerd 16.12 made numbers live scenes), each showing something real: a brand's logo (`logos`) or a number from
   the story (check_plan: no logo and no digit in its brief is an error).
 - A sentence with nothing real to show stays on the presenter (her full frame, up to ~5 s): a `say` there is drawn as
   her frame with the captions, which is how the reference handles it.
@@ -160,3 +160,19 @@ blank page. A drawing made of tiles, plates and arrows of words is filler, howev
 Written like in clean (references/live-scenes.md), drawn straight on the dark stage: `A.ink` is white, `A.accent` the
 red, `A.C.paper` the deep panel `#0E1014`, `A.C.line` a dim grey. They must look like the rest: tiles, dotted lines,
 red plates, glowing frames; red for one thing at a time.
+
+## Every scene is made for its video (Nerd 16.12)
+
+Nerd, on a worker run (the abc conjecture video): "this screen says nothing - take the phrase apart; screens repeat,
+why don't we build live scenes that fit each video's meaning and look instead of pre-built scenes?"
+
+- Found: every glow live scene had failed on the worker - GLOW_LIVE in edit.py held literal braces (`{glint, ring}`)
+  and went through `.format()`, a KeyError, so each scene fell back to its template card. That is why the screens
+  repeated. Fixed (the braces are escaped, a test formats every look's live rules).
+- A number is never the template `big` / `stat` card in glow (check_plan: error). It is a `live` scene built for its
+  sentence: take the phrase apart - what is counted, of what, whose - and draw those named things with their logos,
+  years and sources, the number landing on them. "Alpöge + Claude: 4 big claims" is the four claims as four named
+  problems (abc, Riemann, ...) appearing one by one, the count running to 4, then "0 verified" stamped across them -
+  not a dot panel with "4 claims".
+- The template cards that stay are the real material: `article`, `tweet`, `browser`, `logos`, `apps`. Everything
+  drawn is written for the video, at most six, no two alike (check_plan).

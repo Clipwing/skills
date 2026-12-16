@@ -220,6 +220,10 @@ def main():
         if plan.get("style") == "glow":
             for b in rest: E(f"{b['type']}@{b['start']}: a card of words only; the glow look has none (Nerd 15.12: fewer text inserts): show it with logos, a number, the real page or post, a `live` scene, or leave it on the presenter")
             for b in fulls:
+                # Nerd 16.12: "this screen says nothing; take the phrase apart" - a number is a live scene drawn for its
+                # sentence (what is counted, of what, whose), never the template number card
+                if b["type"] in ("big", "stat") and b.get("value") is not None:
+                    E(f"{b['type']}@{b['start']}: a template number card; in glow a number is a `live` scene built for its sentence - take the phrase apart (what is counted, of what, whose: the named things with their logos, years, sources) and draw that, the number landing on them (Nerd 16.12)")
                 if b["type"] == "big" and b.get("value") is None and not (b.get("kicker") or {}).get("logo") and not b.get("lottie"):
                     E(f"big@{b['start']}: a word set huge (\"{b.get('text', '')}\") is a text insert; in the glow look a `big` is a number (`value`): show the word's thing instead, or leave it on the presenter")
             rest = []
@@ -315,7 +319,9 @@ def main():
         need = 2 if len(fulls) >= 4 else 1   # Nerd 11.12: "живых сцен хочется побольше, от двух в видео"
         # glow (Lera 15.12, 4: "the scenes look like slop"): drawn tiles + plates + arrows read as filler, so at most three
         # live scenes, the real pages, posts, logos and numbers carry the rest
-        most = 3 if plan.get("style") == "glow" else 4
+        # Nerd 16.12: numbers are live scenes now (no template number cards in glow), so up to six; each still shows
+        # something real (a logo or a number, below)
+        most = 6 if plan.get("style") == "glow" else 4
         if lives > most: E(f"{lives} live scenes: at most {most}, each for an idea that truly moves")
         if lives < need and len(fulls) >= 3: E(f"{lives} live scene(s): give {need} of the ideas that move (a process that runs, a thing that fills up, breaks, races; one by one vs all at once) a `live` card written for this video, with its brief and fallback (Nerd 11.12: at least two)")
         # the card fits its words (Nerd 11.12: "визуализации должны по контексту подходить"): something on it is said
