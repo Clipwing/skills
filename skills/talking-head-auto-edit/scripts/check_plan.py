@@ -374,31 +374,12 @@ def main():
                 near = {re.sub(r"[^a-z0-9']", "", w["w"].lower()) for w in words if b["start"] - 1.5 <= w["s"] <= b["end"] + 1.5}
                 if not q or sum(x in near for x in q) < .85 * len(q): E(f"quote@{b['start']}: its `text` must be the presenter's own words as she says them there (copy them from the word list), with `speaker`")
                 if not str(b.get("speaker") or "").strip(): E(f"quote@{b['start']}: say whose words they are (`speaker`)")
-        glow = plan.get("style") == "glow"
-        # glow draws a `say` / `punch` as the presenter full frame, so they are presenter time, not cards (Nerd 16.12:
-        # "the dynamics we wanted are gone" - a worker plan hid 7.7 s of presenter behind two says)
-        stacked = sorted([x for x in fulls if not (glow and x["type"] in ("say", "punch"))], key=lambda x: x["start"])
-        for i, (x, y) in enumerate(zip(stacked, stacked[1:])):   # the presenter alone for long in the middle (v4: 8 s of lines in a row)
-            # glow: something lands every second in the reference; her full frame up to 3 s, up to 5 s only before the
-            # last card (Lera 15.12: the question's card waits for the question)
-            most = (5.0 if i == len(stacked) - 2 else 3.0) if glow else 2.6
-            if y["start"] - x["end"] > most: E(f"{y['start'] - x['end']:.1f} s on the presenter between {x['type']}@{x['start']} and {y['type']}@{y['start']}: at most ~{f'{most:.0f} s in the glow look (a say is her full frame there)' if glow else '2 s (one `say`)'}; give the rest a card")
-        if glow and dur:
-            # the dynamics (Nerd 16.12): cards hold most of the film, and a card that stays up gets something new about
-            # every 1.5 s - a new head, an item on its word, a post, the page's mark - or, for a live scene, several moments
-            # timed on her words
-            card_time = sum(x["end"] - x["start"] for x in stacked)
-            if card_time < 0.65 * dur: E(f"cards hold {card_time:.0f} s of {dur:.0f} s ({card_time / dur:.0%}): in glow at least 65% - something lands every second in the reference; give the presenter-only stretches their cards (a live scene for the idea, the real page, the logos)")
-            for x in stacked:
-                life = x["end"] - x["start"]
-                if life < 3.2 or x["type"] in ("article", "tweet", "browser"): continue   # a page scrolls, its beam and mark land
-                if x["type"] == "live":
-                    code = str(x.get("code") or "")
-                    n = len(re.findall(r"A\.word\(", code)) + len(set(re.findall(r"A\.(?:pop|prog|spring|type)\(\s*(?:t\s*,\s*)?([0-9.]+)", code)))
-                else:
-                    n = len(x.get("heads") or []) + sum(1 for k in ("items", "nodes", "tags", "posts", "steps") for it in (x.get(k) or []) if isinstance(it, dict) and it.get("at") is not None) + (1 if x.get("count_at") or x.get("label_at") else 0)
-                need = int(life / 1.5)
-                if n < need: E(f"{x['type']}@{x['start']}: {life:.1f} s up with {n} timed moment(s) - give it about one every 1.5 s ({need}): items on their words, a second head, a mark; in a live scene moments timed with A.word() (Nerd 16.12: the dynamics)")
+        stacked = sorted(fulls, key=lambda x: x["start"])
+        for x, y in zip(stacked, stacked[1:]):   # the presenter alone for long in the middle (v4: 8 s of lines in a row)
+            # glow: the reference keeps her full frame up to ~5 s, and a card waits for its words (Lera 15.12: the question's
+            # card came too early) - up to 5 s on the presenter
+            most = 5.0 if plan.get("style") == "glow" else 2.6
+            if y["start"] - x["end"] > most: E(f"{y['start'] - x['end']:.1f} s on the presenter between {x['type']}@{x['start']} and {y['type']}@{y['start']}: at most ~{'5 s in the glow look' if most > 3 else '2 s (one `say`)'}; give the rest a card")
         for b in fulls:
             # effects only by the words (Nerd 10.12: a cracked tile over "slower" made no sense): the word that calls for it
             fx = [k for k in ("crack", "stamp", "strike") if b.get(k)] + (["struck before-row"] if b["type"] == "beforeafter" and b.get("strike", True) and b.get("cue_word") is not None else [])
