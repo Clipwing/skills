@@ -393,8 +393,14 @@ def main():
                 life = x["end"] - x["start"]
                 if life < 3.2 or x["type"] in ("article", "tweet", "browser"): continue   # a page scrolls, its beam and mark land
                 if x["type"] == "live":
+                    # at plan time a live scene has only its brief (its code is written later, 16.12 worker run: every
+                    # scene was rejected for 0 moments and the plan failed): count the brief's timed moments then
                     code = str(x.get("code") or "")
-                    n = len(re.findall(r"A\.word\(", code)) + len(set(re.findall(r"A\.(?:pop|prog|spring|type)\(\s*(?:t\s*,\s*)?([0-9.]+)", code)))
+                    if code:
+                        n = len(re.findall(r"A\.word\(", code)) + len(set(re.findall(r"A\.(?:pop|prog|spring|type)\(\s*(?:t\s*,\s*)?([0-9.]+)", code)))
+                    else:
+                        brief = str(x.get("brief") or "")
+                        n = max(len(re.findall(r"A\.word\(", brief)), len(re.findall(r"\bat \d+(?:\.\d+)?\b", brief)), len(re.findall(r"\bon \W?[\"'\u201c]", brief)))
                 else:
                     n = len(x.get("heads") or []) + sum(1 for k in ("items", "nodes", "tags", "posts", "steps") for it in (x.get(k) or []) if isinstance(it, dict) and it.get("at") is not None) + (1 if x.get("count_at") or x.get("label_at") else 0)
                 need = int(life / 1.5)
