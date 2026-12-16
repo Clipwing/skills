@@ -298,13 +298,22 @@ function glowBox(b, A) {
   const key = A.y + ':' + A.h; if (b._glBox && b._glBox.key === key) return b._glBox;
   const c = glowCardLayer('glowMeasureCard', Math.max(b.start + .05, b.end - .06), b, A), q = scratch('glowMeasureSmall', Math.ceil(W / 6), Math.ceil(H / 6)), x = q.getContext('2d');
   x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, q.width, q.height); x.drawImage(c, 0, 0, q.width, q.height);
-  const d = x.getImageData(0, 0, q.width, q.height).data; let top = -1, bot = -1;
-  for (let yy = 0; yy < q.height; yy++) { let any = false; for (let xx = 0; xx < q.width; xx++) if (d[(yy * q.width + xx) * 4 + 3] > 40) { any = true; break; }
+  const d = x.getImageData(0, 0, q.width, q.height).data; let top = -1, bot = -1, left = q.width, right = -1;
+  for (let yy = 0; yy < q.height; yy++) { let any = false; for (let xx = 0; xx < q.width; xx++) if (d[(yy * q.width + xx) * 4 + 3] > (b.type === 'live' ? 8 : 40)) { any = true; if (xx < left) left = xx; if (xx > right) right = xx; }
     if (any) { if (top < 0) top = yy; bot = yy; } }
   const toMock = v => v * 6 / MU();
-  b._glBox = top < 0 ? { key, dy: 0 } : { key, top: toMock(top), bot: toMock(bot + 1) };
+  b._glBox = top < 0 ? { key, dy: 0, dx: 0, f: 1 } : { key, top: toMock(top), bot: toMock(bot + 1), left: toMock(left), right: toMock(right + 1), dx: 0, f: 1 };
   if (top >= 0) { const mid = (b._glBox.top + b._glBox.bot) / 2, want = A.y + A.h / 2; let dy = want - mid;
-    dy = Math.min(dy, A.y + A.h - b._glBox.bot); dy = Math.max(dy, A.y - b._glBox.top); b._glBox.dy = dy; }
+    dy = Math.min(dy, A.y + A.h - b._glBox.bot); dy = Math.max(dy, A.y - b._glBox.top); b._glBox.dy = dy;
+    // a live scene is written by the planner and often sits small in a corner (Nerd 16.12, the abc worker run):
+    // its settled picture is scaled up to fill the area (at most 1.45x) and centred both ways
+    if (b.type === 'live') {
+      const bw = b._glBox.right - b._glBox.left, bh = b._glBox.bot - b._glBox.top;
+      const f = clamp(Math.min(.94 * A.w / Math.max(1, bw), .92 * A.h / Math.max(1, bh)), 1, 1.45);
+      const ax = A.x + A.w / 2, ay = A.y + A.h / 2, mx = (b._glBox.left + b._glBox.right) / 2, my = mid;
+      Object.assign(b._glBox, { f, dx: -(mx - ax) * f, dy: -(my - ay) * f });
+    }
+  }
   return b._glBox;
 }
 async function drawGlow(g, t, b) {
@@ -320,28 +329,28 @@ async function drawGlow(g, t, b) {
   // the camera pushes slowly into the card while it is up (the reference's tiles keep growing)
   // (a page or a post leans in on its own, towards what is read)
   const life = Math.max(1, b.end - b.start), push = ['article', 'tweet', 'browser'].includes(b.type) ? 1 : 1 + .055 * eIO(prog(t, b.start, life));
-  const cur = glowCardLayer('glowCard', t, b, A), cdy = glowBox(b, A).dy * M;
+  const cur = glowCardLayer('glowCard', t, b, A), bx = glowBox(b, A), cdy = bx.dy * M, cdx = bx.dx * M, cf = bx.f;
   const k = fromCard ? prog(t, b.start, GL_TR) : 1;
   if (k < 1) {
     const mode = glowMode(b), e = eIO(k), v = (eIO(Math.min(1, k + .07)) - e) * W;   // the speed, for the smear
-    const pA = glowArea(glowHeadBottom(prev.end - .02, prev, null)), old = glowCardLayer('glowCardOld', prev.end - .02, prev, pA), ody = glowBox(prev, pA).dy * M;
-    const oldS = 1.055;
+    const pA = glowArea(glowHeadBottom(prev.end - .02, prev, null)), old = glowCardLayer('glowCardOld', prev.end - .02, prev, pA), pbx = glowBox(prev, pA), ody = pbx.dy * M, odx = pbx.dx * M;
+    const oldS = 1.055 * pbx.f;
     if (mode === 'push') {
-      glowPut(g, old, { s: oldS, cx: acx, cy: acy, dx: -W * 1.05 * e, dy: ody, vx: -v * 1.5 });
-      glowPut(g, cur, { s: push, cx: acx, cy: acy, dx: W * 1.05 * (1 - e), dy: cdy, vx: -v * 1.5 });
+      glowPut(g, old, { s: oldS, cx: acx, cy: acy, dx: odx - W * 1.05 * e, dy: ody, vx: -v * 1.5 });
+      glowPut(g, cur, { s: push * cf, cx: acx, cy: acy, dx: cdx + W * 1.05 * (1 - e), dy: cdy, vx: -v * 1.5 });
     } else if (mode === 'zoom') {   // the old card flies off small to the top left, the new one comes up through it
-      glowPut(g, old, { s: oldS * lerp(1, .3, e), cx: acx, cy: acy, dx: -W * .34 * e, dy: ody - H * .13 * e, alpha: 1 - eIn(k), blur: 6 * U * e });
+      glowPut(g, old, { s: oldS * lerp(1, .3, e), cx: acx, cy: acy, dx: odx - W * .34 * e, dy: ody - H * .13 * e, alpha: 1 - eIn(k), blur: 6 * U * e });
       const p2 = prog(t, b.start + .08, GL_TR - .04), e2 = eOut(p2);
-      glowPut(g, cur, { s: push * lerp(.6, 1, glBack(p2, 1.2)), cx: acx, cy: acy, dy: cdy, alpha: Math.min(1, e2 * 1.8), blur: 10 * U * (1 - e2) });
+      glowPut(g, cur, { s: push * cf * lerp(.6, 1, glBack(p2, 1.2)), cx: acx, cy: acy, dx: cdx, dy: cdy, alpha: Math.min(1, e2 * 1.8), blur: 10 * U * (1 - e2) });
     } else {   // rise: the old card sinks back and blurs, the new one rises small from below
-      glowPut(g, old, { s: oldS * lerp(1, .88, e), cx: acx, cy: acy, dy: ody, alpha: 1 - eOut(k), blur: 10 * U * e });
+      glowPut(g, old, { s: oldS * lerp(1, .88, e), cx: acx, cy: acy, dx: odx, dy: ody, alpha: 1 - eOut(k), blur: 10 * U * e });
       const p2 = prog(t, b.start + .05, GL_TR), e2 = eOut(p2), v2 = (eOut(Math.min(1, p2 + .07)) - e2) * H * .24;
-      glowPut(g, cur, { s: push * lerp(.72, 1, glBack(p2, 1.1)), cx: acx, cy: acy, dy: cdy + H * .24 * (1 - e2), alpha: Math.min(1, e2 * 2), vy: -v2 * 1.5 });
+      glowPut(g, cur, { s: push * cf * lerp(.72, 1, glBack(p2, 1.1)), cx: acx, cy: acy, dx: cdx, dy: cdy + H * .24 * (1 - e2), alpha: Math.min(1, e2 * 2), vy: -v2 * 1.5 });
     }
   } else {
     // in from the presenter (a hard cut): the card lands with a short settle
     const land = fromCard ? 0 : 1 - eOut(prog(t, b.start, .3));
-    glowPut(g, cur, { s: push * (1 + .07 * land), cx: acx, cy: acy, dy: cdy });
+    glowPut(g, cur, { s: push * cf * (1 + .07 * land), cx: acx, cy: acy, dx: cdx, dy: cdy });
   }
   // no toast plates in this look (Lera 15.12: "the red plate is better gone")
   glowBloom(g);

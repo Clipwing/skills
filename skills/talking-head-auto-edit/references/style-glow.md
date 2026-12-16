@@ -176,3 +176,17 @@ why don't we build live scenes that fit each video's meaning and look instead of
   not a dot panel with "4 claims".
 - The template cards that stay are the real material: `article`, `tweet`, `browser`, `logos`, `apps`. Everything
   drawn is written for the video, at most six, no two alike (check_plan).
+
+## Dynamics (Nerd 16.12: "the dynamics we wanted from this style are gone")
+
+The worker's abc plan had 5 cards over 39 s: 55% of the film was the presenter, 7.7 s at one stretch hidden behind two
+`say` beats (in glow a say IS her full frame), and the cards held still. The reference lands something every second.
+Checked in check_plan for glow:
+
+- Cards hold at least 65% of the film; `say` / `punch` count as presenter time.
+- Her full frame at most 3 s between cards (5 s only before the last card, which waits for its question).
+- A card up for more than 3.2 s gets a timed moment about every 1.5 s: a second head (`heads`), items / nodes / tags /
+  posts with `at` on their words, the number's `count_at` / `label_at`; a live scene several moments timed with
+  `A.word()` (pages and posts count as moving: they scroll, the beam passes, the mark lands).
+- A live scene is scaled up (up to 1.45x) and centred in its area from its settled picture (glow.js glowBox), so a
+  scene the planner drew small in a corner still fills the frame.
