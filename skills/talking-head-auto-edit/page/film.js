@@ -211,6 +211,11 @@ function filmOver(t) {
   for (let k = 0; k < w * h; k++) { const f = F1[k * 4 + 3] > 60, m = M1[k * 4 + 3] > 128; her += m; over += f && m; low += f && k >= 375 * w; }
   return [...(over > .025 * her ? [['front() covers her', 'smaller, beside her or behind her head']] : []), ...(low > .004 * w * h ? [['front() stands under y 1500', "the feed's text lies there"]] : [])];
 }
+// an abbreviation she never says ("Q.E.D.", Nerd 23.12: "nobody will ever get it")
+function filmCrypt(g) {
+  const flat = s => s.toUpperCase().replace(/[^A-Z0-9]/g, ''), said = new Set(WORDS.map(w => flat(String(w.w))));
+  return (g.canvas.__boxes || []).filter(b => b.a > .35 && /^(?:[A-Z]\.){2,}[A-Z]?\??$|^QED\??$/.test(b.s.trim()) && !said.has(flat(b.s))).map(b => [`${b.s}" is an abbreviation she never says: use a plain word`, 'nobody will get it']);
+}
 function filmCut(g) {
   const seen = b => b.a > .35, out = ([x, y]) => x < 4 || x > W - 4 || y < 4 || y > H - 4;
   return (g.canvas.__boxes || []).filter(b => seen(b) && b.pts.some(out) && !b.pts.every(out)).map(b => { const xs = b.pts.map(p => p[0]), ys = b.pts.map(p => p[1]); return [b.s, [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)].map(v => Math.round(v)).join(',')]; });

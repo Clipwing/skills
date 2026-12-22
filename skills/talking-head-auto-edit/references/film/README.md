@@ -102,7 +102,11 @@ Test: cover the logos. If the scene could stand in any other video about AI, it 
 - A post or a page is read, never flicked through: still, or a line a second. A page is up at most 4.5 s, once.
 - Comparisons name both sides and what is measured. A number says what it counts.
 - One emphasis at a time in the look's hot colour. No confetti, sparkles, gradients on text, emoji, floating plates.
-- The last line: her full frame, one short type behind the head that lands on its word. No summary card.
+- The last line: her full frame, one short type behind the head that lands on its word. No summary card. It is the plain word of
+  what the video asked or found, best the hook's own word come back changed (UNSOLVED -> SOLVED at the start, SOLVED? at the end).
+- Every word on screen is one a person off the street knows at once: no abbreviation, Latin, term or in-joke she does not say
+  herself (a film ended on "Q.E.D.?"; Nerd 23.12: "what are these three letters? nobody will ever get it"). The check fails a
+  dotted abbreviation she does not say.
 
 ## The drawn looks
 
