@@ -258,12 +258,12 @@ function outline(g, s, sz, track, lw) {
 }
 function behind(g, t) {
   if (t < S1 + .25) { // SLOW: outlined at once, filled like a progress bar that sticks
-    const k = eo(prog(t, .3, .3)), out = prog(t, S1 - .1, .25); if (k > 0) { const f = keys(t, [[1.05, 0], [1.3, .3, 'out'], [1.6, .3], [1.75, .52, 'out'], [2.2, .52], [2.28, .6, 'out'], [3, .6]]), sz = 344, y = 285;
+    const k = eo(prog(t, .3, .3)), out = prog(t, S1 - .1, .25); if (k > 0) { const f = keys(t, [[1.05, 0], [1.25, .27, 'out'], [1.45, .27], [1.62, .5, 'out'], [1.82, .5], [2.1, 1, 'io']]), sz = 344, y = 285;
       g.save(); g.globalAlpha *= k * (1 - out); g.translate(540, y + 60 * (1 - k)); outline(g, 'SLOW', sz, -10, 7); const w = width(g, 'SLOW', sans(sz)) - 30;
       g.save(); g.beginPath(); g.rect(-w / 2 - 20, -260, (w + 40) * f, 520); g.clip(); text(g, 'SLOW', 0, 0, { size: sz, track: -10, color: RED, glow: RED, glowR: 60 }); g.restore(); g.restore(); } }
   if (t > S5 && t < S6 + .35) { const k = e5(prog(t, said('better', S5) - .12, .4)), out = prog(t, S6 - .05, .25); if (k > 0) { g.save(); g.globalAlpha *= Math.min(1, k * 1.5) * (1 - out); text(g, 'a better way', 540, lerp(420, 285, k), { font: serif(232), color: '#fff', maxW: 1010 }); g.restore(); } }
   if (t > S8 - .05 && t < S8b + .35) { const inn = prog(t, S8, .3), out = prog(t, S8b - .05, .25), rows = ['mails = gmail.search("invoices")', 'for m in mails: total(m)', 'notion.add_rows(rows)', 'if row.paid: skip(row)', 'slack.post("Done")', 'calendar.add(event)', 'return sum(totals)', 'files = drive.list("Q4")'];
-    g.save(); g.globalAlpha *= inn * (1 - out); for (let i = 0; i < 26; i++) { const y = ((i * 78 - (t - S8) * 640) % 2028 + 2028) % 2028 - 60, s = rows[(i * 5) % rows.length], x = 40 + (i * 137) % 260; text(g, s, x, y, { font: mono(52), align: 'left', color: i % 3 ? 'rgba(150,166,255,.75)' : 'rgba(126,226,168,.9)' }); } g.restore(); }
+    g.save(); g.globalAlpha *= inn * (1 - out); for (let i = 0; i < 26; i++) { const y = ((i * 78 - (t - S8) * 640) % 2028 + 2028) % 2028 - 60, s = rows[(i * 5) % rows.length], x = 40 + (i * 137) % 260; text(g, s, x, y, { font: mono(52), align: 'left', color: i % 3 ? 'rgba(150,166,255,.75)' : 'rgba(126,226,168,.9)', decor: true }); } g.restore(); }
   if (t > S10 - .05) { const k = e5(prog(t, S10 + .16, .36)), die = said('is', 41.4), one = said('one', 40.8), up = io(prog(t, one - .25, .35));
     if (up < 1) { g.save(); g.globalAlpha *= Math.min(1, k * 1.6) * (1 - up); text(g, 'MCP', 540, lerp(420, 285, k) - 120 * up, { size: 400, track: 4, color: '#fff', glow: 'rgba(255,255,255,.5)', glowR: 50 }); g.restore(); }
     if (up > 0) { const st = e5(prog(t, die - .06, .22)), fall = ease.in(prog(t, die + .25, .5)); g.save(); g.translate(540, 200); g.rotate(-.05 * fall); g.globalAlpha *= up; text(g, 'one by one', 0, 60 * (1 - up), { size: 208, track: -8, color: '#fff', alpha: 1 - .35 * st, maxW: 1000 });

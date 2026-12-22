@@ -39,7 +39,7 @@ function filmApi() {
     if (o.maxW) { const w = g.measureText(s).width; if (w > o.maxW) { g.translate(x, y); g.scale(o.maxW / w, o.maxW / w); x = y = 0; } }
     if (o.glow) { g.shadowColor = o.glow; g.shadowBlur = o.glowR || 30; }
     if (o.stroke) { g.lineJoin = 'round'; g.lineWidth = o.lw || 4; g.strokeStyle = o.stroke; g.strokeText(s, x, y); }
-    if (o.color !== null) { g.fillStyle = o.color || '#fff'; txt(g, s, x, y); }
+    if (o.color !== null) { g.fillStyle = o.color || '#fff'; if (o.decor) g.fillText(s, x, y); else txt(g, s, x, y); }   // decor: a texture, not to be read (the layout check skips it)
     g.restore();
   };
   const width = (g, s, font) => { g.save(); g.font = font; const w = g.measureText(s).width; g.restore(); return w; };
@@ -53,36 +53,140 @@ function filmApi() {
     g.restore(); return true;
   };
   const glowDot = (g, x, y, r, col, a = 1) => { g.save(); g.globalCompositeOperation = 'lighter'; const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, col); q.addColorStop(1, 'rgba(0,0,0,0)'); g.globalAlpha *= a; g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); g.restore(); };
-  return { W, H, clamp, lerp, prog, ease, keys, said, text, width, box, at, logo, glowDot, mono, sans, serif, hash, noise1, IMG, WORDS, DUR };
+  const F = { W, H, clamp, lerp, prog, ease, keys, said, text, width, box, at, logo, glowDot, mono, sans, serif, hash, noise1, IMG, WORDS, DUR };
+  F.kit = filmKit(F); return F;
 }
 
-// her take between full frame (q 0) and the bottom band (q 1): one move, no cut
+
+// ------------------------------------------------------------------ the looks: what makes a film Clean, Creator, Links or Glow
+// win: her window when q = 1 [x, y, w, h, r]; pop: how far her head stands out of its top edge; room: how much the room
+// behind her is dimmed there; one: one spoken word at a time (glow), else a line of two or three
+const FILM_LOOKS = {
+  clean: { bg: '#F4F4F1', bg2: '#FFFFFF', dot: 'rgba(18,18,18,.075)', ink: '#121212', mute: '#77736C', line: '#D5D1C9', panel: '#FFFFFF', hot: '#C6EE2B', hotInk: '#121212', ok: '#22A447', bad: '#E5484D', dark: false,
+    win: [40, 1030, 1000, 620, 48], pop: 96, room: 0 },
+  creator: { bg: '#121314', bg2: '#24191A', dot: 'rgba(255,255,255,.06)', ink: '#FFFFFF', mute: '#A2A2A8', line: '#3A3C42', panel: '#1D1E22', hot: '#E3312B', hotInk: '#FFFFFF', ok: '#3CCB7F', bad: '#E3312B', dark: true,
+    win: [40, 1030, 1000, 620, 48], pop: 96, room: .35, rim: '#E3312B' },
+  links: { bg: '#0F3B3A', bg2: '#165251', dot: 'rgba(234,242,239,.09)', ink: '#EAF2EF', mute: '#A9C4C0', line: '#5B8E8A', panel: '#0B2E2D', hot: '#F07F5F', hotInk: '#2A100A', ok: '#8FE0B0', bad: '#F07F5F', dark: true,
+    win: [40, 1030, 1000, 620, 48], pop: 96, room: .3 },
+  glow: { bg: '#060607', bg2: '#141A33', dot: 'rgba(255,255,255,.085)', ink: '#F6F7FA', mute: '#8D93A3', line: '#2B2F3A', panel: '#13151B', hot: '#FF2D3D', hotInk: '#FFFFFF', ok: '#36D399', bad: '#FF2D3D', dark: true, one: true,
+    win: [0, 1150, 1080, 770, 0], pop: 118, room: .55 },
+};
+const filmLook = () => FILM_LOOKS[PLAN.style] || FILM_LOOKS.clean;
+
+// the parts every film of a look shares, so four films of one look are one family
+function filmKit(F) {
+  const P = filmLook(), { text, width, box, at, logo, glowDot, sans, serif } = F, hf = s => `800 ${s}px ${HEAD}`;
+  // the floor of the world: call it first in every scene with the scene's camera, so camera moves are felt
+  const bg = (g, cx = 540, cy = 560, s = 1, a = 1) => {
+    const step = 54 * Math.pow(2, Math.round(-Math.log2(s))) * s, ox = ((W / 2 - cx * s) % step + step) % step, oy = ((560 - cy * s) % step + step) % step;
+    g.save(); g.globalAlpha *= a; const q = g.createRadialGradient(540, 520, 0, 540, 520, 820); q.addColorStop(0, P.bg2); q.addColorStop(1, P.bg); g.globalAlpha *= .8; g.fillStyle = q; g.fillRect(0, 0, W, H); g.globalAlpha /= .8;
+    g.fillStyle = P.dot; for (let y = oy; y < H; y += step) for (let x = ox; x < W; x += step) g.fillRect(x - 2, y - 2, 4, 4); g.restore();
+  };
+  // the look's two-line head: line a word by word, line b on the look's band sliding open; from t0 to t1, b at tb
+  const head = (g, t, a, b, y, t0, t1, tb = t0 + .25, sz = 64) => {
+    if (t < t0 || t > t1 + .2) return; const out = 1 - prog(t, t1, .2), f = hf(sz), fb = PLAN.style === 'creator' ? serif(sz * 1.12) : f;
+    g.save(); g.globalAlpha *= out; g.translate(0, -24 * (1 - out)); let x = W / 2 - width(g, a, f) / 2;
+    a.split(' ').forEach((w, i) => { const k = eOut(prog(t, t0 + i * .07, .2)); text(g, w, x, y + 24 * (1 - k), { font: f, align: 'left', alpha: k, color: P.ink }); x += width(g, w + ' ', f); });
+    if (b) { const w = width(g, b, fb) + 46, h = sz * 1.36, k = eOut5(prog(t, tb, .32)); if (k > 0) { const by = y + sz * .72; g.save(); if (P.one) { g.shadowColor = P.hot; g.shadowBlur = 34; } box(g, W / 2 - w / 2, by, w * k, h, 14, P.hot); g.restore(); g.save(); g.beginPath(); g.rect(W / 2 - w / 2, by, w * k, h); g.clip(); text(g, b, W / 2, by + h * .52, { font: fb, color: P.hotInk }); g.restore(); } }
+    g.restore();
+  };
+  // a brand's real mark on a white tile (a circle in links); o: {k scale, a alpha, glow colour, done 0..1 tick, label}
+  const tile = (g, x, y, d, name, o = {}) => {
+    const k = o.k ?? 1; if (k <= 0) return; g.save(); g.translate(x, y); g.scale(k, k); g.rotate(o.rot || 0); g.globalAlpha *= clamp(o.a ?? 1);
+    if (o.glow && P.dark) glowDot(g, 0, 0, d * 1.15, o.glow, o.glowA ?? .5);
+    g.shadowColor = P.dark ? 'rgba(0,0,0,.55)' : 'rgba(30,25,15,.2)'; g.shadowBlur = d * .16; g.shadowOffsetY = d * .06;
+    const r = PLAN.style === 'links' ? d / 2 : d * .24; box(g, -d / 2, -d / 2, d, d, r, '#fff'); g.shadowColor = 'transparent';
+    if (!logo(g, name, 0, 0, d * (PLAN.style === 'links' ? .52 : .6))) text(g, name, 0, 0, { size: d * .2, color: '#121212', maxW: d * .84 });
+    if (o.done > 0) tick(g, d * .43, -d * .43, d * .2, o.done);
+    g.restore(); if (o.label) text(g, o.label, x, y + d * .5 + 34, { size: 32, weight: 700, color: P.mute, alpha: k * (o.a ?? 1) });
+  };
+  const tick = (g, x, y, r, k = 1, col = P.ok) => at(g, x, y, k, c => { c.beginPath(); c.arc(0, 0, r, 0, 7); c.fillStyle = col; c.fill(); c.lineWidth = r * .26; c.lineCap = c.lineJoin = 'round'; c.strokeStyle = '#fff'; c.beginPath(); c.moveTo(-r * .42, 0); c.lineTo(-r * .1, r * .34); c.lineTo(r * .46, -r * .32); c.stroke(); });
+  // a surface (a window, a panel, a row); o: {r, fill, edge, lw, glow}
+  const panel = (g, x, y, w, h, o = {}) => { g.save(); if (o.glow && P.dark) { g.shadowColor = o.glow; g.shadowBlur = 44; } else if (o.shadow !== false) { g.shadowColor = P.dark ? 'rgba(0,0,0,.45)' : 'rgba(30,25,15,.16)'; g.shadowBlur = 40; g.shadowOffsetY = 14; } box(g, x, y, w, h, o.r ?? 40, o.fill || P.panel); g.restore(); box(g, x, y, w, h, o.r ?? 40, null, o.edge || P.line, o.lw || 3); };
+  // a real page: its address, then the shots given (top bar, headline, paragraph) one under another, never cut sideways.
+  // Returns the full height; o: {maxH, scroll, addr, k}. scroll in px moves the page inside maxH
+  const page = (g, x, y, w, shots, o = {}) => {
+    const ims = shots.map(s => IMG[s]).filter(Boolean), pad = 40, bar = o.addr ? 72 : 0, hs = ims.map((im, i) => (/top\.png$/.test(shots[i]) ? w : w - pad * 2) * im.height / im.width);
+    const full = bar + hs.reduce((a, b) => a + b + 26, 14), h = Math.min(full, o.maxH || 1e9); g.save(); g.shadowColor = P.dark ? 'rgba(0,0,0,.6)' : 'rgba(30,25,15,.24)'; g.shadowBlur = 60; g.shadowOffsetY = 20; box(g, x, y, w, h, 34, '#fff'); g.restore();
+    g.save(); g.beginPath(); g.roundRect(x, y, w, h, 34); g.clip(); g.fillStyle = '#fff'; g.fillRect(x, y, w, h); let yy = y + bar + 14 - Math.min(o.scroll || 0, Math.max(0, full - h));
+    ims.forEach((im, i) => { const top = /top\.png$/.test(shots[i]); g.drawImage(im, top ? x : x + pad, yy, top ? w : w - pad * 2, hs[i]); yy += hs[i] + 26; });
+    if (bar) { g.fillStyle = '#ECEEF2'; g.fillRect(x, y, w, bar); box(g, x + 28, y + 13, w - 56, 46, 23, '#fff'); text(g, o.addr, x + w / 2, y + 38, { size: 27, weight: 700, color: '#4A5060', maxW: w - 130 }); }
+    g.restore(); return full;
+  };
+  // the mouse, its tip at (x, y); press 0..1
+  const cursor = (g, x, y, press = 0, s = 3.5) => at(g, x, y, s * (1 - .14 * press), c => { c.shadowColor = 'rgba(0,0,0,.6)'; c.shadowBlur = 14; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, 24); c.lineTo(6, 18.5); c.lineTo(10, 27); c.lineTo(14, 25); c.lineTo(10.2, 17); c.lineTo(18, 16.5); c.closePath(); c.fillStyle = '#fff'; c.fill(); c.shadowBlur = 0; c.lineWidth = 1.6; c.strokeStyle = '#121212'; c.stroke(); });
+  // letters as an outline only (big type behind the head); fill it with a clipped copy that goes all the way to 1
+  const outs = {}; const outline = (g, s, x, y, font, col = '#fff', lw = 7, track = 0) => { const k = s + font + col; let c = outs[k]; if (!c) { c = outs[k] = document.createElement('canvas'); c.width = W; c.height = 560; const q = c.getContext('2d'); text(q, s, 540, 280, { font, track, color: null, stroke: col, lw: lw * 2 }); q.globalCompositeOperation = 'destination-out'; text(q, s, 540, 280, { font, track }); } g.drawImage(c, x - 540, y - 280); };
+  // a spring in from t = a
+  const pop = (t, a, d = .45) => t < a ? 0 : eSpring(prog(t, a, d));
+  return { P, hf, bg, head, tile, tick, panel, page, cursor, outline, pop };
+}
+
+// her cut-out: the matte's soft edge holds the room's light around her hair, a bright halo on a dimmed room (Nerd 22.12).
+// Two alphas are made from it: `cut`, pulled in so the halo is outside, and `core`, further in: between the two her edge
+// takes the room's dimming, so hair fades into the dark instead of glowing
+let MATTE_F = -1, MATTE_C = null;
+async function filmMatte(f) {
+  const m = await matte(f); if (!m) return null; const i = Math.round(f); if (MATTE_F === i) return MATTE_C;
+  const w = m.width, h = m.height, d = m.getContext('2d').getImageData(0, 0, w, h).data, n = w * h, a = new Float32Array(n), b = new Float32Array(n), R = 3, sm = (x, p, q) => { x = clamp((x - p) / (q - p)); return x * x * (3 - 2 * x); };
+  for (let k = 0; k < n; k++) a[k] = d[k * 4 + 3] / 255;
+  for (let y = 0; y < h; y++) { let s = 0; for (let x = -R; x < w; x++) { if (x + R < w) s += a[y * w + x + R]; if (x - R - 1 >= 0) s -= a[y * w + x - R - 1]; if (x >= 0) b[y * w + x] = s / (Math.min(w - 1, x + R) - Math.max(0, x - R) + 1); } }
+  const c2 = new Float32Array(n); for (let x = 0; x < w; x++) { let s = 0; for (let y = -R; y < h; y++) { if (y + R < h) s += b[(y + R) * w + x]; if (y - R - 1 >= 0) s -= b[(y - R - 1) * w + x]; if (y >= 0) c2[y * w + x] = s / (Math.min(h - 1, y + R) - Math.max(0, y - R) + 1); } }
+  const mk = (key, fn) => { const c = scratch(key, w, h), g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); const im = g.createImageData(w, h); for (let k = 0; k < n; k++) im.data[k * 4 + 3] = 255 * fn(k); g.putImageData(im, 0, 0); return c; };
+  MATTE_C = { cut: mk('filmCut', k => Math.min(sm(a[k], .35, .92), sm(c2[k], .3, .62))), core: mk('filmCore', k => sm(c2[k], .72, .99)) }; MATTE_F = i; return MATTE_C;
+}
+// her take between full frame (q 0) and the look's window (q 1): one move, no cut
 function filmXf(t, p) {
-  const full = presenterXf(t, { handheld: .4, zoomMul: p.zoom || 1 }), aim = popAim(), sw = INFO.width, sh = INFO.height;
-  const top = p.top ?? 1150, h = H - top, k = (p.bandScale || 1.06), dw = sw * k, dh = sh * k, ht = (aim.top ?? .1) * sh;
-  const ox = clamp(W / 2 - aim.x * dw, W - dw, 0), oy = Math.max(H - dh, top - (p.pop ?? 118) - ht * k);
-  const q = clamp(p.q), L = (a, b) => lerp(a, b, q);
-  return { top: L(0, top), x: L(full.x, ox), y: L(full.y, oy), w: L(full.dw, dw), h: L(full.dh, dh) };
+  const full = presenterXf(t, { handheld: .4, zoomMul: p.zoom || 1 }), aim = popAim(), sw = INFO.width, sh = INFO.height, P = filmLook(), [wx, wy, ww, wh, wr] = p.win || P.win;
+  const k = Math.max((p.bandScale || 1.06) * (ww === W ? 1 : .8), ww / sw, (wh + 10) / sh), dw = sw * k, dh = sh * k, ht = (aim.top ?? .1) * sh;
+  const ox = clamp(wx + ww / 2 - aim.x * dw, wx + ww - dw, wx), oy = clamp(wy - (p.pop ?? P.pop) - ht * k, wy + wh - dh, wy + 0);
+  const q = clamp(p.q), Z = (a, b) => lerp(a, b, q);
+  return { wx: Z(0, wx), wy: Z(0, wy), ww: Z(W, ww), wh: Z(H, wh), wr: Z(0, wr), x: Z(full.x, ox), y: Z(full.y, oy), w: Z(full.dw, dw), h: Z(full.dh, dh) };
+}
+// two or three words at a time on her window (clean, creator, links): white with a soft shadow, a marked word on the band
+function filmLine(g, t, c, cx, cy, size) {
+  const P = filmLook(), pop = 1 + .06 * (1 - eOut(prog(t, c.s, .14))); g.save(); g.translate(cx, cy); g.scale(pop, pop); g.font = font(size, 800); g.textAlign = 'left'; g.textBaseline = 'middle';
+  const tx = c.words.map(w => clean(w.w)), sp = g.measureText(' ').width, ws = tx.map(x => g.measureText(x).width), tot = ws.reduce((a, b) => a + b, 0) + sp * (tx.length - 1), s = Math.min(1, W * .8 / tot); g.scale(s, s);
+  let x = -tot / 2; tx.forEach((w, i) => { const said = t >= c.words[i].s - .03, mark = markedWord(c.words[i]) && said; if (mark) { const k = eOut(prog(t, c.words[i].s - .03, .15)); g.fillStyle = P.hot; roundRect(g, x - size * .14, -size * .62, (ws[i] + size * .28) * k, size * 1.2, size * .16); g.fill(); }
+    g.save(); if (!mark) { g.shadowColor = 'rgba(0,0,0,.7)'; g.shadowBlur = 20; g.shadowOffsetY = 3; } g.globalAlpha *= said ? 1 : .55; g.fillStyle = mark ? P.hotInk : '#fff'; txt(g, w, x, size * .03); g.restore(); x += ws[i] + sp; });
+  g.restore();
 }
 async function drawFilm(g, t) {
-  const p = { q: 0, dim: 0, ...(FILM.presenter ? FILM.presenter(t) : {}) }, X = filmXf(t, p), f = t * FPS + 1;
-  const img = await frame(f), m = await matte(f);
-  g.save(); g.fillStyle = '#060607'; g.fillRect(0, 0, W, H);
-  if (X.top > 1 && FILM.stage) { g.save(); FILM.stage(g, t); g.restore(); }
-  // her room
-  g.save(); g.beginPath(); g.rect(0, X.top, W, H - X.top); g.clip(); g.drawImage(img, X.x, X.y, X.w, X.h);
-  const dim = Math.max(p.dim || 0, .55 * clamp(p.q)); if (m && dim > 0) { g.fillStyle = `rgba(5,5,8,${dim})`; g.fillRect(0, X.top, W, H - X.top); }
-  if (X.top > 1) { const sh = g.createLinearGradient(0, X.top, 0, X.top + 150); sh.addColorStop(0, 'rgba(5,5,8,.75)'); sh.addColorStop(1, 'rgba(5,5,8,0)'); g.fillStyle = sh; g.fillRect(0, X.top, W, 150); }
+  const P = filmLook(), p = { q: 0, dim: 0, ...(FILM.presenter ? FILM.presenter(t) : {}) }, q = clamp(p.q), X = filmXf(t, p), f = clamp(Math.round(t * FPS + 1), 1, INFO.frames);
+  const img = await frame(f), m = await filmMatte(f), dim = Math.max(p.dim || 0, P.room * q), dimCol = P.dark ? '5,5,8' : '20,18,14';
+  g.save(); g.fillStyle = P.bg; g.fillRect(0, 0, W, H);
+  if (q > 0 && FILM.stage) { g.save(); FILM.stage(g, t); g.restore(); }
+  const winPath = c => { c.beginPath(); c.roundRect(X.wx, X.wy, X.ww, X.wh, X.wr); };
+  if (q > 0 && X.wr > 1) { g.save(); g.shadowColor = P.dark ? 'rgba(0,0,0,.6)' : 'rgba(30,25,15,.28)'; g.shadowBlur = 50; g.shadowOffsetY = 16; winPath(g); g.fillStyle = '#222'; g.fill(); g.restore(); }
+  g.save(); winPath(g); g.clip(); g.drawImage(img, X.x, X.y, X.w, X.h); if (m && dim > 0) { g.fillStyle = `rgba(${dimCol},${dim})`; g.fillRect(0, 0, W, H); }
+  if (q > .01 && P.dark) { const sh = g.createLinearGradient(0, X.wy, 0, X.wy + 150); sh.addColorStop(0, `rgba(5,5,8,${.6 * q})`); sh.addColorStop(1, 'rgba(5,5,8,0)'); g.fillStyle = sh; g.fillRect(0, X.wy, W, 150); }
   g.restore();
+  if (P.rim && q > .02 && X.wr > 1) { g.save(); winPath(g); g.lineWidth = 7 * q; g.strokeStyle = P.rim; g.stroke(); g.restore(); }   // under her head
   if (m) {
-    if (FILM.behind) { g.save(); FILM.behind(g, t); g.restore(); }
-    const hm = scratch('filmMatte', W, H), hx = hm.getContext('2d'); hx.setTransform(1, 0, 0, 1, 0, 0); hx.globalCompositeOperation = 'source-over'; hx.clearRect(0, 0, W, H);
-    hx.filter = `blur(${(.7 * U).toFixed(2)}px) brightness(.9) contrast(4)`; hx.drawImage(m, X.x, X.y, X.w, X.h); hx.filter = 'none';
-    const c = clear(L.cut); c.drawImage(img, X.x, X.y, X.w, X.h); c.globalCompositeOperation = 'destination-in'; c.drawImage(hm, 0, 0); c.globalCompositeOperation = 'source-over';
-    g.save(); if (p.q > .5) { g.shadowColor = 'rgba(190,205,255,.45)'; g.shadowBlur = 9 * U; } g.drawImage(L.cut, 0, 0); g.restore();
+    if (FILM.behind) { g.save(); if (q > .5) { winPath(g); g.clip(); } FILM.behind(g, t); g.restore(); }
+    const c = clear(L.cut); c.imageSmoothingQuality = 'high'; c.drawImage(img, X.x, X.y, X.w, X.h);
+    const ed = scratch('filmEdge', W, H), ex = ed.getContext('2d'); ex.setTransform(1, 0, 0, 1, 0, 0); ex.globalCompositeOperation = 'source-over'; ex.clearRect(0, 0, W, H);
+    const ead = Math.max(dim, P.dark ? .8 * q : 0); if (ead > 0) { ex.fillStyle = `rgba(${dimCol},${ead})`; ex.fillRect(0, 0, W, H); ex.globalCompositeOperation = 'destination-out'; ex.drawImage(m.core, X.x, X.y, X.w, X.h); c.drawImage(ed, 0, 0); }
+    c.globalCompositeOperation = 'destination-in'; c.drawImage(m.cut, X.x, X.y, X.w, X.h); c.globalCompositeOperation = 'source-over';
+    g.save(); g.beginPath(); if (X.wr > 1) { g.rect(X.wx + X.wr * .3, 0, X.ww - X.wr * .6, X.wy + X.wh / 2); winPathAdd(g, X); } else g.rect(0, 0, W, H); g.clip(); g.drawImage(L.cut, 0, 0); g.restore();
   }
   if (FILM.front) { g.save(); FILM.front(g, t); g.restore(); }
   const cap = FILM.captions ? FILM.captions(t) || {} : {}, c = CHUNKS.find(x => t >= x.s - .02 && t < x.until);
-  if (c && !cap.hide) glowWord(g, t, c, W / 2, cap.y ?? (p.q < .5 ? H * .67 : X.top - 132), (cap.size || (p.q < .5 ? 84 : 64)) * U);
+  if (c && !cap.hide && !(q > .04 && q < .8)) {
+    if (P.one) glowWord(g, t, c, W / 2, cap.y ?? (q < .5 ? H * .67 : X.wy - 132), (cap.size || (q < .5 ? 84 : 64)) * U);
+    else filmLine(g, t, c, W / 2, cap.y ?? (q < .5 ? H * .7 : X.wy + X.wh - 84), (cap.size || (q < .5 ? 78 : 62)) * U);
+  }
   g.restore();
+}
+function winPathAdd(g, X) { g.roundRect(X.wx, X.wy, X.ww, X.wh, X.wr); }
+// the film's sounds as the engine's typed cues: [{t, type, g, len}] or the older {t, name, g}
+const FILM_CUES = { 'whoosh-soft': 'whoosh', 'whoosh-quiet': 'whoosh', 'whoosh-fast': 'whoosh', 'whoosh-long': 'whoosh', plug: 'click', slam: 'click', scroll: 'data', typing: 'key', 'pop-big': 'pop', rip: 'whoosh' };
+function filmCues() {
+  const ok = new Set(['whoosh', 'wipe', 'click', 'pop', 'tick', 'key', 'chime', 'success', 'magic', 'glass', 'camera', 'paper', 'data', 'error', 'coins', 'riser']);   // no low hits (Lera 15.12)
+  return (FILM.cues || []).map(c => ({ ...c, type: c.type || FILM_CUES[c.name] || c.name })).filter(c => ok.has(c.type) && c.t >= 0 && c.t < DUR).map(({ name, ...c }) => ({ g: 1, ...c, t: +(+c.t).toFixed(3) })).sort((a, b) => a.t - b.t);
+}
+// --check: readable texts the frame cuts (partly in, partly out; one that is wholly outside is just off stage)
+function filmCut(g) {
+  const seen = b => b.a > .35, out = ([x, y]) => x < 4 || x > W - 4 || y < 4 || y > H - 4;
+  return (g.canvas.__boxes || []).filter(b => seen(b) && b.pts.some(out) && !b.pts.every(out)).map(b => { const xs = b.pts.map(p => p[0]), ys = b.pts.map(p => p[1]); return [b.s, [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)].map(v => Math.round(v)).join(',')]; });
 }
