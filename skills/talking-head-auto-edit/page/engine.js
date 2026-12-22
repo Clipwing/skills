@@ -316,6 +316,7 @@ function softCaptions(g, t, c) {
 async function seek(t) {
   t = clamp(t, 0, DUR - 1e-3);
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = 'none'; ctx.globalAlpha = 1; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.shadowBlur = 0; ctx.shadowColor = 'transparent'; ctx.setLineDash([]); ctx.canvas.__boxes = [];
+  if (typeof FILM !== 'undefined' && FILM) return drawFilm(ctx, t);   // film.js: the whole edit as one scene
   const active = fullAt(t);
   let drawn = false, inTransition = false;
   for (const b of active) {
@@ -468,7 +469,8 @@ async function loadBrand() {
     }
     for (const [w, fam] of [[800, SANS], [700, SANS], [600, SANS], [500, SANS], [700, SERIF]]) await document.fonts.load(font(40, w, fam));
     makeSprites(); buildTalk(); buildBeats(); buildCaptions();
-    window.DURATION = DUR; window.FPS = FPS; window.CUES = buildCues(); window.seek = seek; window.ASPECT = ASPECT;
+    if (typeof loadFilm === 'function') await loadFilm();
+    window.DURATION = DUR; window.FPS = FPS; window.CUES = typeof FILM !== 'undefined' && FILM ? (FILM.cues || []) : buildCues(); window.seek = seek; window.ASPECT = ASPECT;
     window.TIMELINE = { duration: DUR, fps: FPS, beats: BEATS.map(b => ({ i: b.i, type: b.type, start: b.start, end: b.end, in: b.in, out: b.out, full: !!b._full })), talk: TALK };
     window.BEATS_INFO = BEATS.filter(b => b._full || b.type === 'words').map(b => ({ type: b.type, start: b.start, end: b.end, in: b.in, out: b.out }));
     await seek(0);
