@@ -36,7 +36,9 @@ outline(g, word, x, y, font, color) pop(t, t0) (a spring 0 -> 1).
 
 1. **One idea of a world for the whole video.** A thing the talk is about becomes a character or an object that stays from
    scene to scene (there: the agent, a ball with eyes that plugs in, rolls, waits, chokes, shuts its eyes, smiles). Find
-   this video's own; do not reuse the ball unless the talk is about an agent.
+   this video's own; do not reuse the ball unless the talk is about an agent. Not every hero is a thing with eyes: the
+   first four films all had one, and that is becoming a formula. Give it a face only when the subject acts by itself;
+   otherwise the hero is a place, a machine, a substance, a tool, a map, a line that grows.
 2. **Each sentence is an event, not a label.** "Do one step, stop, sync" = it rolls, a barrier slams, a ring spins.
    "Didn't fit in memory" = a slab lands on a box narrower than it and bounces off. Ask: what physically happens here?
 3. **The camera connects scenes.** Pull back from one stop to dozens; dive into the head to see its memory; a program folds
@@ -55,6 +57,12 @@ outline(g, word, x, y, font, color) pop(t, t0) (a spring 0 -> 1).
 - No text slides: no rows of her own phrases, no columns, no chain of words. A picture of the thing, or her face.
 - A word on screen is not the same word she is saying in the caption at that moment unless it is the hook or the turn.
 - No invented number, quote, result or logo. A made-up example (a file name, a task) is fine when it is plainly an example.
+- On her full frame nothing that matters stands under y 1500: the feed's description and buttons lie there (a hero and a
+  page stood at y 1550-1660, 22.12). It goes behind her head or beside it.
+- One thing at a time behind her head: the old one is gone before the next comes (a struck-out coin lay over "not proof",
+  22.12). Look at the word on the frame where she leans in most: if it stops being readable, put it higher or make it smaller.
+- A person's name stands only over a page or a quote that is theirs or that quotes them (an MIT mathematician's name stood
+  over a blogger's headline, 22.12). No such page: the name with what they are, alone, or the page alone.
 - A post or a page is read, never flicked through: still, or a line a second. A page is up at most 4.5 s, once.
 - Comparisons name both sides and what is measured. A number says what it counts.
 - One emphasis at a time in the look's hot colour. No confetti, sparkles, gradients on text, emoji, floating plates.
