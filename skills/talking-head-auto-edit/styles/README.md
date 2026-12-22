@@ -23,7 +23,8 @@ keyed by `STYLE.name`; keep the default path unchanged so `clean` films render t
   presenter's window, `page/creator.js`); without it the clean stack.
 - `plan` (optional): defaults for the plan (`vfx`, `jumpzoom`, ...); the plan's own values win.
 
-Available: `clean` (default), `glow` (Nerd 15.12: a copy of a dark creator reel - red plates, glowing real app tiles
+Available: `clean` (default), `tabletop` (Nerd 22.12: real things on a table under a lamp, 9:16, only as a film,
+`page/film3d.js`, `references/film/README.md`), `glow` (Nerd 15.12: a copy of a dark creator reel - red plates, glowing real app tiles
 and screenshots, one-word captions, cards pushing sideways; the links cards drawn by `page/glow.js`,
 `references/style-glow.md`), `links` (Nerd 11.12: Lera's clean plan drawn as graphs on a teal split, `page/links.js`,
 `references/style-links.md`), `creator` (Nerd 07.12: the presenter keeps the frame; lockups behind the head, floating

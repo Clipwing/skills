@@ -14,7 +14,7 @@ async function loadFilm() {
   for (const s of PLAN.film_images || []) if (!IMG[s]) { try { IMG[s] = await loadImage('/assets/' + s); } catch { console.error('film image missing: ' + s); } }
   { const f = new FontFace('JetBrains Mono', 'url(/fonts/JetBrainsMono-600.woff2)', { weight: '600' }); await f.load(); document.fonts.add(f); }
   const r = await fetch('/assets/' + PLAN.film); if (!r.ok) throw new Error('no film script ' + PLAN.film);
-  const code = await r.text(), F = filmApi(); if (/\bF\.T3\b/.test(code)) F.T3 = await loadFilm3d();
+  const code = await r.text(), F = filmApi(); if (PLAN.style === 'tabletop') F.T3 = await loadFilm3d();
   FILM = new Function('F', code)(F);
 }
 
@@ -59,9 +59,10 @@ function filmApi() {
 }
 
 
-// ------------------------------------------------------------------ the looks: what makes a film Clean, Creator, Links or Glow
+// ------------------------------------------------------------------ the looks: what makes a film Clean, Creator, Links, Glow or Tabletop
 // win: her window when q = 1 [x, y, w, h, r]; pop: how far her head stands out of its top edge; room: how much the room
-// behind her is dimmed there; one: one spoken word at a time (glow), else a line of two or three
+// behind her is dimmed there; one: one spoken word at a time (glow, tabletop), else a line of two or three; rise: her room
+// comes up out of the dark instead of starting at a line
 const FILM_LOOKS = {
   clean: { bg: '#F4F4F1', bg2: '#FFFFFF', dot: 'rgba(18,18,18,.075)', ink: '#121212', mute: '#77736C', line: '#D5D1C9', panel: '#FFFFFF', hot: '#C6EE2B', hotInk: '#121212', ok: '#22A447', bad: '#E5484D', dark: false,
     win: [40, 1030, 1000, 620, 48], pop: 96, room: 0 },
@@ -69,7 +70,10 @@ const FILM_LOOKS = {
     win: [40, 1030, 1000, 620, 48], pop: 96, room: .35, rim: '#E3312B' },
   links: { bg: '#0F3B3A', bg2: '#165251', dot: 'rgba(234,242,239,.09)', ink: '#EAF2EF', mute: '#A9C4C0', line: '#5B8E8A', panel: '#0B2E2D', hot: '#F07F5F', hotInk: '#2A100A', ok: '#8FE0B0', bad: '#F07F5F', dark: true,
     win: [40, 1030, 1000, 620, 48], pop: 96, room: .3 },
-  glow: { bg: '#0A0909', bg2: '#171514', dot: 'rgba(255,255,255,0)', ink: '#F1EEE9', mute: '#98928A', line: '#35322F', panel: '#1B1A19', hot: '#F2382F', hotInk: '#FFFFFF', ok: '#7FBF8E', bad: '#F2382F', dark: true, one: true,
+  glow: { bg: '#060607', bg2: '#141A33', dot: 'rgba(255,255,255,.085)', ink: '#F6F7FA', mute: '#8D93A3', line: '#2B2F3A', panel: '#13151B', hot: '#FF2D3D', hotInk: '#FFFFFF', ok: '#36D399', bad: '#FF2D3D', dark: true, one: true,
+    win: [0, 1150, 1080, 770, 0], pop: 118, room: .55 },
+  // real things on a table under a lamp (film3d.js): the fifth look (Nerd 22.12: "a style of its own, not a new glow")
+  tabletop: { bg: '#0A0909', bg2: '#171514', dot: 'rgba(255,255,255,0)', ink: '#F1EEE9', mute: '#98928A', line: '#35322F', panel: '#1B1A19', hot: '#F2382F', hotInk: '#FFFFFF', ok: '#7FBF8E', bad: '#F2382F', dark: true, one: true, rise: true,
     win: [0, 1150, 1080, 770, 0], pop: 118, room: .55 },
 };
 const filmLook = () => FILM_LOOKS[PLAN.style] || FILM_LOOKS.clean;
@@ -88,7 +92,7 @@ function filmKit(F) {
     if (t < t0 || t > t1 + .2) return; const out = 1 - prog(t, t1, .2), f = hf(sz), fb = PLAN.style === 'creator' ? serif(sz * 1.12) : f;
     g.save(); g.globalAlpha *= out; g.translate(0, -24 * (1 - out)); let x = W / 2 - width(g, a, f) / 2;
     a.split(' ').forEach((w, i) => { const k = eOut(prog(t, t0 + i * .07, .2)); text(g, w, x, y + 24 * (1 - k), { font: f, align: 'left', alpha: k, color: P.ink }); x += width(g, w + ' ', f); });
-    if (b) { const w = width(g, b, fb) + 46, h = sz * 1.36, k = eOut5(prog(t, tb, .32)); if (k > 0) { const by = y + sz * .72; g.save(); box(g, W / 2 - w / 2, by, w * k, h, 14, P.hot); g.restore(); g.save(); g.beginPath(); g.rect(W / 2 - w / 2, by, w * k, h); g.clip(); text(g, b, W / 2, by + h * .52, { font: fb, color: P.hotInk }); g.restore(); } }
+    if (b) { const w = width(g, b, fb) + 46, h = sz * 1.36, k = eOut5(prog(t, tb, .32)); if (k > 0) { const by = y + sz * .72; g.save(); if (P.one) { g.shadowColor = P.hot; g.shadowBlur = 34; } box(g, W / 2 - w / 2, by, w * k, h, 14, P.hot); g.restore(); g.save(); g.beginPath(); g.rect(W / 2 - w / 2, by, w * k, h); g.clip(); text(g, b, W / 2, by + h * .52, { font: fb, color: P.hotInk }); g.restore(); } }
     g.restore();
   };
   // a brand's real mark on a white tile (a circle in links); o: {k scale, a alpha, glow colour, done 0..1 tick, label}
@@ -129,26 +133,9 @@ function filmKit(F) {
   };
   // a loop round a thing, as a hand draws it: starts at the upper left, overshoots its own start
   const loop = (g, x, y, rx, ry, k = 1, o = {}) => { const pts = []; for (let i = 0; i <= 44; i++) { const u = i / 44, a = -2.5 + u * 6.95, r = 1 + .07 * u; pts.push([x + rx * r * Math.cos(a) + rx * .02 * i / 44, y + ry * r * Math.sin(a) - ry * .08 * u]); } mark(g, pts, k, o); };
-  // the top of the frame as a SCREEN SEEN BY A CAMERA: draw(c) paints a surface W x h (its own pixels, edge to edge); it is
-  // shown a little turned, held by hand, sharp where `focus` is (0 left .. 1 right) and soft at the far side.
-  // o: {h, yaw (-.2...2), focus, soft px, zoom, x, y (what the zoom is centred on), bg, shake}
-  const screen = (g, t, draw, o = {}) => {
-    const h = o.h || 1240, yaw = o.yaw ?? .07, z = o.zoom || 1, zx = o.x ?? W / 2, zy = o.y ?? 520, sk = o.shake ?? 1, c = scratch('filmScreen', W, h), q = c.getContext('2d'); if (CHECK) c.__boxes = [];
-    q.setTransform(1, 0, 0, 1, 0, 0); q.globalAlpha = 1; q.fillStyle = o.bg || P.panel; q.fillRect(0, 0, W, h);
-    q.save(); q.translate(W / 2, 520); q.scale(z, z); q.translate(-zx, -zy); draw(q); q.restore();
-    const hx = sk * (5 * Math.sin(t * 1.27) + 2.6 * Math.sin(t * 3.1 + 1)), hy = sk * (4 * Math.sin(t * 1.61 + 2) + 2.2 * Math.sin(t * 3.7)), rot = sk * .0022 * Math.sin(t * .93 + .5);
-    const put = (d, src) => { d.save(); d.translate(W / 2 + hx, 520 + hy); d.rotate(rot); const N = 90, sw = W / N, m = 1.02 + Math.abs(yaw) * .3; for (let i = 0; i < N; i++) { const u = (i + .5) / N - .5, v = m * (1 + yaw * u * 2); const X = i2 => { const a = i2 / N - .5; return W * m * (a + yaw * (a * a - .25)); }; d.drawImage(src, i * sw, 0, sw, h, X(i), -520 * v, X(i + 1) - X(i) + .8, h * v); } d.restore(); };
-    g.fillStyle = o.bg || P.panel; g.fillRect(0, 0, W, 1150); put(g, c);
-    if (CHECK) { g.canvas.__boxes ||= []; const m = 1.02 + Math.abs(yaw) * .3; for (const b of c.__boxes) g.canvas.__boxes.push({ ...b, pts: b.pts.map(([x, y]) => { const a = x / W - .5; return [W / 2 + W * m * (a + yaw * (a * a - .25)), 520 + (y - 520) * m * (1 + yaw * a * 2)]; }) }); }
-    const soft = o.soft ?? 5; if (soft > 0) { const b = scratch('filmSoft', W / 2, h / 2), bq = b.getContext('2d'); bq.setTransform(1, 0, 0, 1, 0, 0); bq.globalCompositeOperation = 'source-over'; bq.clearRect(0, 0, W / 2, h / 2); bq.save(); bq.scale(.5, .5); bq.filter = `blur(${soft / 2}px)`; put(bq, c); bq.restore(); bq.filter = 'none';
-      const f = o.focus ?? (yaw >= 0 ? .75 : .25), gr = bq.createLinearGradient(0, 0, W / 2, 0), al = x => clamp((Math.abs(x - f) - .38) / .4); for (let i = 0; i <= 10; i++) gr.addColorStop(i / 10, `rgba(0,0,0,${al(i / 10)})`); bq.globalCompositeOperation = 'destination-in'; bq.fillStyle = gr; bq.fillRect(0, 0, W / 2, h / 2); g.drawImage(b, 0, 0, W, h); }
-    const vg = g.createRadialGradient(540, 470, 330, 540, 520, 980); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, `rgba(0,0,0,${o.vignette ?? (P.dark ? .34 : .1)})`); g.fillStyle = vg; g.fillRect(0, 0, W, H);
-    const sheen = g.createLinearGradient(yaw > 0 ? W : 0, 0, W / 2, 700); sheen.addColorStop(0, `rgba(255,240,222,${o.sheen ?? (P.dark ? .16 : 0)})`); sheen.addColorStop(1, 'rgba(255,240,222,0)'); g.fillStyle = sheen; g.fillRect(0, 0, W, 1000);
-    const f0 = P.one ? 850 : 890, fl = g.createLinearGradient(0, f0, 0, f0 + 135); fl.addColorStop(0, hexA(P.bg, 0)); fl.addColorStop(1, P.bg); g.fillStyle = fl; g.fillRect(0, f0, W, H - f0);
-  };
   // a spring in from t = a
   const pop = (t, a, d = .45) => t < a ? 0 : eSpring(prog(t, a, d));
-  return { P, hf, bg, head, tile, tick, panel, page, cursor, outline, pop, mark, loop, screen };
+  return { P, hf, bg, head, tile, tick, panel, page, cursor, outline, pop, mark, loop };
 }
 
 // her cut-out: the matte's soft edge holds the room's light around her hair, a bright halo on a dimmed room (Nerd 22.12).
@@ -188,14 +175,14 @@ async function drawFilm(g, t) {
   const winPath = c => { c.beginPath(); c.roundRect(X.wx, X.wy, X.ww, X.wh, X.wr); };
   if (q > 0 && X.wr > 1) { g.save(); g.shadowColor = P.dark ? 'rgba(0,0,0,.6)' : 'rgba(30,25,15,.28)'; g.shadowBlur = 50; g.shadowOffsetY = 16; winPath(g); g.fillStyle = '#222'; g.fill(); g.restore(); }
   g.save(); winPath(g); g.clip(); g.drawImage(img, X.x, X.y, X.w, X.h); if (m && dim > 0) { g.fillStyle = `rgba(${dimCol},${dim})`; g.fillRect(0, 0, W, H); }
-  if (q > .01 && P.dark) { const n = P.one ? 330 : 150, sh = g.createLinearGradient(0, X.wy, 0, X.wy + n); sh.addColorStop(0, P.one ? `rgba(10,9,9,${q})` : `rgba(5,5,8,${.6 * q})`); if (P.one) sh.addColorStop(.4, `rgba(10,9,9,${.55 * q})`); sh.addColorStop(1, 'rgba(5,5,8,0)'); g.fillStyle = sh; g.fillRect(0, X.wy, W, n); }
+  if (q > .01 && P.dark) { const n = P.rise ? 330 : 150, sh = g.createLinearGradient(0, X.wy, 0, X.wy + n); sh.addColorStop(0, P.rise ? `rgba(10,9,9,${q})` : `rgba(5,5,8,${.6 * q})`); if (P.rise) sh.addColorStop(.4, `rgba(10,9,9,${.55 * q})`); sh.addColorStop(1, 'rgba(5,5,8,0)'); g.fillStyle = sh; g.fillRect(0, X.wy, W, n); }
   g.restore();
   if (P.rim && q > .02 && X.wr > 1) { g.save(); winPath(g); g.lineWidth = 7 * q; g.strokeStyle = P.rim; g.stroke(); g.restore(); }   // under her head
   if (m) {
     if (FILM.behind) { g.save(); if (q > .5) { winPath(g); g.clip(); } FILM.behind(g, t); g.restore(); }
     const c = clear(L.cut); c.imageSmoothingQuality = 'high'; c.drawImage(img, X.x, X.y, X.w, X.h);
     const ed = scratch('filmEdge', W, H), ex = ed.getContext('2d'); ex.setTransform(1, 0, 0, 1, 0, 0); ex.globalCompositeOperation = 'source-over'; ex.clearRect(0, 0, W, H);
-    const ead = Math.max(dim, P.dark ? .8 * q : 0); if (ead > 0) { if (ead > dim && P.one) { const eg = ex.createLinearGradient(0, X.wy, 0, X.wy + 260); eg.addColorStop(0, `rgba(${dimCol},${ead})`); eg.addColorStop(1, `rgba(${dimCol},${dim * .8})`); ex.fillStyle = eg; } else ex.fillStyle = `rgba(${dimCol},${ead})`; ex.fillRect(0, 0, W, H); ex.globalCompositeOperation = 'destination-out'; ex.drawImage(m.core, X.x, X.y, X.w, X.h); c.drawImage(ed, 0, 0); }
+    const ead = Math.max(dim, P.dark ? .8 * q : 0); if (ead > 0) { if (ead > dim && P.rise) { const eg = ex.createLinearGradient(0, X.wy, 0, X.wy + 260); eg.addColorStop(0, `rgba(${dimCol},${ead})`); eg.addColorStop(1, `rgba(${dimCol},${dim * .8})`); ex.fillStyle = eg; } else ex.fillStyle = `rgba(${dimCol},${ead})`; ex.fillRect(0, 0, W, H); ex.globalCompositeOperation = 'destination-out'; ex.drawImage(m.core, X.x, X.y, X.w, X.h); c.drawImage(ed, 0, 0); }
     c.globalCompositeOperation = 'destination-in'; c.drawImage(m.cut, X.x, X.y, X.w, X.h); c.globalCompositeOperation = 'source-over';
     g.save(); g.beginPath(); if (X.wr > 1) { g.rect(X.wx + X.wr * .3, 0, X.ww - X.wr * .6, X.wy + X.wh / 2); winPathAdd(g, X); } else g.rect(0, 0, W, H); g.clip(); g.drawImage(L.cut, 0, 0); g.restore();
   }

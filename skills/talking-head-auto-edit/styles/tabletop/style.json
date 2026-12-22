@@ -1,0 +1,82 @@
+{
+  "name": "tabletop",
+  "label": "Tabletop",
+  "description": "Small real things on a dark wooden table under a warm lamp, filmed by a camera: apps as painted blocks with their real marks, a jar, a toy van, dominoes. No text on the table: each sentence is something that physically happens. The presenter below in the same evening light, one spoken word at a time. 9:16 only; always made as a film (references/film/README.md).",
+  "rules": "references/film/README.md",
+  "layout": "split",
+  "rim": false,
+  "fonts": {
+    "head": "Inter-800.woff2",
+    "body": "Inter-800.woff2",
+    "serif": "InstrumentSerif-Italic.woff2"
+  },
+  "colors": {
+    "paper": "#0E1014",
+    "paper2": "#14171D",
+    "ink": "#F5F5F5",
+    "ink2": "#C9C9CE",
+    "mute": "#8E8E93",
+    "line": "#3A3A40",
+    "green": "#F5F5F5",
+    "red": "#F2382F",
+    "accent": "#F2382F",
+    "mark": "#F2382F",
+    "markInk": "#FFFFFF",
+    "yellow": "#F2382F",
+    "blue": "#4D6BFF",
+    "pills": [
+      "#E5232F",
+      "#4D6BFF",
+      "#F5F5F5",
+      "#8E8E93",
+      "#E5232F",
+      "#4D6BFF"
+    ],
+    "hub": "#4D6BFF",
+    "chart": "#F2382F",
+    "chart2": "#4D6BFF",
+    "chart3": "#F5F5F5",
+    "stage": "#0A0909"
+  },
+  "glow": {
+    "stage": "#0A0909",
+    "text": "#F1EEE9",
+    "mute": "#8E8E93",
+    "line": "#5A5A60",
+    "hot": "#F2382F",
+    "hotInk": "#FFFFFF",
+    "deep": "#0E1014",
+    "node": "#FFFFFF",
+    "frame": "#4D6BFF",
+    "layout": "edge"
+  },
+  "captions": {
+    "look": "glow",
+    "words": 1,
+    "chars": 16,
+    "size": 66,
+    "y": 0.67,
+    "upper": false,
+    "highlight": false
+  },
+  "captions_lock": true,
+  "plan": {
+    "vfx": {
+      "punch": false
+    },
+    "jumpzoom": 1.06
+  },
+  "sound": {
+    "music": "library",
+    "tracks": [
+      "MA_IgorVitte_Gloss_Main.mp3",
+      "MA_RingSound_DustyBeats_Main.mp3"
+    ],
+    "music_db": -18,
+    "duck": 6
+  },
+  "cut": {
+    "max_pause": 0.1,
+    "pad": 0.03
+  }
+}
