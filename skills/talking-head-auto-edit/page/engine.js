@@ -316,7 +316,7 @@ function softCaptions(g, t, c) {
 async function seek(t) {
   t = clamp(t, 0, DUR - 1e-3);
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = 'none'; ctx.globalAlpha = 1; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.shadowBlur = 0; ctx.shadowColor = 'transparent'; ctx.setLineDash([]); ctx.canvas.__boxes = [];
-  if (typeof FILM !== 'undefined' && FILM) { await drawFilm(ctx, t); if (CHECK) window.BAD = filmCut(ctx); return; }   // film.js: the whole edit as one scene
+  if (typeof FILM !== 'undefined' && FILM) { await drawFilm(ctx, t); if (CHECK) window.BAD = [...filmCut(ctx), ...filmOver(t)]; return; }   // film.js: the whole edit as one scene
   const active = fullAt(t);
   let drawn = false, inTransition = false;
   for (const b of active) {
